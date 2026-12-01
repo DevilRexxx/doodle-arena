@@ -1,0 +1,12 @@
+{
+  "name": "doodle-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/bundle.mjs",
+    "preview": "node scripts/serve.mjs dist",
+    "test": "node tests/physics.test.mjs"
+  }
+}

@@ -1,0 +1,408 @@
+import { MAPS } from './data/gameData.js';
+import { sfx } from './audio/sfx.js';
+import { GameRenderer } from './engine/renderer.js';
+import { GameEngine } from './engine/game.js';
+
+const canvas = document.getElementById('gameCanvas');
+const renderer = new GameRenderer(canvas);
+
+// DOM references
+const hud = document.getElementById('hud');
+const hpBar = document.getElementById('hpBar');
+const hpVal = document.getElementById('hpVal');
+const fuelBar = document.getElementById('fuelBar');
+const fuelVal = document.getElementById('fuelVal');
+const scoreBadge = document.getElementById('scoreBadge');
+const modeBadge = document.getElementById('modeBadge');
+const killFeedEl = document.getElementById('killFeed');
+const leaderboardEl = document.getElementById('leaderboard');
+const centerBanner = document.getElementById('centerBanner');
+const pickupPrompt = document.getElementById('pickupPrompt');
+const weaponNameEl = document.getElementById('weaponName');
+const ammoValEl = document.getElementById('ammoVal');
+const nadeValEl = document.getElementById('nadeVal');
+const zoomValEl = document.getElementById('zoomVal');
+const touchActions = document.getElementById('touchActions');
+const tPickup = document.getElementById('tPickup');
+
+const menuOverlay = document.getElementById('menuOverlay');
+const helpOverlay = document.getElementById('helpOverlay');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const endOverlay = document.getElementById('endOverlay');
+
+let selectedMapId = MAPS[0].id;
+let selectedMode = 'deathmatch';
+let selectedDiff = 'veteran';
+let selectedCtrl = 'auto';
+
+function updateHud(info) {
+  hpBar.style.width = `${Math.max(0, Math.min(100, (info.hp / info.maxHp) * 100))}%`;
+  hpVal.textContent = info.hp;
+  fuelBar.style.width = `${Math.max(0, Math.min(100, (info.fuel / info.maxFuel) * 100))}%`;
+  fuelVal.textContent = info.fuel;
+
+  scoreBadge.textContent = `K: ${info.kills} / D: ${info.deaths}`;
+  if (info.mode === 'survival') {
+    modeBadge.textContent = `WAVE ${info.wave} (${info.waveLeft} left)`;
+  } else {
+    const mins = Math.floor(info.timeLeft / 60);
+    const secs = String(info.timeLeft % 60).padStart(2, '0');
+    modeBadge.textContent = `${mins}:${secs}`;
+  }
+
+  weaponNameEl.textContent = info.weaponName;
+  if (info.reloading) {
+    ammoValEl.textContent = 'RELOADING...';
+  } else if (info.ammoCapacity > 0) {
+    ammoValEl.textContent = `${info.ammo} / ${info.reserve}`;
+  } else {
+    ammoValEl.textContent = 'MELEE';
+  }
+
+  nadeValEl.textContent = `${info.grenadeName} x${info.grenadeCount}`;
+  zoomValEl.textContent = `${info.zoomLabel}x`;
+
+  if (!info.alive) {
+    centerBanner.textContent = `RESPAWNING IN ${info.respawnTimer}...`;
+    centerBanner.classList.remove('hidden');
+  } else {
+    centerBanner.classList.add('hidden');
+  }
+
+  if (info.nearPickup && info.alive) {
+    pickupPrompt.textContent = game.useTouchControls
+      ? `Tap GET: ${info.nearPickup}`
+      : `[E] Pick up / Dual: ${info.nearPickup}`;
+    pickupPrompt.classList.remove('hidden');
+    tPickup.classList.remove('hidden');
+    tPickup.textContent = `GET ${info.nearPickup.toUpperCase()}`;
+  } else {
+    pickupPrompt.classList.add('hidden');
+    tPickup.classList.add('hidden');
+  }
+
+  killFeedEl.innerHTML = info.killFeed
+    .map((k) => `<div class="kill-item">${escapeHtml(k.text)}</div>`)
+    .join('');
+
+  leaderboardEl.innerHTML = info.leaderboard
+    .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${escapeHtml(s.name)}</span><span>${s.kills}</span></div>`)
+    .join('');
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function handleMatchEnd(summary) {
+  hud.classList.add('hidden');
+  endOverlay.classList.remove('hidden');
+  const winner = summary.standings[0];
+  if (summary.mode === 'survival') {
+    document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
+    document.getElementById('endSubtitle').textContent = `Reached Wave ${summary.wave} — ${game.player.kills} Kills`;
+  } else {
+    document.getElementById('endTitle').textContent = winner?.isPlayer ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
+    document.getElementById('endSubtitle').textContent = `Deathmatch on ${game.map.name}`;
+  }
+  document.getElementById('endTable').innerHTML = summary.standings
+    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span>#${idx + 1} ${escapeHtml(s.name)}</span><span>${s.kills} K / ${s.deaths} D</span></div>`)
+    .join('');
+}
+
+const game = new GameEngine(renderer, updateHud, handleMatchEnd);
+
+// Build Map Selector with mini-previews
+const mapGrid = document.getElementById('mapGrid');
+MAPS.forEach((m) => {
+  const card = document.createElement('button');
+  card.className = 'map-card' + (m.id === selectedMapId ? ' active' : '');
+  card.type = 'button';
+
+  const prev = document.createElement('canvas');
+  prev.width = 160;
+  prev.height = 68;
+  const g = prev.getContext('2d');
+  g.fillStyle = m.theme === 'moon' ? '#121829' : m.theme === 'desert' ? '#5c3c22' : m.theme === 'snow' ? '#49647d' : '#263a2e';
+  g.fillRect(0, 0, prev.width, prev.height);
+  g.fillStyle = m.theme === 'moon' ? '#8c94ab' : m.theme === 'desert' ? '#e2b673' : m.theme === 'snow' ? '#e6f2fa' : '#73b35c';
+  const sx = prev.width / m.width;
+  const sy = prev.height / m.height;
+  for (let y = 0; y < m.height; y++) {
+    for (let x = 0; x < m.width; x++) {
+      if (m.tiles[y * m.width + x]) {
+        g.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+      }
+    }
+  }
+
+  const title = document.createElement('div');
+  title.className = 'm-name';
+  title.textContent = m.name + (m.gravityFactor < 1 ? ' (Low-G)' : '');
+  const desc = document.createElement('div');
+  desc.className = 'm-desc';
+  desc.textContent = m.description;
+
+  card.append(prev, title, desc);
+  card.addEventListener('click', () => {
+    selectedMapId = m.id;
+    document.querySelectorAll('.map-card').forEach((el) => el.classList.remove('active'));
+    card.classList.add('active');
+  });
+  mapGrid.appendChild(card);
+});
+
+// Segmented controls
+function wireSeg(id, cb) {
+  const el = document.getElementById(id);
+  el.querySelectorAll('button').forEach((b) => {
+    b.addEventListener('click', () => {
+      el.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      cb(b.dataset.val);
+    });
+  });
+}
+
+wireSeg('modeSeg', (v) => {
+  selectedMode = v;
+  document.getElementById('botCountField').classList.toggle('hidden', v === 'survival');
+  if (v === 'survival') {
+    const survCard = [...mapGrid.children][4];
+    if (survCard) survCard.click();
+  }
+});
+wireSeg('diffSeg', (v) => { selectedDiff = v; });
+wireSeg('ctrlSeg', (v) => {
+  selectedCtrl = v;
+  game.setControlMode(v);
+  syncTouchVisibility();
+});
+
+const botCountInput = document.getElementById('botCountInput');
+botCountInput.addEventListener('input', () => {
+  document.getElementById('botCountLabel').textContent = botCountInput.value;
+});
+
+function syncTouchVisibility() {
+  touchActions.classList.toggle('hidden', !game.useTouchControls || game.state !== 'playing');
+  document.getElementById('btnCtrlMode').textContent = game.useTouchControls ? '📱' : '🖱';
+}
+
+function launchGame() {
+  sfx.ensureContext();
+  menuOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+  endOverlay.classList.add('hidden');
+  hud.classList.remove('hidden');
+
+  game.setControlMode(selectedCtrl);
+  game.startMatch({
+    mapId: selectedMapId,
+    mode: selectedMode,
+    difficulty: selectedDiff,
+    botCount: Number(botCountInput.value),
+    starterWeapon: document.getElementById('starterSelect').value,
+  });
+  syncTouchVisibility();
+}
+
+document.getElementById('btnDeploy').addEventListener('click', launchGame);
+document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
+document.getElementById('btnRestart').addEventListener('click', launchGame);
+
+document.getElementById('btnHelp').addEventListener('click', () => helpOverlay.classList.remove('hidden'));
+document.getElementById('btnCloseHelp').addEventListener('click', () => helpOverlay.classList.add('hidden'));
+
+document.getElementById('btnPause').addEventListener('click', () => {
+  if (game.state === 'playing') {
+    game.state = 'paused';
+    pauseOverlay.classList.remove('hidden');
+  }
+});
+document.getElementById('btnResume').addEventListener('click', () => {
+  pauseOverlay.classList.add('hidden');
+  game.state = 'playing';
+});
+document.getElementById('btnQuit').addEventListener('click', () => {
+  pauseOverlay.classList.add('hidden');
+  hud.classList.add('hidden');
+  game.state = 'menu';
+  menuOverlay.classList.remove('hidden');
+});
+document.getElementById('btnEndLobby').addEventListener('click', () => {
+  endOverlay.classList.add('hidden');
+  game.state = 'menu';
+  menuOverlay.classList.remove('hidden');
+});
+
+document.getElementById('btnMute').addEventListener('click', (e) => {
+  const next = !sfx.muted;
+  sfx.setMuted(next);
+  e.currentTarget.textContent = next ? '🔇' : '🔊';
+});
+
+document.getElementById('btnCtrlMode').addEventListener('click', () => {
+  const next = game.useTouchControls ? 'pc' : 'touch';
+  selectedCtrl = next;
+  game.setControlMode(next);
+  syncTouchVisibility();
+});
+
+// HUD & Touch Buttons
+document.getElementById('btnWeapon').addEventListener('click', () => { game.input.wantSwitch = true; });
+document.getElementById('btnNade').addEventListener('click', () => { game.input.wantCycleNade = true; });
+document.getElementById('btnZoom').addEventListener('click', () => { game.input.wantZoom = true; });
+pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
+
+const bindTouchBtn = (id, fn) => {
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+  el.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+};
+bindTouchBtn('tPickup', () => { game.input.wantPickup = true; });
+bindTouchBtn('tZoom', () => { game.input.wantZoom = true; });
+bindTouchBtn('tReload', () => { game.input.wantReload = true; });
+bindTouchBtn('tSwap', () => { game.input.wantSwitch = true; });
+bindTouchBtn('tCycleNade', () => { game.input.wantCycleNade = true; });
+bindTouchBtn('tNade', () => { game.input.wantGrenade = true; });
+bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
+
+// Keyboard & Mouse
+window.addEventListener('keydown', (e) => {
+  game.input.keys.add(e.code);
+  if (e.code === 'KeyE') game.input.wantPickup = true;
+  if (e.code === 'KeyQ') game.input.wantSwitch = true;
+  if (e.code === 'KeyR') game.input.wantReload = true;
+  if (e.code === 'KeyF') game.input.wantMelee = true;
+  if (e.code === 'KeyG') game.input.wantGrenade = true;
+  if (e.code === 'KeyC' || e.code === 'Tab') {
+    e.preventDefault();
+    game.input.wantCycleNade = true;
+  }
+  if (e.code === 'KeyZ') game.input.wantZoom = true;
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (game.state === 'playing') {
+      game.state = 'paused';
+      pauseOverlay.classList.remove('hidden');
+    } else if (game.state === 'paused') {
+      pauseOverlay.classList.add('hidden');
+      game.state = 'playing';
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  game.input.keys.delete(e.code);
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  game.input.mouseX = e.clientX;
+  game.input.mouseY = e.clientY;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+  sfx.ensureContext();
+  if (e.button === 0) game.input.mouseDown = true;
+  if (e.button === 2) game.input.rightMouseDown = true;
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 0) game.input.mouseDown = false;
+  if (e.button === 2) game.input.rightMouseDown = false;
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('wheel', () => {
+  if (game.state === 'playing') game.input.wantZoom = true;
+}, { passive: true });
+
+// Dual Virtual Joystick Touch Handler
+canvas.addEventListener('touchstart', (e) => {
+  if (game.state !== 'playing') return;
+  sfx.ensureContext();
+  if (selectedCtrl === 'auto' && !game.useTouchControls) {
+    game.setControlMode('touch');
+    syncTouchVisibility();
+  }
+  e.preventDefault();
+  const halfW = window.innerWidth * 0.5;
+  for (const t of e.changedTouches) {
+    if (t.clientX < halfW && !game.touch.left.active) {
+      const L = game.touch.left;
+      L.id = t.identifier;
+      L.active = true;
+      L.baseX = t.clientX;
+      L.baseY = t.clientY;
+      L.curX = t.clientX;
+      L.curY = t.clientY;
+      L.dx = 0;
+      L.dy = 0;
+    } else if (t.clientX >= halfW && !game.touch.right.active) {
+      const R = game.touch.right;
+      R.id = t.identifier;
+      R.active = true;
+      R.baseX = t.clientX;
+      R.baseY = t.clientY;
+      R.curX = t.clientX;
+      R.curY = t.clientY;
+      R.dx = 0;
+      R.dy = 0;
+    }
+  }
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  if (game.state !== 'playing') return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    for (const st of [game.touch.left, game.touch.right]) {
+      if (st.active && st.id === t.identifier) {
+        const vx = t.clientX - st.baseX;
+        const vy = t.clientY - st.baseY;
+        const dist = Math.hypot(vx, vy);
+        const clamped = Math.min(dist, st.maxR);
+        const ang = Math.atan2(vy, vx);
+        st.curX = st.baseX + Math.cos(ang) * clamped;
+        st.curY = st.baseY + Math.sin(ang) * clamped;
+        st.dx = (st.curX - st.baseX) / st.maxR;
+        st.dy = (st.curY - st.baseY) / st.maxR;
+      }
+    }
+  }
+}, { passive: false });
+
+const endTouch = (e) => {
+  for (const t of e.changedTouches) {
+    for (const st of [game.touch.left, game.touch.right]) {
+      if (st.active && st.id === t.identifier) {
+        st.active = false;
+        st.id = null;
+        st.dx = 0;
+        st.dy = 0;
+      }
+    }
+  }
+};
+canvas.addEventListener('touchend', endTouch);
+canvas.addEventListener('touchcancel', endTouch);
+
+// Main 60fps loop
+let lastTime = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (game.state === 'menu') {
+    // Subtle idle background camera pan on Outpost
+    game.elapsed += dt;
+    game.camera.x = 700 + Math.sin(game.elapsed * 0.25) * 280;
+    game.camera.y = 420;
+    game.camera.zoom = 0.9;
+  } else {
+    game.step(dt);
+  }
+  renderer.render(game);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);

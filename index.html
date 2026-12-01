@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Doodle Arena 2D — Jetpacks &amp; Commando Combat</title>
+  <link rel="stylesheet" href="src/style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD Overlay -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-vitals">
+        <div class="stat-row">
+          <span class="stat-lbl">HP</span>
+          <div class="bar-track"><div id="hpBar" class="bar-fill hp"></div></div>
+          <span id="hpVal" class="stat-num">100</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-lbl">JET</span>
+          <div class="bar-track"><div id="fuelBar" class="bar-fill fuel"></div></div>
+          <span id="fuelVal" class="stat-num">100</span>
+        </div>
+        <div class="score-strip">
+          <span id="scoreBadge" class="badge">K: 0 / D: 0</span>
+          <span id="modeBadge" class="badge accent">03:00</span>
+        </div>
+      </div>
+
+      <div id="killFeed" class="kill-feed"></div>
+
+      <div class="hud-right-top">
+        <div id="leaderboard" class="leaderboard"></div>
+        <div class="hud-utils">
+          <button id="btnCtrlMode" class="icon-btn" title="Switch Touch / PC Controls">🎮</button>
+          <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
+          <button id="btnPause" class="icon-btn" title="Pause">⏸</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="centerBanner" class="center-banner hidden"></div>
+    <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
+
+    <div class="hud-bottom">
+      <div class="weapon-hud">
+        <button id="btnZoom" class="hud-chip">🔍 <span id="zoomVal">1x</span></button>
+        <button id="btnWeapon" class="hud-chip weapon-chip">
+          <span id="weaponName">Uzi SMG</span>
+          <strong id="ammoVal">40 / 250</strong>
+        </button>
+        <button id="btnNade" class="hud-chip">💣 <span id="nadeVal">Frag x3</span></button>
+      </div>
+    </div>
+
+    <!-- Touch Action Pad -->
+    <div id="touchActions" class="touch-actions hidden">
+      <button id="tPickup" class="t-btn t-pickup hidden">GET</button>
+      <button id="tZoom" class="t-btn">ZOOM</button>
+      <button id="tReload" class="t-btn">RLD</button>
+      <button id="tSwap" class="t-btn">SWAP</button>
+      <button id="tCycleNade" class="t-btn">TYPE</button>
+      <button id="tNade" class="t-btn warn">NADE</button>
+      <button id="tMelee" class="t-btn danger">MELEE</button>
+    </div>
+  </div>
+
+  <!-- Lobby Menu -->
+  <div id="menuOverlay" class="overlay">
+    <div class="panel lobby-panel">
+      <div class="lobby-header">
+        <div>
+          <div class="tag">2D JETPACK ARENA SHOOTER</div>
+          <h1>DOODLE ARENA <span class="ver">2D</span></h1>
+        </div>
+        <button id="btnHelp" class="btn secondary small">Controls</button>
+      </div>
+
+      <div class="lobby-grid">
+        <div class="section">
+          <label class="sec-title">1. Choose Arena</label>
+          <div id="mapGrid" class="map-grid"></div>
+        </div>
+
+        <div class="section settings-col">
+          <label class="sec-title">2. Battle Setup</label>
+          <div class="field">
+            <span>Game Mode</span>
+            <div class="seg" id="modeSeg">
+              <button data-val="deathmatch" class="active">Deathmatch</button>
+              <button data-val="survival">Survival</button>
+            </div>
+          </div>
+
+          <div class="field" id="botCountField">
+            <span>Bots: <strong id="botCountLabel">4</strong></span>
+            <input id="botCountInput" type="range" min="1" max="7" value="4" />
+          </div>
+
+          <div class="field">
+            <span>AI Difficulty</span>
+            <div class="seg" id="diffSeg">
+              <button data-val="recruit">Recruit</button>
+              <button data-val="veteran" class="active">Veteran</button>
+              <button data-val="elite">Elite</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span>Starter Sidearm</span>
+            <select id="starterSelect">
+              <option value="uzi">Uzi SMG (Dual-Wieldable)</option>
+              <option value="tec9">TEC-9 (Dual-Wieldable)</option>
+              <option value="deagle">Desert Eagle (Dual-Wieldable)</option>
+              <option value="magnum">Magnum .44 (High Impact)</option>
+              <option value="huntingpistol">Hunter Pistol (Long Range)</option>
+              <option value="machete">Machete (100 DMG Melee)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <span>Controls</span>
+            <div class="seg" id="ctrlSeg">
+              <button data-val="auto" class="active">Auto</button>
+              <button data-val="touch">Touch</button>
+              <button data-val="pc">PC</button>
+            </div>
+          </div>
+
+          <button id="btnDeploy" class="btn primary deploy-btn">DEPLOY TO BATTLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="helpOverlay" class="overlay hidden">
+    <div class="panel small-panel">
+      <h2>Controls &amp; Tips</h2>
+      <div class="help-cols">
+        <div>
+          <h3>Keyboard &amp; Mouse</h3>
+          <ul>
+            <li><b>A / D</b> — Move Left / Right</li>
+            <li><b>W / Space / Right-Click</b> — Jetpack</li>
+            <li><b>S</b> — Crouch</li>
+            <li><b>Mouse + Left-Click</b> — Aim &amp; Shoot</li>
+            <li><b>E</b> — Pick Up / Dual-Wield Weapon</li>
+            <li><b>Q</b> — Swap Primary / Secondary</li>
+            <li><b>R</b> — Reload | <b>F</b> — Melee Strike</li>
+            <li><b>G</b> — Throw Grenade | <b>C</b> — Cycle Nade</li>
+            <li><b>Z / Wheel</b> — Sniper Scope Zoom</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Mobile Dual-Stick</h3>
+          <ul>
+            <li><b>Left Half Drag</b> — Move + Push Up for Jetpack</li>
+            <li><b>Right Half Drag</b> — Aim + Outer Ring Fires</li>
+            <li><b>GET</b> — Pick Up / Dual-Wield nearby gun</li>
+            <li><b>NADE / TYPE</b> — Throw &amp; switch Frag/Gas/Proxy/EMP</li>
+            <li><b>MELEE / ZOOM</b> — Close-quarters hit &amp; Scope</li>
+          </ul>
+        </div>
+      </div>
+      <button id="btnCloseHelp" class="btn primary">Got It</button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="panel small-panel center">
+      <h2>PAUSED</h2>
+      <div class="btn-stack">
+        <button id="btnResume" class="btn primary">Resume Battle</button>
+        <button id="btnRestart" class="btn secondary">Restart Match</button>
+        <button id="btnQuit" class="btn danger">Back to Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Summary Overlay -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="panel small-panel center">
+      <h2 id="endTitle">MATCH COMPLETE</h2>
+      <p id="endSubtitle" class="sub"></p>
+      <div id="endTable" class="end-table"></div>
+      <div class="btn-row">
+        <button id="btnPlayAgain" class="btn primary">Play Again</button>
+        <button id="btnEndLobby" class="btn secondary">Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

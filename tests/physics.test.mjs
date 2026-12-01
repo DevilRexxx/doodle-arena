@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { MAPS, TILE_POLYGONS, WEAPONS } from '../src/data/gameData.js';
+import {
+  collideCirclePoly,
+  findClearPoint,
+  raycastMap,
+  resolveSoldierMap,
+} from '../src/engine/physics.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// 1. Verify maps & tile polygons
+assert.equal(MAPS.length, 5);
+for (const map of MAPS) {
+  assert.ok(map.width > 0 && map.height > 0, `${map.id} dimensions`);
+  assert.equal(map.tiles.length, map.width * map.height, `${map.id} tile count`);
+  assert.ok(map.spawns.length >= 4, `${map.id} spawns`);
+  assert.ok(map.pickups.length >= 4, `${map.id} pickups`);
+  for (const t of map.tiles) {
+    if (t !== 0) {
+      assert.ok(Array.isArray(TILE_POLYGONS[t]) && TILE_POLYGONS[t].length >= 3, `Invalid polygon type ${t} in ${map.id}`);
+    }
+  }
+}
+
+// 2. Verify weapons catalog
+const requiredWeapons = ['uzi', 'tec9', 'deagle', 'magnum', 'ak47', 'm16', 'mp5', 'shotgun', 'm93ba', 'smaw', 'flame', 'phasr', 'sawgun', 'emp', 'machete', 'riot', 'fragnade', 'gasnade', 'proxynade', 'empnade'];
+for (const id of requiredWeapons) {
+  assert.ok(WEAPONS[id], `Missing weapon ${id}`);
+  assert.ok(WEAPONS[id].name, `Missing name for ${id}`);
+}
+
+// 3. Verify circle vs polygon & raycast on Outpost
+const outpost = MAPS[0];
+const fullHit = collideCirclePoly(32, 32, 16, TILE_POLYGONS[1]);
+assert.ok(fullHit && fullHit.depth >= 16, 'Circle inside full tile should collide');
+
+const slopePoly = TILE_POLYGONS[6]; // triangle
+const outsideSlope = collideCirclePoly(5, 58, 4, slopePoly);
+assert.equal(outsideSlope, null, 'Bottom-left outside upper-right slope should not collide');
+
+// Find a solid tile in Outpost and raycast into it
+let solidTx = -1, solidTy = -1;
+for (let ty = 1; ty < outpost.height; ty++) {
+  for (let tx = 1; tx < outpost.width; tx++) {
+    if (outpost.tiles[ty * outpost.width + tx] === 1 && outpost.tiles[(ty - 1) * outpost.width + tx] === 0) {
+      solidTx = tx;
+      solidTy = ty;
+      break;
+    }
+  }
+  if (solidTx !== -1) break;
+}
+assert.ok(solidTx !== -1, 'Should find exposed solid tile in Outpost');
+const hit = raycastMap(outpost, solidTx * 64 + 32, solidTy * 64 - 20, solidTx * 64 + 32, solidTy * 64 + 32);
+assert.ok(hit !== null, 'Raycast into solid tile should hit');
+assert.ok(Math.abs(hit.y - solidTy * 64) < 1.5, 'Raycast hit should stop at top face');
+
+// 4. Verify soldier landing & spawn clear point
+const soldier = { x: solidTx * 64 + 32, y: solidTy * 64 - 36, vx: 0, vy: 0, crouching: false };
+let grounded = false;
+for (let i = 0; i < 20; i++) {
+  soldier.vy += 1000 * 0.016;
+  soldier.y += soldier.vy * 0.016;
+  grounded = resolveSoldierMap(outpost, soldier);
+}
+assert.equal(grounded, true, 'Soldier falling onto tile should become grounded');
+
+for (const map of MAPS) {
+  for (const sp of map.spawns) {
+    const clear = findClearPoint(map, sp.x, sp.y, 18);
+    assert.ok(Number.isFinite(clear.x) && Number.isFinite(clear.y));
+  }
+}
+
+// 5. Verify GameEngine simulation across all maps without DOM
+globalThis.window = {
+  innerWidth: 1280,
+  innerHeight: 720,
+};
+const { GameEngine } = await import('../src/engine/game.js');
+const mockRenderer = { canvas: { clientWidth: 1280, clientHeight: 720 } };
+let lastHud = null;
+const sim = new GameEngine(mockRenderer, (h) => { lastHud = h; }, () => {});
+for (const m of MAPS) {
+  sim.startMatch({ mapId: m.id, mode: m.id === 'survival' ? 'survival' : 'deathmatch', difficulty: 'veteran', botCount: 3, starterWeapon: 'uzi' });
+  sim.input.mouseDown = true;
+  sim.input.wantGrenade = true;
+  sim.input.wantMelee = true;
+  for (let f = 0; f < 60; f++) {
+    sim.step(1 / 60);
+  }
+  assert.ok(sim.soldiers.length >= 4, `${m.id} should have soldiers`);
+  assert.ok(lastHud !== null, `${m.id} should emit HUD`);
+}
+
+// 6. Verify built dist/index.html parses cleanly in JS VM
+const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
+const scriptMatch = distHtml.match(/<script>([\s\S]*)<\/script>/);
+assert.ok(scriptMatch, 'dist/index.html must contain inline script');
+new vm.Script(scriptMatch[1]); // throws SyntaxError if invalid
+
+console.log('ALL TESTS PASSED:', {
+  maps: MAPS.length,
+  weapons: Object.keys(WEAPONS).length,
+  polygonTypes: Object.keys(TILE_POLYGONS).length,
+  bundleKB: (Buffer.byteLength(distHtml) / 1024).toFixed(1),
+});
