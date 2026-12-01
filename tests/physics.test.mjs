@@ -83,7 +83,7 @@ globalThis.window = {
   innerHeight: 720,
 };
 const { GameEngine } = await import('../src/engine/game.js');
-const mockRenderer = { canvas: { clientWidth: 1280, clientHeight: 720 } };
+const mockRenderer = { viewW: 1280, viewH: 720, canvas: { clientWidth: 1280, clientHeight: 720 } };
 let lastHud = null;
 const sim = new GameEngine(mockRenderer, (h) => { lastHud = h; }, () => {});
 for (const m of MAPS) {

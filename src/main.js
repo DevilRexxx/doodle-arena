@@ -3,6 +3,7 @@ import { sfx } from './audio/sfx.js';
 import { GameRenderer } from './engine/renderer.js';
 import { GameEngine } from './engine/game.js';
 
+const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('gameCanvas');
 const renderer = new GameRenderer(canvas);
 
@@ -22,7 +23,9 @@ const weaponNameEl = document.getElementById('weaponName');
 const ammoValEl = document.getElementById('ammoVal');
 const nadeValEl = document.getElementById('nadeVal');
 const zoomValEl = document.getElementById('zoomVal');
+const zoomValTouchEl = document.getElementById('zoomValTouch');
 const touchActions = document.getElementById('touchActions');
+const pcBottomBar = document.getElementById('pcBottomBar');
 const tPickup = document.getElementById('tPickup');
 
 const menuOverlay = document.getElementById('menuOverlay');
@@ -34,6 +37,44 @@ let selectedMapId = MAPS[0].id;
 let selectedMode = 'deathmatch';
 let selectedDiff = 'veteran';
 let selectedCtrl = 'auto';
+let isRotatedLandscape = false;
+
+function syncLandscapeStage() {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  isRotatedLandscape = vh > vw;
+  stageEl.classList.toggle('stage-rotated', isRotatedLandscape);
+  renderer.viewW = isRotatedLandscape ? vh : vw;
+  renderer.viewH = isRotatedLandscape ? vw : vh;
+}
+
+function toStageCoords(clientX, clientY) {
+  if (!isRotatedLandscape) {
+    return { x: clientX, y: clientY };
+  }
+  return {
+    x: clientY,
+    y: window.innerWidth - clientX,
+  };
+}
+
+async function enterLandscapeFullscreen() {
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch { /* ignore */ }
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      await screen.orientation.lock('landscape');
+    }
+  } catch { /* ignore */ }
+  syncLandscapeStage();
+}
+
+window.addEventListener('resize', syncLandscapeStage);
+window.addEventListener('orientationchange', syncLandscapeStage);
+syncLandscapeStage();
 
 function updateHud(info) {
   hpBar.style.width = `${Math.max(0, Math.min(100, (info.hp / info.maxHp) * 100))}%`;
@@ -43,7 +84,7 @@ function updateHud(info) {
 
   scoreBadge.textContent = `K: ${info.kills} / D: ${info.deaths}`;
   if (info.mode === 'survival') {
-    modeBadge.textContent = `WAVE ${info.wave} (${info.waveLeft} left)`;
+    modeBadge.textContent = `W${info.wave} (${info.waveLeft})`;
   } else {
     const mins = Math.floor(info.timeLeft / 60);
     const secs = String(info.timeLeft % 60).padStart(2, '0');
@@ -52,15 +93,16 @@ function updateHud(info) {
 
   weaponNameEl.textContent = info.weaponName;
   if (info.reloading) {
-    ammoValEl.textContent = 'RELOADING...';
+    ammoValEl.textContent = 'RELOAD...';
   } else if (info.ammoCapacity > 0) {
-    ammoValEl.textContent = `${info.ammo} / ${info.reserve}`;
+    ammoValEl.textContent = `${info.ammo}/${info.reserve}`;
   } else {
     ammoValEl.textContent = 'MELEE';
   }
 
   nadeValEl.textContent = `${info.grenadeName} x${info.grenadeCount}`;
   zoomValEl.textContent = `${info.zoomLabel}x`;
+  zoomValTouchEl.textContent = `${info.zoomLabel}x`;
 
   if (!info.alive) {
     centerBanner.textContent = `RESPAWNING IN ${info.respawnTimer}...`;
@@ -70,10 +112,12 @@ function updateHud(info) {
   }
 
   if (info.nearPickup && info.alive) {
-    pickupPrompt.textContent = game.useTouchControls
-      ? `Tap GET: ${info.nearPickup}`
-      : `[E] Pick up / Dual: ${info.nearPickup}`;
-    pickupPrompt.classList.remove('hidden');
+    if (!game.useTouchControls) {
+      pickupPrompt.textContent = `[E] Pick up / Dual: ${info.nearPickup}`;
+      pickupPrompt.classList.remove('hidden');
+    } else {
+      pickupPrompt.classList.add('hidden');
+    }
     tPickup.classList.remove('hidden');
     tPickup.textContent = `GET ${info.nearPickup.toUpperCase()}`;
   } else {
@@ -152,7 +196,6 @@ MAPS.forEach((m) => {
   mapGrid.appendChild(card);
 });
 
-// Segmented controls
 function wireSeg(id, cb) {
   const el = document.getElementById(id);
   el.querySelectorAll('button').forEach((b) => {
@@ -185,12 +228,15 @@ botCountInput.addEventListener('input', () => {
 });
 
 function syncTouchVisibility() {
-  touchActions.classList.toggle('hidden', !game.useTouchControls || game.state !== 'playing');
+  const showTouch = game.useTouchControls && game.state === 'playing';
+  touchActions.classList.toggle('hidden', !showTouch);
+  pcBottomBar.classList.toggle('hidden', game.useTouchControls || game.state !== 'playing');
   document.getElementById('btnCtrlMode').textContent = game.useTouchControls ? '📱' : '🖱';
 }
 
 function launchGame() {
   sfx.ensureContext();
+  enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
@@ -210,6 +256,8 @@ function launchGame() {
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
 document.getElementById('btnRestart').addEventListener('click', launchGame);
+document.getElementById('btnLobbyFs').addEventListener('click', enterLandscapeFullscreen);
+document.getElementById('btnFullscreen').addEventListener('click', enterLandscapeFullscreen);
 
 document.getElementById('btnHelp').addEventListener('click', () => helpOverlay.classList.remove('hidden'));
 document.getElementById('btnCloseHelp').addEventListener('click', () => helpOverlay.classList.add('hidden'));
@@ -249,8 +297,9 @@ document.getElementById('btnCtrlMode').addEventListener('click', () => {
   syncTouchVisibility();
 });
 
-// HUD & Touch Buttons
+// Top HUD Buttons
 document.getElementById('btnWeapon').addEventListener('click', () => { game.input.wantSwitch = true; });
+document.getElementById('btnReloadTop').addEventListener('click', () => { game.input.wantReload = true; });
 document.getElementById('btnNade').addEventListener('click', () => { game.input.wantCycleNade = true; });
 document.getElementById('btnZoom').addEventListener('click', () => { game.input.wantZoom = true; });
 pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
@@ -297,12 +346,16 @@ window.addEventListener('keyup', (e) => {
 });
 
 canvas.addEventListener('mousemove', (e) => {
-  game.input.mouseX = e.clientX;
-  game.input.mouseY = e.clientY;
+  const pt = toStageCoords(e.clientX, e.clientY);
+  game.input.mouseX = pt.x;
+  game.input.mouseY = pt.y;
 });
 
 canvas.addEventListener('mousedown', (e) => {
   sfx.ensureContext();
+  const pt = toStageCoords(e.clientX, e.clientY);
+  game.input.mouseX = pt.x;
+  game.input.mouseY = pt.y;
   if (e.button === 0) game.input.mouseDown = true;
   if (e.button === 2) game.input.rightMouseDown = true;
 });
@@ -317,7 +370,7 @@ canvas.addEventListener('wheel', () => {
   if (game.state === 'playing') game.input.wantZoom = true;
 }, { passive: true });
 
-// Dual Virtual Joystick Touch Handler
+// Dual Virtual Joystick Touch Handler (Landscape-aware!)
 canvas.addEventListener('touchstart', (e) => {
   if (game.state !== 'playing') return;
   sfx.ensureContext();
@@ -326,26 +379,27 @@ canvas.addEventListener('touchstart', (e) => {
     syncTouchVisibility();
   }
   e.preventDefault();
-  const halfW = window.innerWidth * 0.5;
+  const halfW = renderer.viewW * 0.5;
   for (const t of e.changedTouches) {
-    if (t.clientX < halfW && !game.touch.left.active) {
+    const pt = toStageCoords(t.clientX, t.clientY);
+    if (pt.x < halfW && !game.touch.left.active) {
       const L = game.touch.left;
       L.id = t.identifier;
       L.active = true;
-      L.baseX = t.clientX;
-      L.baseY = t.clientY;
-      L.curX = t.clientX;
-      L.curY = t.clientY;
+      L.baseX = pt.x;
+      L.baseY = pt.y;
+      L.curX = pt.x;
+      L.curY = pt.y;
       L.dx = 0;
       L.dy = 0;
-    } else if (t.clientX >= halfW && !game.touch.right.active) {
+    } else if (pt.x >= halfW && !game.touch.right.active) {
       const R = game.touch.right;
       R.id = t.identifier;
       R.active = true;
-      R.baseX = t.clientX;
-      R.baseY = t.clientY;
-      R.curX = t.clientX;
-      R.curY = t.clientY;
+      R.baseX = pt.x;
+      R.baseY = pt.y;
+      R.curX = pt.x;
+      R.curY = pt.y;
       R.dx = 0;
       R.dy = 0;
     }
@@ -356,10 +410,11 @@ canvas.addEventListener('touchmove', (e) => {
   if (game.state !== 'playing') return;
   e.preventDefault();
   for (const t of e.changedTouches) {
+    const pt = toStageCoords(t.clientX, t.clientY);
     for (const st of [game.touch.left, game.touch.right]) {
       if (st.active && st.id === t.identifier) {
-        const vx = t.clientX - st.baseX;
-        const vy = t.clientY - st.baseY;
+        const vx = pt.x - st.baseX;
+        const vy = pt.y - st.baseY;
         const dist = Math.hypot(vx, vy);
         const clamped = Math.min(dist, st.maxR);
         const ang = Math.atan2(vy, vx);
@@ -394,7 +449,6 @@ function loop(now) {
   lastTime = now;
 
   if (game.state === 'menu') {
-    // Subtle idle background camera pan on Outpost
     game.elapsed += dt;
     game.camera.x = 700 + Math.sin(game.elapsed * 0.25) * 280;
     game.camera.y = 420;

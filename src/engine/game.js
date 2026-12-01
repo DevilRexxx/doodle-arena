@@ -53,6 +53,7 @@ export class GameEngine {
     this.projectiles = [];
     this.grenades = [];
     this.gasClouds = [];
+    this.shells = [];
     this.particles = [];
     this.floatTexts = [];
     this.killFeed = [];
@@ -115,6 +116,7 @@ export class GameEngine {
     this.projectiles = [];
     this.grenades = [];
     this.gasClouds = [];
+    this.shells = [];
     this.particles = [];
     this.floatTexts = [];
     this.killFeed = [];
@@ -395,8 +397,8 @@ export class GameEngine {
       if (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('Space') || this.input.rightMouseDown) jet = true;
       if (keys.has('KeyS') || keys.has('ArrowDown')) crouch = true;
 
-      const cw = this.renderer.canvas.clientWidth || window.innerWidth;
-      const ch = this.renderer.canvas.clientHeight || window.innerHeight;
+      const cw = this.renderer.viewW || 960;
+      const ch = this.renderer.viewH || 540;
       const wx = (this.input.mouseX - cw * 0.5) / this.camera.zoom + this.camera.x;
       const wy = (this.input.mouseY - ch * 0.5) / this.camera.zoom + this.camera.y;
       aimAngle = Math.atan2(wy - (this.player.y - 6), wx - this.player.x);
@@ -439,6 +441,7 @@ export class GameEngine {
     s.meleeTimer = Math.max(0, s.meleeTimer - dt);
     s.meleeSwingTimer = Math.max(0, s.meleeSwingTimer - dt);
     s.grenadeTimer = Math.max(0, s.grenadeTimer - dt);
+    s.recoilAnim = Math.max(0, (s.recoilAnim || 0) - dt * 7);
 
     // Health regeneration (after avoiding damage for 4.2s)
     if (s.regenDelay > 0) {
@@ -692,12 +695,29 @@ export class GameEngine {
     const volFactor = s.isPlayer ? 1.0 : Math.max(0, 1 - distToPlayer / 900);
     if (volFactor > 0.04) sfx.playShot(wpn.id, volFactor);
 
-    // Recoil kick
+    // Recoil kick + weapon recoil animation
+    s.recoilAnim = 1.0;
     const recoilForce = (st.recoil || 8) * 3.5;
     s.vx -= Math.cos(s.aimAngle) * recoilForce * 0.45;
     s.vy -= Math.sin(s.aimAngle) * recoilForce * 0.25;
     if (s.isPlayer) {
       this.shake = Math.min(10, this.shake + (st.recoil || 6) * 0.14);
+    }
+
+    // Eject brass shell casing for ballistic firearms
+    if (st.ammoCapacity > 0 && wpn.id !== 'phasr' && wpn.id !== 'flame' && wpn.id !== 'emp' && wpn.id !== 'smaw' && wpn.id !== 'rg6' && wpn.id !== 'sawgun') {
+      const ejectAng = s.aimAngle - Math.PI * 0.65 * (Math.cos(s.aimAngle) >= 0 ? 1 : -1) + (Math.random() - 0.5) * 0.4;
+      const ejectSpd = 95 + Math.random() * 55;
+      this.shells.push({
+        x: s.x + Math.cos(s.aimAngle) * 8,
+        y: s.y - 5 + Math.sin(s.aimAngle) * 8,
+        vx: Math.cos(ejectAng) * ejectSpd + s.vx * 0.3,
+        vy: Math.sin(ejectAng) * ejectSpd - 60,
+        angle: Math.random() * Math.PI,
+        spin: (Math.random() - 0.5) * 18,
+        life: 1.4,
+      });
+      if (this.shells.length > 70) this.shells.shift();
     }
 
     const muzzleX = s.x + Math.cos(s.aimAngle) * 22;
@@ -1250,6 +1270,23 @@ export class GameEngine {
   }
 
   updateParticles(dt) {
+    for (let i = this.shells.length - 1; i >= 0; i--) {
+      const sh = this.shells[i];
+      sh.life -= dt;
+      if (sh.life <= 0) {
+        this.shells.splice(i, 1);
+        continue;
+      }
+      sh.vy += 650 * this.map.gravityFactor * dt;
+      sh.x += sh.vx * dt;
+      sh.y += sh.vy * dt;
+      sh.angle += sh.spin * dt;
+      const hit = resolveMapCircle(this.map, sh, 2.5, 0.45, 1);
+      if (hit.grounded) {
+        sh.vx *= 0.72;
+        sh.spin *= 0.6;
+      }
+    }
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const pt = this.particles[i];
       pt.life -= dt;
@@ -1282,7 +1319,8 @@ export class GameEngine {
     const baseScale = scales[idx] || 1;
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
-    this.camera.targetZoom = baseScale * (window.innerWidth < 760 ? 0.85 : 1.0);
+    const vw = this.renderer.viewW || 960;
+    this.camera.targetZoom = baseScale * (vw < 720 ? 0.88 : 1.0);
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
     const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;
