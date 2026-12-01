@@ -15,80 +15,667 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-export const SUIT_PRESETS = {
-  olive:   { name: 'Ranger Olive',  body: '#517a43', dark: '#37542d', helmet: '#426636', pants: '#3e5936' },
-  desert:  { name: 'Desert Tan',    body: '#b89458', dark: '#8a6c3c', helmet: '#9e7c44', pants: '#7d633a' },
-  arctic:  { name: 'Arctic Slate',  body: '#6e87a1', dark: '#4c6178', helmet: '#57708a', pants: '#45576b' },
-  shadow:  { name: 'Shadow Ops',    body: '#3b4252', dark: '#242933', helmet: '#2e3440', pants: '#272c36' },
-  crimson: { name: 'Crimson Recon', body: '#b84239', dark: '#822b24', helmet: '#96322b', pants: '#4a3030' },
+export const SKIN_TONES = {
+  fair:  { name: 'Fair',  fill: '#fcd8b8', shade: '#e0ad82' },
+  peach: { name: 'Peach', fill: '#f4c397', shade: '#d49866' },
+  tan:   { name: 'Tan',   fill: '#dca273', shade: '#b57b4e' },
+  olive: { name: 'Olive', fill: '#c89263', shade: '#9e6b42' },
+  brown: { name: 'Brown', fill: '#99623b', shade: '#734525' },
+  dark:  { name: 'Dark',  fill: '#664026', shade: '#472a16' },
 };
+
+export const HAIR_COLORS = {
+  black:  '#1c2026',
+  brown:  '#4d3221',
+  blonde: '#dfb752',
+  red:    '#b84228',
+  grey:   '#9ca3af',
+};
+
+export const SUIT_PRESETS = {
+  olive:    { name: 'Olive BDU',     body: '#517a43', dark: '#37542d', helmet: '#466b38', pants: '#3e5936', style: 'bdu' },
+  woodland: { name: 'Woodland Camo', body: '#4b6b3a', dark: '#2d4023', helmet: '#3e592f', pants: '#3c5430', style: 'camo' },
+  desert:   { name: 'Drill Tan',     body: '#b89b6a', dark: '#8a7148', helmet: '#7c6543', pants: '#967c52', style: 'tan' },
+  swat:     { name: 'SWAT Armor',    body: '#323844', dark: '#1c2028', helmet: '#252a34', pants: '#252a34', style: 'armor' },
+  arctic:   { name: 'Arctic Snow',   body: '#cbd5e1', dark: '#64748b', helmet: '#94a3b8', pants: '#94a3b8', style: 'camo' },
+  tuxedo:   { name: 'Agent Tuxedo',  body: '#181b22', dark: '#0d0f14', helmet: '#22262e', pants: '#181b22', style: 'tux' },
+  crimson:  { name: 'Crimson Ops',   body: '#b84239', dark: '#7a2722', helmet: '#8f3028', pants: '#452b2b', style: 'bdu' },
+  tank:     { name: 'Rambo Tank',    body: '#3f5e36', dark: '#2a3d24', helmet: '#3f5e36', pants: '#3e5936', style: 'tank' },
+};
+
+export const HAT_OPTIONS = [
+  { id: 'helmet',     name: 'M1 Helmet' },
+  { id: 'sergeant',   name: 'Drill Sarge' },
+  { id: 'redberet',   name: 'Red Beret' },
+  { id: 'greenberet', name: 'Green Beret' },
+  { id: 'bandana',    name: 'Bandana' },
+  { id: 'nvg',        name: 'NVG Ops' },
+  { id: 'boonie',     name: 'Camo Boonie' },
+  { id: 'ghost',      name: 'Ghost Skull' },
+  { id: 'hockey',     name: 'Hockey Mask' },
+  { id: 'balaclava',  name: 'Spec Balaclava' },
+  { id: 'cyber',      name: 'Cyber Mech' },
+  { id: 'none',       name: 'No Hat' },
+];
+
+export const HAIR_OPTIONS = [
+  { id: 'short',  name: 'Side Part' },
+  { id: 'spiky',  name: 'Spiky' },
+  { id: 'mohawk', name: 'Mohawk' },
+  { id: 'afro',   name: 'Afro' },
+  { id: 'flow',   name: 'Long Flow' },
+  { id: 'buzz',   name: 'Buzz Cut' },
+  { id: 'none',   name: 'Bald' },
+];
+
+export const EYE_OPTIONS = [
+  { id: 'classic',  name: 'Classic' },
+  { id: 'aviators', name: 'Aviators' },
+  { id: 'visor',    name: 'Cyber Visor' },
+  { id: 'scouter',  name: 'Scouter' },
+  { id: 'eyepatch', name: 'Eyepatch' },
+  { id: 'nerd',     name: 'Spec Glasses' },
+];
+
+export const BEARD_OPTIONS = [
+  { id: 'stubble',  name: 'Stubble' },
+  { id: 'beard',    name: 'Full Beard' },
+  { id: 'mustache', name: 'Sarge Stache' },
+  { id: 'cigar',    name: 'Cigar' },
+  { id: 'clean',    name: 'Clean' },
+];
+
+export const PACK_OPTIONS = [
+  { id: 'twin',    name: 'Twin Tank' },
+  { id: 'nitro',   name: 'Nitro Blue' },
+  { id: 'stealth', name: 'Stealth Pack' },
+];
+
+export const AVATAR_PRESETS = [
+  { name: 'Ranger',  avatar: { skin: 'peach', suit: 'olive',    hat: 'helmet',   hair: 'short', hairColor: 'black', eyewear: 'classic',  beard: 'stubble',  pack: 'twin' } },
+  { name: 'Sarge',   avatar: { skin: 'brown', suit: 'desert',   hat: 'sergeant', hair: 'buzz',  hairColor: 'black', eyewear: 'aviators', beard: 'mustache', pack: 'twin' } },
+  { name: 'Rambo',   avatar: { skin: 'tan',   suit: 'tank',     hat: 'bandana',  hair: 'flow',  hairColor: 'black', eyewear: 'classic',  beard: 'stubble',  pack: 'stealth' } },
+  { name: 'Ghost',   avatar: { skin: 'peach', suit: 'swat',     hat: 'ghost',    hair: 'buzz',  hairColor: 'black', eyewear: 'visor',    beard: 'clean',    pack: 'stealth' } },
+  { name: 'Agent',   avatar: { skin: 'fair',  suit: 'tuxedo',   hat: 'none',     hair: 'spiky', hairColor: 'brown', eyewear: 'aviators', beard: 'clean',    pack: 'nitro' } },
+  { name: 'Cypher',  avatar: { skin: 'olive', suit: 'arctic',   hat: 'cyber',    hair: 'none',  hairColor: 'grey',  eyewear: 'visor',    beard: 'clean',    pack: 'nitro' } },
+];
 
 const THEMES = {
   jungle: {
-    skyTop: '#3e78a8',
-    skyMid: '#7cb5d6',
-    skyBot: '#d7ebe9',
-    hill1: '#446e57',
-    hill2: '#2a4d3a',
-    bgTile: '#3b332a',
-    bgTileStroke: '#26201a',
-    tileFill: '#6e5238',
-    tileDark: '#4f3a27',
-    tileLight: '#8a6849',
-    crust: '#4a9641',
-    crustDark: '#336e2d',
-    crustHighlight: '#79cc62',
-    ink: '#13161c',
+    skyTop: '#c0d5da',
+    skyMid: '#cfe0e4',
+    skyBot: '#deecef',
+    hill1: '#9bb379',
+    hill2: '#7a9458',
+    mountain: '#b4c7cd',
+    bgEarth: '#695d4c',
+    bgCave: '#4c4235',
+    bgBunker: '#3f4146',
+    concrete: '#84888e',
+    concreteLight: '#b3b8bf',
+    concreteDark: '#63676d',
+    wood: '#7f6948',
+    woodLight: '#9e845c',
+    woodDark: '#59472e',
+    earth: '#8b7e6b',
+    earthDark: '#615647',
+    pebble: '#9ea3a6',
+    crust: '#5ea14a',
+    crustDark: '#417832',
+    crustHighlight: '#7dc763',
+    ink: '#13161b',
   },
   desert: {
-    skyTop: '#c46431',
-    skyMid: '#eb9d54',
-    skyBot: '#fce3b1',
-    hill1: '#ba7741',
-    hill2: '#8a5126',
-    bgTile: '#4a3220',
-    bgTileStroke: '#322014',
-    tileFill: '#c28d51',
-    tileDark: '#966936',
-    tileLight: '#dea86a',
-    crust: '#e8bc72',
-    crustDark: '#c49449',
-    crustHighlight: '#fae0a5',
-    ink: '#1f140b',
+    skyTop: '#faf0bd',
+    skyMid: '#f6e49e',
+    skyBot: '#edd582',
+    hill1: '#d1b062',
+    hill2: '#b39045',
+    mountain: '#ebd583',
+    bgEarth: '#9c7c49',
+    bgCave: '#785d33',
+    bgBunker: '#665439',
+    concrete: '#c7af74',
+    concreteLight: '#e3cc92',
+    concreteDark: '#9e8751',
+    wood: '#8a6c42',
+    woodLight: '#a68556',
+    woodDark: '#634c2b',
+    earth: '#b89658',
+    earthDark: '#8a6d3b',
+    pebble: '#d1b67f',
+    crust: '#e3bf76',
+    crustDark: '#bd974e',
+    crustHighlight: '#fae0a2',
+    ink: '#1f150a',
   },
   snow: {
-    skyTop: '#375c80',
-    skyMid: '#7aa2c4',
-    skyBot: '#e3f1fa',
-    hill1: '#7e9fb8',
-    hill2: '#52738f',
-    bgTile: '#2b394a',
-    bgTileStroke: '#1c2633',
-    tileFill: '#5a738c',
-    tileDark: '#40556b',
-    tileLight: '#7b97b3',
-    crust: '#f0f8ff',
-    crustDark: '#bed6eb',
+    skyTop: '#d3dce3',
+    skyMid: '#dce3eb',
+    skyBot: '#e8eef5',
+    hill1: '#8697ad',
+    hill2: '#667890',
+    mountain: '#c2cbd8',
+    bgEarth: '#5b6c80',
+    bgCave: '#404e5e',
+    bgBunker: '#3f4c59',
+    concrete: '#8fb1cf',
+    concreteLight: '#bdd8f0',
+    concreteDark: '#6789a8',
+    wood: '#786248',
+    woodLight: '#947a5b',
+    woodDark: '#52422f',
+    earth: '#6c8094',
+    earthDark: '#4f6073',
+    pebble: '#98aec2',
+    crust: '#f2f8ff',
+    crustDark: '#b8d1ea',
     crustHighlight: '#ffffff',
-    ink: '#131c26',
+    ink: '#141c26',
   },
   moon: {
-    skyTop: '#060a14',
-    skyMid: '#101a33',
-    skyBot: '#213157',
-    hill1: '#2a334d',
-    hill2: '#1a2136',
-    bgTile: '#1f2538',
-    bgTileStroke: '#131724',
-    tileFill: '#606880',
-    tileDark: '#41475c',
-    tileLight: '#818aa6',
-    crust: '#959eb8',
-    crustDark: '#6b738a',
-    crustHighlight: '#c4cce3',
-    ink: '#0a0d14',
+    skyTop: '#03050a',
+    skyMid: '#070b14',
+    skyBot: '#0f1626',
+    hill1: '#23293a',
+    hill2: '#161b26',
+    mountain: '#1e2433',
+    bgEarth: '#33394a',
+    bgCave: '#232836',
+    bgBunker: '#292f3d',
+    concrete: '#71788a',
+    concreteLight: '#9ca3b5',
+    concreteDark: '#4f5566',
+    wood: '#5e6473',
+    woodLight: '#7c8294',
+    woodDark: '#424652',
+    earth: '#5d6375',
+    earthDark: '#3f4554',
+    pebble: '#848b9e',
+    crust: '#9299ad',
+    crustDark: '#666d80',
+    crustHighlight: '#bfc6db',
+    ink: '#090b10',
   },
 };
+
+function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer) {
+  if (jetActive && fuel > 0 && !empTimer) {
+    const flicker = 16 + Math.random() * 14;
+    const isBoost = maxFuel > 110 || packId === 'nitro';
+    ctx.save();
+    ctx.fillStyle = isBoost ? '#38dcff' : '#ff7b1c';
+    ctx.beginPath();
+    ctx.moveTo(-facing * 17, 6);
+    ctx.lineTo(-facing * (14 + flicker * 0.25), 16 + flicker);
+    ctx.lineTo(-facing * 6, 9);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = isBoost ? '#c9faff' : '#fff59e';
+    ctx.beginPath();
+    ctx.ellipse(-facing * 12, 11, 4.5, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const jpX = facing > 0 ? -18 : 8;
+  ctx.fillStyle = packId === 'nitro' ? '#0284c7' : packId === 'stealth' ? '#1e222b' : '#4b5563';
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.roundRect(jpX, -11 + breathe * 0.5, 10, 20, 3);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = packId === 'nitro' ? '#7dd3fc' : packId === 'stealth' ? '#dc2626' : '#94a3b8';
+  ctx.fillRect(jpX + 2, -8 + breathe * 0.5, 3, 13);
+  ctx.fillStyle = '#141820';
+  ctx.fillRect(jpX + 2, 8 + breathe * 0.5, 6, 4);
+}
+
+function drawCommandoTorso(ctx, facing, breathe, suit) {
+  ctx.save();
+  ctx.translate(0, breathe);
+  ctx.fillStyle = suit.body;
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-11, -11, 22, 21, 5.5);
+  ctx.fill();
+  ctx.stroke();
+
+  if (suit.style === 'camo') {
+    ctx.fillStyle = suit.dark;
+    ctx.beginPath();
+    ctx.ellipse(-5, -4, 4.5, 3, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(5, 1, 4, 3.2, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = suit.body === '#cbd5e1' ? '#e2e8f0' : '#748f48';
+    ctx.beginPath();
+    ctx.ellipse(3, -6, 3.5, 2.2, 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (suit.style === 'tux') {
+    // Crisp white dress shirt V + crimson necktie
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(facing * 2 - 4, -10.5);
+    ctx.lineTo(facing * 2 + 4, -10.5);
+    ctx.lineTo(facing * 2, 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(facing * 2 - 1.5, -10);
+    ctx.lineTo(facing * 2 + 1.5, -10);
+    ctx.lineTo(facing * 2 + 2, 1);
+    ctx.lineTo(facing * 2, 4);
+    ctx.lineTo(facing * 2 - 2, 1);
+    ctx.closePath();
+    ctx.fill();
+  } else if (suit.style === 'tan') {
+    // Drill Sergeant shirt pockets & dark tie
+    ctx.fillStyle = '#29241e';
+    ctx.fillRect(facing > 0 ? 1 : -3, -10, 2.6, 12);
+    ctx.fillStyle = suit.dark;
+    ctx.fillRect(-7.5, -5, 5.5, 6);
+    ctx.fillRect(2, -5, 5.5, 6);
+  } else if (suit.style === 'tank') {
+    // Diagonal Rambo bullet bandolier
+    ctx.strokeStyle = '#1c1f24';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(-9, -9);
+    ctx.lineTo(9, 5);
+    ctx.stroke();
+    ctx.fillStyle = '#f5c542';
+    for (let i = -3; i <= 3; i++) {
+      ctx.fillRect(i * 2.4 - 1, -2 + i * 1.9, 1.8, 3.2);
+    }
+  } else {
+    // Standard tactical vest + pockets
+    ctx.fillStyle = suit.dark;
+    ctx.beginPath();
+    ctx.roundRect(-9.5, -8.5, 19, 13.5, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(-7, -5, 6, 6);
+    ctx.fillRect(1, -5, 6, 6);
+  }
+
+  // Utility belt & brass buckle
+  ctx.fillStyle = '#22262e';
+  ctx.fillRect(-11, 4.5, 22, 4.5);
+  ctx.fillStyle = '#e5b94c';
+  ctx.fillRect(facing > 0 ? 2 : -6, 4.5, 4, 4.5);
+  ctx.restore();
+}
+
+function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
+  const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
+  const hairCol = HAIR_COLORS[avatar.hairColor] || HAIR_COLORS.black;
+  const hat = avatar.hat || 'helmet';
+  const hair = avatar.hair || 'short';
+  const eyewear = avatar.eyewear || 'classic';
+  const beard = avatar.beard || 'stubble';
+
+  ctx.save();
+  ctx.translate(0, breathe);
+
+  // Back hair flow if selected (behind head)
+  if (hair === 'flow' && hat !== 'balaclava' && hat !== 'cyber') {
+    ctx.fillStyle = hairCol;
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-facing * 6, -28);
+    ctx.lineTo(-facing * 17, -14);
+    ctx.lineTo(-facing * 12, -11);
+    ctx.lineTo(-facing * 5, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Head base (or Balaclava / Ghost Skull / Cyber Full Mask)
+  const isMaskedHead = hat === 'balaclava' || hat === 'ghost' || hat === 'cyber';
+  ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(0, -20.5, 12.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  if (!isMaskedHead) {
+    ctx.fillStyle = skin.shade;
+    ctx.beginPath();
+    ctx.arc(0, -20.5, 11.4, 0.25, Math.PI - 0.25);
+    ctx.fill();
+    // Ear
+    ctx.fillStyle = skin.fill;
+    ctx.beginPath();
+    ctx.arc(-facing * 10.5, -19.5, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Ghost skull jaw / Cyber faceplate / Hockey mask
+  if (hat === 'ghost') {
+    // Skull print over lower face + headset
+    ctx.fillStyle = '#e5e7eb';
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(facing * 2, -16, 7.5, 0, Math.PI);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#111';
+    for (let t = -3; t <= 4; t += 2.5) ctx.fillRect(facing * 2 + t, -15.5, 1.2, 4);
+  } else if (hat === 'hockey') {
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(facing * 3.5, -19.5, 8.8, 10.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(facing * 3.5 - 3, -27, 6, 3);
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(facing * 6, -22, 1.8, 0, Math.PI * 2);
+    ctx.arc(facing * 1.5, -22, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hat === 'balaclava') {
+    // Skin slit around eyes
+    ctx.fillStyle = skin.fill;
+    ctx.beginPath();
+    ctx.roundRect(facing > 0 ? -1 : -10.5, -24.5, 11.5, 5.5, 2.5);
+    ctx.fill();
+  }
+
+  // Facial hair (unless full mask hides it)
+  if (!isMaskedHead && hat !== 'hockey') {
+    if (beard === 'beard') {
+      ctx.fillStyle = hairCol;
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(facing * 1.5, -19, 12, 0.12, Math.PI - 0.12);
+      ctx.fill();
+      ctx.stroke();
+    } else if (beard === 'stubble') {
+      ctx.fillStyle = 'rgba(45, 34, 26, 0.3)';
+      ctx.beginPath();
+      ctx.arc(facing * 1, -19.2, 11.4, 0.2, Math.PI - 0.2);
+      ctx.fill();
+    }
+  }
+
+  // Eyes / Eyewear (skipped only on Cyber Helm which draws glowing mech visor)
+  const eyeCx = facing > 0 ? 5.5 : -5.5;
+  if (hat === 'cyber') {
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(facing > 0 ? -2 : 2, -25);
+    ctx.lineTo(facing * 12, -23);
+    ctx.lineTo(facing * 11, -18);
+    ctx.lineTo(facing > 0 ? -2 : 2, -19);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(facing > 0 ? 3 : -9.5, -23, 6.5, 2.4);
+  } else if (hat !== 'hockey') {
+    if (eyewear === 'aviators') {
+      ctx.fillStyle = '#181c24';
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(facing > 0 ? -1 : -11.5, -24, 12.5, 6.4, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(130, 215, 255, 0.35)';
+      ctx.fillRect(facing > 0 ? 1 : -9.5, -23, 5, 2);
+    } else if (eyewear === 'visor') {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(facing > 0 ? -1.5 : -11.5, -24.5, 13, 6.5, 2.2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(facing > 0 ? 2 : -9, -22.5, 7, 2);
+    } else if (eyewear === 'scouter') {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(eyeCx - 4, -23.5, 5, 4.5);
+      ctx.fillStyle = '#111';
+      ctx.fillRect(eyeCx - 2, -22.5, 2.5, 2.5);
+      ctx.fillStyle = 'rgba(56, 224, 107, 0.78)';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(facing > 0 ? 2 : -11, -24.5, 9, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (eyewear === 'eyepatch') {
+      ctx.strokeStyle = '#111';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-11, -24);
+      ctx.lineTo(11, -20);
+      ctx.stroke();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(eyeCx, -21.5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (eyewear === 'nerd') {
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(eyeCx, -21.5, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(eyeCx + facing * 1, -21.5, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(eyeCx - 3, -24, 5.5, 5);
+      ctx.fillStyle = '#12151b';
+      ctx.fillRect(eyeCx + (facing > 0 ? 0 : -2), -23, 2.8, 3);
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 3.5, -25.5);
+      ctx.lineTo(eyeCx + 4, facing > 0 ? -24 : -26);
+      ctx.stroke();
+    }
+  }
+
+  // Mustache / Mouth / Cigar
+  if (!isMaskedHead && hat !== 'hockey') {
+    if (beard === 'mustache') {
+      ctx.fillStyle = hairCol;
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.ellipse(facing * 5.2, -14.8, 5.2, 2.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (beard === 'cigar') {
+      ctx.fillStyle = '#6b4226';
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.4;
+      ctx.save();
+      ctx.translate(facing * 5, -14);
+      ctx.rotate(facing * 0.25);
+      ctx.fillRect(0, -1.5, facing * 9, 3);
+      ctx.strokeRect(0, -1.5, facing * 9, 3);
+      ctx.fillStyle = '#ff6b1a';
+      ctx.fillRect(facing * 8, -1.5, facing * 2, 3);
+      ctx.restore();
+    } else if (beard !== 'beard') {
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(facing > 0 ? 2 : -7, -14.2);
+      ctx.lineTo(facing > 0 ? 7.5 : -1.5, -14.8);
+      ctx.stroke();
+    }
+  }
+
+  // Hair on top when Hat is 'none' or 'bandana'
+  if (hat === 'none' || hat === 'bandana') {
+    ctx.fillStyle = hairCol;
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    if (hair === 'spiky') {
+      ctx.beginPath();
+      ctx.moveTo(-11, -25);
+      ctx.lineTo(-10, -35);
+      ctx.lineTo(-4, -31);
+      ctx.lineTo(0, -38);
+      ctx.lineTo(5, -31);
+      ctx.lineTo(10, -35);
+      ctx.lineTo(11, -25);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (hair === 'mohawk') {
+      ctx.beginPath();
+      ctx.roundRect(-3.5, -39, 7, 15, 2);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hair === 'afro') {
+      ctx.beginPath();
+      ctx.arc(0, -29, 13.5, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hair === 'short' || hair === 'flow') {
+      ctx.beginPath();
+      ctx.arc(0, -24.5, 12.6, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.fill();
+      ctx.stroke();
+    } else if (hair === 'buzz') {
+      ctx.beginPath();
+      ctx.arc(0, -23.2, 12.2, Math.PI, 0);
+      ctx.fill();
+    }
+  }
+
+  // Headgear / Hats (all 12 types!)
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 2.4;
+  if (hat === 'redberet' || hat === 'greenberet') {
+    ctx.fillStyle = hat === 'redberet' ? '#a82323' : '#3e7334';
+    ctx.beginPath();
+    ctx.ellipse(-facing * 2, -29.5, 14, 7, -facing * 0.22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1e222b';
+    ctx.fillRect(-11.5, -26.5, 23, 3);
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(facing * 6, -29, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (hat === 'sergeant') {
+    // Drill Sergeant Broad Brim Campaign Hat
+    ctx.fillStyle = '#756144';
+    ctx.beginPath();
+    ctx.moveTo(-10, -26);
+    ctx.lineTo(-4, -37);
+    ctx.lineTo(0, -34.5);
+    ctx.lineTo(4, -37);
+    ctx.lineTo(10, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#5c4b32';
+    ctx.beginPath();
+    ctx.ellipse(0, -26, 18.5, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#d4af37';
+    ctx.fillRect(-2, -31.5, 4, 2.5);
+  } else if (hat === 'boonie') {
+    ctx.fillStyle = '#556e43';
+    ctx.beginPath();
+    ctx.arc(0, -25, 12, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-17, -23);
+    ctx.quadraticCurveTo(0, -28, 17, -23);
+    ctx.lineTo(13, -21);
+    ctx.quadraticCurveTo(0, -25, -13, -21);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hat === 'bandana') {
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.roundRect(-12.5, -29.5, 25, 7.5, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-facing * 12, -26.5);
+    ctx.lineTo(-facing * 22, -23 + Math.sin(elapsed * 12) * 2.2);
+    ctx.lineTo(-facing * 18, -19 + Math.sin(elapsed * 12) * 2.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hat === 'ghost') {
+    // Headset band & tactical earcup
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -21, 13.5, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    ctx.fillRect(-facing * 4 - 3, -24, 6, 9);
+    ctx.strokeRect(-facing * 4 - 3, -24, 6, 9);
+  } else if (hat === 'cyber') {
+    ctx.fillStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(-12, -23);
+    ctx.lineTo(-8, -36);
+    ctx.lineTo(3, -37);
+    ctx.lineTo(13, -27);
+    ctx.lineTo(12, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (hat === 'helmet' || hat === 'nvg') {
+    ctx.fillStyle = suit.helmet;
+    ctx.beginPath();
+    ctx.arc(0, -22.5, 13.8, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#242933';
+    ctx.fillRect(-13.2, -25.5, 26.4, 3.5);
+    if (hat === 'nvg') {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(facing > 0 ? 5 : -13, -30, 8, 5);
+      ctx.strokeRect(facing > 0 ? 5 : -13, -30, 8, 5);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.arc(facing > 0 ? 12 : -12, -27.5, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 
 export function drawCommandoFigure(ctx, opts) {
   const {
@@ -112,10 +699,8 @@ export function drawCommandoFigure(ctx, opts) {
   } = opts;
 
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
-  const hat = avatar.hat || 'helmet';
-  const eyewear = avatar.eyewear || 'aviators';
-  const beard = avatar.beard || 'stubble';
-
+  const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
+  const packId = avatar.pack || 'twin';
   const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
   const crouchShift = crouching ? 7 : 0;
   const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
@@ -123,7 +708,6 @@ export function drawCommandoFigure(ctx, opts) {
   ctx.save();
   ctx.translate(x, y + crouchShift);
 
-  // Soft ground shadow
   if (grounded) {
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath();
@@ -131,38 +715,7 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.fill();
   }
 
-  // Jetpack flames
-  if (jetActive && fuel > 0 && !empTimer) {
-    const flicker = 16 + Math.random() * 14;
-    const isBoost = maxFuel > 110;
-    ctx.save();
-    ctx.fillStyle = isBoost ? '#38dcff' : '#ff7b1c';
-    ctx.beginPath();
-    ctx.moveTo(-facing * 17, 6);
-    ctx.lineTo(-facing * (14 + flicker * 0.25), 16 + flicker);
-    ctx.lineTo(-facing * 6, 9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = isBoost ? '#c9faff' : '#fff59e';
-    ctx.beginPath();
-    ctx.ellipse(-facing * 12, 11, 4.5, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Twin-tank Jetpack backpack
-  const jpX = facing > 0 ? -18 : 8;
-  ctx.fillStyle = '#475569';
-  ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.roundRect(jpX, -11 + breathe * 0.5, 10, 20, 3);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#94a3b8';
-  ctx.fillRect(jpX + 2, -8 + breathe * 0.5, 3, 13);
-  ctx.fillStyle = '#1e293b';
-  ctx.fillRect(jpX + 2, 8 + breathe * 0.5, 6, 4);
+  drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer);
 
   // Articulated 2-segment legs + tactical knee pads + boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
@@ -209,7 +762,6 @@ export function drawCommandoFigure(ctx, opts) {
       ctx.strokeStyle = shade;
       ctx.lineWidth = 4.6;
       ctx.stroke();
-      // Knee pad
       ctx.fillStyle = '#252a33';
       ctx.fillRect(-3.2, 6, 6.4, 4);
     }
@@ -223,7 +775,6 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.roundRect(bx - (facing > 0 ? 3.5 : 7.5), by - 2, 11, 6, 2.2);
     ctx.fill();
     ctx.stroke();
-    // Boot sole
     ctx.fillStyle = '#11141a';
     ctx.fillRect(bx - (facing > 0 ? 3.5 : 7.5), by + 2.5, 11, 2);
     ctx.restore();
@@ -232,39 +783,16 @@ export function drawCommandoFigure(ctx, opts) {
   drawLeg(-4, 8, -runAng, suit.dark);
   drawLeg(4, 8, runAng, suit.pants);
 
-  // Stocky Chibi Torso + Tactical Vest + Belt + Pouches
-  ctx.save();
-  ctx.translate(0, breathe);
-  ctx.fillStyle = suit.body;
-  ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.roundRect(-11, -11, 22, 21, 5.5);
-  ctx.fill();
-  ctx.stroke();
+  drawCommandoTorso(ctx, facing, breathe, suit);
 
-  // Armor Vest & Shoulder Straps
-  ctx.fillStyle = suit.dark;
-  ctx.beginPath();
-  ctx.roundRect(-9.5, -8.5, 19, 13.5, 3);
-  ctx.fill();
-  ctx.stroke();
-  // Vest pockets
-  ctx.fillStyle = 'rgba(255,255,255,0.1)';
-  ctx.fillRect(-7, -5, 6, 6);
-  ctx.fillRect(1, -5, 6, 6);
-  // Utility belt & brass buckle
-  ctx.fillStyle = '#22262e';
-  ctx.fillRect(-11, 4.5, 22, 4.5);
-  ctx.fillStyle = '#e5b94c';
-  ctx.fillRect(facing > 0 ? 2 : -6, 4.5, 4, 4.5);
-  ctx.restore();
+  const armCol = suit.style === 'tank' ? skin.fill : suit.body;
+  const backArmCol = suit.style === 'tank' ? skin.shade : suit.dark;
 
-  // Back/Support Arm (two-handed grip on rifles/heavies, or dual gun!)
+  // Support / Dual Arm
   const wpnStats = WEAPONS[weaponId];
   const isOneHand = !dualId && wpnStats && (wpnStats.dualWield || weaponId === 'machete' || weaponId === 'riot');
   if (dualId) {
-    drawArmAndGun(ctx, dualId, 0, -5 + breathe, aimAngle + 0.05, facing, suit, recoilAnim * 0.7, 0.94, elapsed, muzzleFlash);
+    drawArmAndGun(ctx, dualId, 0, -5 + breathe, aimAngle + 0.05, facing, backArmCol, recoilAnim * 0.7, 0.94, elapsed, muzzleFlash);
   } else if (!isOneHand && weaponId) {
     ctx.save();
     ctx.translate(0, -3 + breathe);
@@ -277,7 +805,7 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.moveTo(4, -2);
     ctx.lineTo(19, 3);
     ctx.stroke();
-    ctx.strokeStyle = suit.dark;
+    ctx.strokeStyle = backArmCol;
     ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = '#1f242c';
@@ -287,180 +815,11 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   }
 
-  // Expressive Chibi Head (bigger comic proportion!)
-  ctx.save();
-  ctx.translate(0, breathe);
-  // Head circle with subtle shadow
-  ctx.fillStyle = '#f4c69d';
-  ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(0, -20.5, 12.6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Chin/neck shading
-  ctx.fillStyle = 'rgba(180, 110, 65, 0.25)';
-  ctx.beginPath();
-  ctx.arc(0, -20.5, 11.5, 0.2, Math.PI - 0.2);
-  ctx.fill();
-
-  // Ear
-  ctx.fillStyle = '#eab68a';
-  ctx.beginPath();
-  ctx.arc(-facing * 10.5, -19.5, 3.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Facial hair (beard / mustache / stubble)
-  if (beard === 'beard') {
-    ctx.fillStyle = '#3b291d';
-    ctx.beginPath();
-    ctx.arc(facing * 1.5, -19, 12, 0.15, Math.PI - 0.15);
-    ctx.fill();
-    ctx.stroke();
-  } else if (beard === 'stubble') {
-    ctx.fillStyle = 'rgba(65, 48, 36, 0.28)';
-    ctx.beginPath();
-    ctx.arc(facing * 1, -19.2, 11.5, 0.2, Math.PI - 0.2);
-    ctx.fill();
-  }
-
-  // Eyes / Eyewear
-  const eyeCx = facing > 0 ? 5.5 : -5.5;
-  if (eyewear === 'aviators') {
-    ctx.fillStyle = '#181c24';
-    ctx.strokeStyle = '#d4af37';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.roundRect(facing > 0 ? -1 : -11.5, -24, 12.5, 6.2, 2.5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(120, 210, 255, 0.35)';
-    ctx.fillRect(facing > 0 ? 1 : -9.5, -23, 5, 2);
-  } else if (eyewear === 'visor') {
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(facing > 0 ? -1.5 : -11.5, -24.5, 13, 6.5, 2.2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(facing > 0 ? 2 : -9, -22.5, 7, 2);
-  } else if (eyewear === 'scouter') {
-    // Classic eye + glowing cyber lens
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(eyeCx - 4, -23.5, 5, 4.5);
-    ctx.fillStyle = '#111';
-    ctx.fillRect(eyeCx - 2, -22.5, 2.5, 2.5);
-    ctx.fillStyle = 'rgba(56, 224, 107, 0.78)';
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(facing > 0 ? 2 : -11, -24.5, 9, 6, 2);
-    ctx.fill();
-    ctx.stroke();
-  } else {
-    // Classic bold comic eyes + determined brow
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(eyeCx - 3, -24, 5.5, 5);
-    ctx.fillStyle = '#12151b';
-    ctx.fillRect(eyeCx + (facing > 0 ? 0 : -2), -23, 2.8, 3);
-    ctx.strokeStyle = '#12151b';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(eyeCx - 3.5, -25.5);
-    ctx.lineTo(eyeCx + 4, facing > 0 ? -24 : -26);
-    ctx.stroke();
-  }
-
-  if (beard === 'mustache') {
-    ctx.fillStyle = '#3b291d';
-    ctx.strokeStyle = '#12151b';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.ellipse(facing * 5.5, -14.8, 5, 2.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  } else if (beard !== 'beard') {
-    ctx.strokeStyle = '#12151b';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.moveTo(facing > 0 ? 2 : -7, -14.2);
-    ctx.lineTo(facing > 0 ? 7.5 : -1.5, -14.8);
-    ctx.stroke();
-  }
-
-  // Headgear (Helmet / Beret / Bandana / NVG / Cap)
-  ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.4;
-  if (hat === 'beret') {
-    ctx.fillStyle = '#a82323';
-    ctx.beginPath();
-    ctx.ellipse(-facing * 2, -29.5, 14, 7, -facing * 0.22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#1e222b';
-    ctx.fillRect(-11.5, -26.5, 23, 3);
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(facing * 6, -29, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (hat === 'bandana') {
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.roundRect(-12.5, -30, 25, 8, 3);
-    ctx.fill();
-    ctx.stroke();
-    // Trailing bandana tails
-    ctx.beginPath();
-    ctx.moveTo(-facing * 12, -27);
-    ctx.lineTo(-facing * 21, -24 + Math.sin(elapsed * 12) * 2);
-    ctx.lineTo(-facing * 18, -20 + Math.sin(elapsed * 12) * 2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (hat === 'cap') {
-    ctx.fillStyle = suit.helmet;
-    ctx.beginPath();
-    ctx.arc(0, -24, 12.5, Math.PI, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = suit.dark;
-    ctx.fillRect(facing > 0 ? 2 : -18, -25.5, 16, 3.5);
-    ctx.strokeRect(facing > 0 ? 2 : -18, -25.5, 16, 3.5);
-  } else {
-    // Classic wide M1 Steel Helmet (with NVG option)
-    ctx.fillStyle = suit.helmet;
-    ctx.beginPath();
-    ctx.arc(0, -22.5, 13.8, Math.PI * 0.9, Math.PI * 2.1);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Rim highlight + camo band
-    ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    ctx.beginPath();
-    ctx.arc(-2, -25, 9, Math.PI * 1.1, Math.PI * 1.85);
-    ctx.stroke();
-    ctx.fillStyle = '#242933';
-    ctx.fillRect(-13.2, -25.5, 26.4, 3.5);
-    if (hat === 'nvg') {
-      ctx.fillStyle = '#1e293b';
-      ctx.fillRect(facing > 0 ? 5 : -13, -30, 8, 5);
-      ctx.strokeRect(facing > 0 ? 5 : -13, -30, 8, 5);
-      ctx.fillStyle = '#4ade80';
-      ctx.beginPath();
-      ctx.arc(facing > 0 ? 12 : -12, -27.5, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
+  drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed);
 
   // Primary Arm + Weapon
   if (weaponId) {
-    drawArmAndGun(ctx, weaponId, 0, -2 + breathe, aimAngle, facing, suit, recoilAnim, 1.0, elapsed, muzzleFlash);
+    drawArmAndGun(ctx, weaponId, 0, -2 + breathe, aimAngle, facing, armCol, recoilAnim, 1.0, elapsed, muzzleFlash);
   }
 
   // Melee slash arc
@@ -480,7 +839,6 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   }
 
-  // EMP aura
   if (empTimer > 0) {
     ctx.strokeStyle = '#4de8ff';
     ctx.lineWidth = 2.2;
@@ -492,7 +850,7 @@ export function drawCommandoFigure(ctx, opts) {
   ctx.restore();
 }
 
-function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, suit, kick, scale, elapsed, muzzleFlash) {
+function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, scale, elapsed, muzzleFlash) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(angle);
@@ -500,7 +858,6 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, suit, kick, scale, 
   ctx.translate(-kick * 4, 0);
   ctx.scale(scale, scale);
 
-  // Muscular sleeved arm + gloved grip hand
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 7.5;
   ctx.lineCap = 'round';
@@ -508,7 +865,7 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, suit, kick, scale, 
   ctx.moveTo(-2, 0);
   ctx.lineTo(8, 3);
   ctx.stroke();
-  ctx.strokeStyle = suit.body;
+  ctx.strokeStyle = armColor;
   ctx.lineWidth = 4.4;
   ctx.stroke();
 
@@ -534,6 +891,225 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, suit, kick, scale, 
   ctx.restore();
 }
 
+function drawMapProp(g, prop) {
+  const { kind, x, y } = prop;
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = '#13161b';
+  g.lineWidth = 2.2;
+  g.lineJoin = 'round';
+
+  if (kind === 'palmTree' || kind === 'fanTree') {
+    const isFan = kind === 'fanTree';
+    // Segmented curved palm trunk
+    const segs = isFan ? 5 : 8;
+    for (let i = 0; i < segs; i++) {
+      g.fillStyle = '#735a38';
+      g.beginPath();
+      g.ellipse(i * 1.4, -i * 22 - 11, 10 - i * 0.4, 13, 0.08, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+    const topX = segs * 1.4;
+    const topY = -segs * 22;
+    g.fillStyle = '#4e8a42';
+    const fronds = isFan ? 9 : 6;
+    for (let i = 0; i < fronds; i++) {
+      const a = -Math.PI + (i / (fronds - 1)) * Math.PI * 1.15 - 0.1;
+      g.save();
+      g.translate(topX, topY);
+      g.rotate(a);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(36, -24, 72, 10);
+      g.quadraticCurveTo(36, -4, 0, 6);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+  } else if (kind === 'everTree') {
+    g.fillStyle = '#5c462e';
+    g.fillRect(-7, -38, 14, 38);
+    g.strokeRect(-7, -38, 14, 38);
+    for (let tier = 0; tier < 3; tier++) {
+      const ty = -30 - tier * 36;
+      const w = 52 - tier * 10;
+      g.fillStyle = '#385e43';
+      g.beginPath();
+      g.moveTo(0, ty - 48);
+      g.lineTo(w, ty);
+      g.lineTo(-w, ty);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      // Snow cap
+      g.fillStyle = '#f1f7fc';
+      g.beginPath();
+      g.moveTo(0, ty - 48);
+      g.lineTo(w * 0.52, ty - 23);
+      g.lineTo(0, ty - 28);
+      g.lineTo(-w * 0.52, ty - 23);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+  } else if (kind === 'obelisk') {
+    g.fillStyle = '#c4ae78';
+    g.beginPath();
+    g.moveTo(-20, 0);
+    g.lineTo(-12, -138);
+    g.lineTo(0, -162);
+    g.lineTo(12, -138);
+    g.lineTo(20, 0);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(-14, -44); g.lineTo(14, -44);
+    g.moveTo(-13, -92); g.lineTo(13, -92);
+    g.stroke();
+  } else {
+    // bushPalm, bushFan, bushLeaf
+    g.fillStyle = kind === 'bushLeaf' ? '#497352' : '#508a42';
+    for (let i = -2; i <= 2; i++) {
+      g.beginPath();
+      g.ellipse(i * 12, -10 - Math.abs(i % 2) * 8, 14, 22, i * 0.35, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
+export function renderMapThumbnail(canvas, map) {
+  const g = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const th = THEMES[map.theme] || THEMES.jungle;
+
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, th.skyTop);
+  sky.addColorStop(1, th.skyBot);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, w, h);
+
+  if (map.theme !== 'moon') {
+    g.fillStyle = th.hill1;
+    g.fillRect(0, h * 0.55, w, h * 0.45);
+  }
+
+  const sx = w / map.width;
+  const sy = h / map.height;
+
+  // bgTiles first
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const bg = map.bgTiles[y * map.width + x];
+      if (!bg) continue;
+      g.fillStyle = bg === 1 || bg === 2 ? th.bgBunker : th.bgCave;
+      g.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+      if (bg === 2) {
+        g.fillStyle = th.skyBot;
+        g.fillRect(x * sx + sx * 0.25, y * sy + sy * 0.25, Math.max(1.5, sx * 0.5), Math.max(1.5, sy * 0.5));
+      }
+    }
+  }
+
+  // fgTiles by material
+  const mats = map.fgMats || [];
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      const i = y * map.width + x;
+      if (!map.tiles[i]) continue;
+      const m = mats[i] || 1;
+      g.fillStyle = m === 3 ? th.concrete : m === 2 ? th.wood : th.earth;
+      g.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
+      if (m === 1 && (y === 0 || !map.tiles[(y - 1) * map.width + x])) {
+        g.fillStyle = th.crust;
+        g.fillRect(x * sx, y * sy, Math.ceil(sx), Math.max(1.5, sy * 0.35));
+      }
+    }
+  }
+}
+
+export function renderHomeBackdrop(ctx, w, h, elapsed) {
+  // Authentic Mini Militia title_ret2_new twilight purple-to-slate jungle backdrop
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, '#6a528a');
+  sky.addColorStop(0.55, '#465878');
+  sky.addColorStop(1, '#263a31');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  // Distant twin mountain silhouettes
+  ctx.fillStyle = '#384863';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  ctx.lineTo(0, h * 0.72);
+  ctx.lineTo(w * 0.24, h * 0.52);
+  ctx.lineTo(w * 0.48, h * 0.76);
+  ctx.lineTo(w * 0.72, h * 0.54);
+  ctx.lineTo(w, h * 0.74);
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Silhouette jungle bush treeline
+  ctx.fillStyle = '#0e1712';
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w + 24; x += 22) {
+    const spike = (Math.sin(x * 0.08) * 18 + Math.cos(x * 0.19) * 11);
+    ctx.lineTo(x, h * 0.8 + spike);
+  }
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Framing tropical palm trunks & serrated leaves on Left & Right edges
+  const drawEdgePalm = (side) => {
+    ctx.save();
+    if (side < 0) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    const sway = Math.sin(elapsed * 1.4 + side) * 3;
+    ctx.strokeStyle = '#0c120d';
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = '#2d4723';
+    ctx.beginPath();
+    ctx.moveTo(14, h);
+    ctx.lineTo(28, 30);
+    ctx.lineTo(44, 30);
+    ctx.lineTo(36, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const angles = [-0.45, -0.05, 0.38, 0.85, 1.35];
+    for (let i = 0; i < angles.length; i++) {
+      ctx.save();
+      ctx.translate(36, 48 + sway * 0.4);
+      ctx.rotate(angles[i]);
+      ctx.fillStyle = i % 2 === 0 ? '#315226' : '#25401d';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(78, -28, 155, 16);
+      ctx.lineTo(126, 22);
+      ctx.lineTo(132, 34);
+      ctx.quadraticCurveTo(64, 4, 0, 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  };
+  drawEdgePalm(1);
+  drawEdgePalm(-1);
+}
+
 export class GameRenderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -542,17 +1118,11 @@ export class GameRenderer {
     this.cachedMapId = null;
     this.viewW = 960;
     this.viewH = 540;
-    this.stars = Array.from({ length: 90 }, () => ({
+    this.stars = Array.from({ length: 95 }, () => ({
       x: Math.random(),
-      y: Math.random() * 0.78,
-      r: 0.6 + Math.random() * 1.6,
-      a: 0.35 + Math.random() * 0.65,
-    }));
-    this.clouds = Array.from({ length: 9 }, (_, i) => ({
-      x: (i / 9) * 1.2,
-      y: 0.08 + (i % 3) * 0.09,
-      w: 95 + (i % 4) * 35,
-      s: 0.008 + (i % 3) * 0.004,
+      y: Math.random() * 0.82,
+      r: 0.7 + Math.random() * 1.7,
+      a: 0.4 + Math.random() * 0.6,
     }));
     this.snowflakes = Array.from({ length: 70 }, () => ({
       x: Math.random(),
@@ -570,115 +1140,194 @@ export class GameRenderer {
     const g = off.getContext('2d');
     const th = THEMES[map.theme] || THEMES.jungle;
 
-    // 1. Background cave/bunker masonry
+    // 0. Back Props (Trees, Obelisks)
+    for (const pr of map.props || []) {
+      if (!pr.fg) drawMapProp(g, pr);
+    }
+
+    // 1. Background cave / bunker walls / windows
     for (let ty = 0; ty < map.height; ty++) {
       for (let tx = 0; tx < map.width; tx++) {
         const bg = map.bgTiles[ty * map.width + tx];
         if (!bg) continue;
         const x = tx * ts;
         const y = ty * ts;
-        g.fillStyle = bg === 2 ? th.bgTileStroke : th.bgTile;
-        g.fillRect(x, y, ts, ts);
-        g.strokeStyle = th.bgTileStroke;
-        g.lineWidth = 1.6;
-        g.strokeRect(x + 0.5, y + 0.5, ts - 1, ts - 1);
-        g.beginPath();
-        g.moveTo(x, y + 32); g.lineTo(x + ts, y + 32);
-        g.moveTo(x + 32, y); g.lineTo(x + 32, y + 32);
-        g.moveTo(x + 16, y + 32); g.lineTo(x + 16, y + 64);
-        g.moveTo(x + 48, y + 32); g.lineTo(x + 48, y + 64);
-        g.stroke();
 
-        if ((tx * 7 + ty * 13) % 19 === 0 && map.theme === 'desert') {
-          g.fillStyle = 'rgba(255, 175, 65, 0.28)';
+        if (bg === 1 || bg === 2) {
+          // Architectural dark steel bunker interior
+          g.fillStyle = th.bgBunker;
+          g.fillRect(x, y, ts, ts);
+          g.strokeStyle = 'rgba(0,0,0,0.35)';
+          g.lineWidth = 1.6;
+          g.strokeRect(x + 1, y + 1, ts - 2, ts - 2);
+          if (bg === 2) {
+            // Cut out authentic bright sky window hole in bunker steel!
+            g.clearRect(x + 14, y + 14, ts - 28, ts - 28);
+            g.fillStyle = 'rgba(230, 244, 250, 0.25)';
+            g.fillRect(x + 14, y + 14, ts - 28, ts - 28);
+            g.strokeStyle = th.ink;
+            g.lineWidth = 2.4;
+            g.strokeRect(x + 14, y + 14, ts - 28, ts - 28);
+          }
+        } else if (bg === 5) {
+          g.fillStyle = map.theme === 'snow' ? '#4a6b5a' : '#4a7a3e';
           g.beginPath();
-          g.arc(x + 32, y + 26, 15, 0, Math.PI * 2);
+          g.arc(x + 22, y + 40, 18, 0, Math.PI * 2);
+          g.arc(x + 42, y + 36, 16, 0, Math.PI * 2);
           g.fill();
-          g.fillStyle = '#ffae38';
+        } else {
+          // Cavern/earth recessed backdrop with rock seams
+          g.fillStyle = bg === 3 ? th.bgCave : th.bgEarth;
+          g.fillRect(x, y, ts, ts);
+          g.strokeStyle = 'rgba(0,0,0,0.22)';
+          g.lineWidth = 1.5;
           g.beginPath();
-          g.arc(x + 32, y + 26, 4.5, 0, Math.PI * 2);
-          g.fill();
+          g.moveTo(x, y + 32); g.lineTo(x + ts, y + 32);
+          g.moveTo(x + 32, y); g.lineTo(x + 32, y + 32);
+          g.stroke();
         }
       }
     }
 
-    // 2. Ambient drop shadows under platforms
+    // 2. Ambient drop shadows under solid overhangs
     for (let ty = 0; ty < map.height - 1; ty++) {
       for (let tx = 0; tx < map.width; tx++) {
         if (map.tiles[ty * map.width + tx] && !map.tiles[(ty + 1) * map.width + tx]) {
-          g.fillStyle = 'rgba(0,0,0,0.24)';
-          g.fillRect(tx * ts, (ty + 1) * ts, ts, 9);
+          g.fillStyle = 'rgba(0,0,0,0.22)';
+          g.fillRect(tx * ts, (ty + 1) * ts, ts, 8);
         }
       }
     }
 
-    // 3. Solid collision tiles
+    // 3. Solid terrain & bunker materials (concrete, logs, grass earth, cave rock)
+    const mats = map.fgMats || [];
     for (let ty = 0; ty < map.height; ty++) {
       for (let tx = 0; tx < map.width; tx++) {
-        const type = map.tiles[ty * map.width + tx];
+        const i = ty * map.width + tx;
+        const type = map.tiles[i];
         if (!type) continue;
         const poly = TILE_POLYGONS[type];
         if (!poly) continue;
+
+        const mat = mats[i] || 1;
         const ox = tx * ts;
         const oy = ty * ts;
+        const above = ty > 0 ? map.tiles[(ty - 1) * map.width + tx] : 0;
+        const left = tx > 0 ? map.tiles[ty * map.width + (tx - 1)] : 0;
+        const right = tx < map.width - 1 ? map.tiles[ty * map.width + (tx + 1)] : 0;
+        const below = ty < map.height - 1 ? map.tiles[(ty + 1) * map.width + tx] : 0;
 
         g.save();
         g.beginPath();
         g.moveTo(ox + poly[0][0], oy + poly[0][1]);
-        for (let i = 1; i < poly.length; i++) g.lineTo(ox + poly[i][0], oy + poly[i][1]);
+        for (let k = 1; k < poly.length; k++) g.lineTo(ox + poly[k][0], oy + poly[k][1]);
         g.closePath();
-        g.fillStyle = th.tileFill;
-        g.fill();
-        g.clip();
 
-        // Stratified rock texture & pebbles
-        g.fillStyle = th.tileDark;
-        g.fillRect(ox, oy + 36, ts, 28);
-        g.fillStyle = th.tileLight;
-        g.fillRect(ox + ((tx * 17) % 24), oy + 14, 18, 6);
-        g.fillStyle = 'rgba(0,0,0,0.14)';
-        g.beginPath();
-        g.roundRect(ox + 8 + ((tx * 11) % 16), oy + 22, 16, 10, 4);
-        g.roundRect(ox + 34, oy + 42, 18, 11, 4);
-        g.fill();
-
-        // Top crust if exposed
-        const above = ty > 0 ? map.tiles[(ty - 1) * map.width + tx] : 0;
-        if (!above || type === 19 || type === 2 || type === 3) {
-          const minY = Math.min(...poly.map((p) => p[1]));
-          g.fillStyle = th.crustDark;
-          g.fillRect(ox, oy + minY, ts, 13);
-          g.fillStyle = th.crust;
-          g.fillRect(ox, oy + minY, ts, 9);
-          g.fillStyle = th.crustHighlight;
-          g.fillRect(ox, oy + minY, ts, 3);
-          if (map.theme === 'jungle') {
-            g.fillStyle = th.crustHighlight;
-            for (let b = 4; b < ts; b += 14) {
+        if (mat === 3) {
+          // Architectural Concrete / Sandstone / Ice Structure
+          g.fillStyle = th.concrete;
+          g.fill();
+          g.clip();
+          // Chiseled outer bevel rim (just like Outpost & High Tower slabs)
+          if (!above) { g.fillStyle = th.concreteLight; g.fillRect(ox, oy, ts, 9); }
+          if (!left)  { g.fillStyle = th.concreteLight; g.fillRect(ox, oy, 8, ts); }
+          if (!right) { g.fillStyle = th.concreteDark;  g.fillRect(ox + ts - 8, oy, 8, ts); }
+          if (!below) { g.fillStyle = th.concreteDark;  g.fillRect(ox, oy + ts - 9, ts, 9); }
+          g.strokeStyle = 'rgba(0,0,0,0.22)';
+          g.lineWidth = 1.6;
+          g.strokeRect(ox + 9, oy + 9, ts - 18, ts - 18);
+        } else if (mat === 2) {
+          // Bound Timber Log Walls & Stakes
+          g.fillStyle = th.wood;
+          g.fill();
+          g.clip();
+          for (let ly = 0; ly < 4; ly++) {
+            const py = oy + ly * 16;
+            g.fillStyle = ly % 2 === 0 ? th.wood : th.woodLight;
+            g.fillRect(ox, py, ts, 16);
+            g.fillStyle = th.woodDark;
+            g.fillRect(ox, py + 12, ts, 4);
+            // Wood bark dashes
+            g.fillRect(ox + ((tx * 13 + ly * 19) % 36), py + 5, 14, 2);
+            // Log cut-end circular rings if exposed edge
+            if (!left) {
+              g.fillStyle = '#b39564';
+              g.strokeStyle = th.ink;
+              g.lineWidth = 1.8;
               g.beginPath();
-              g.moveTo(ox + b, oy + minY);
-              g.lineTo(ox + b + 3, oy + minY - 4);
-              g.lineTo(ox + b + 6, oy + minY);
+              g.arc(ox + 9, py + 8, 6.5, 0, Math.PI * 2);
               g.fill();
+              g.stroke();
+            }
+            if (!right) {
+              g.fillStyle = '#b39564';
+              g.strokeStyle = th.ink;
+              g.lineWidth = 1.8;
+              g.beginPath();
+              g.arc(ox + ts - 9, py + 8, 6.5, 0, Math.PI * 2);
+              g.fill();
+              g.stroke();
+            }
+          }
+        } else {
+          // Earthy Terrain + Hand-drawn comic pebbles + Lush Grass/Snow/Sand crust
+          g.fillStyle = mat === 4 ? th.earthDark : th.earth;
+          g.fill();
+          g.clip();
+
+          // Comic stone/rock embedded pebbles along exposed rims
+          if (!above || !below || !left || !right) {
+            g.fillStyle = th.pebble;
+            g.strokeStyle = th.ink;
+            g.lineWidth = 1.6;
+            const s1 = ((tx * 29 + ty * 17) % 24) + 10;
+            const s2 = ((tx * 13 + ty * 37) % 28) + 26;
+            g.beginPath();
+            g.roundRect(ox + s1, oy + (!above ? 11 : 38), 11, 8, 2);
+            g.roundRect(ox + s2 - 12, oy + (!below ? 44 : 20), 9, 7, 2);
+            g.fill();
+            g.stroke();
+          }
+
+          if (!above || type === 19 || type === 2 || type === 3) {
+            const minY = Math.min(...poly.map((p) => p[1]));
+            g.fillStyle = th.crustDark;
+            g.fillRect(ox, oy + minY, ts, 12);
+            g.fillStyle = th.crust;
+            g.fillRect(ox, oy + minY, ts, 8);
+            g.fillStyle = th.crustHighlight;
+            g.fillRect(ox, oy + minY, ts, 2.5);
+            if (map.theme === 'jungle') {
+              g.fillStyle = th.crust;
+              g.strokeStyle = th.ink;
+              g.lineWidth = 1.4;
+              for (let b = 2; b < ts; b += 13) {
+                g.beginPath();
+                g.moveTo(ox + b, oy + minY + 7);
+                g.lineTo(ox + b + 4, oy + minY + 13);
+                g.lineTo(ox + b + 8, oy + minY + 7);
+                g.stroke();
+              }
             }
           }
         }
         g.restore();
 
+        // Crisp exposed comic outline around solid faces
         const topEmpty = ty === 0 || !map.tiles[(ty - 1) * map.width + tx];
         const botEmpty = ty === map.height - 1 || !map.tiles[(ty + 1) * map.width + tx];
         const leftEmpty = tx === 0 || !map.tiles[ty * map.width + (tx - 1)];
-        const rightEmpty = tx === map.width - 1 || !map.tiles[ty * map.width + (tx + 1)];
+        const rightEmpty = tx < map.width - 1 && !map.tiles[ty * map.width + (tx + 1)];
 
         g.strokeStyle = th.ink;
-        g.lineWidth = 2.5;
+        g.lineWidth = 2.6;
         g.lineCap = 'round';
         g.lineJoin = 'round';
         if (type !== 1 || topEmpty || botEmpty || leftEmpty || rightEmpty) {
           g.beginPath();
-          for (let i = 0; i < poly.length; i++) {
-            const p1 = poly[i];
-            const p2 = poly[(i + 1) % poly.length];
+          for (let k = 0; k < poly.length; k++) {
+            const p1 = poly[k];
+            const p2 = poly[(k + 1) % poly.length];
             if (type === 1) {
               if (p1[1] === 0 && p2[1] === 0 && !topEmpty) continue;
               if (p1[1] === 64 && p2[1] === 64 && !botEmpty) continue;
@@ -691,6 +1340,11 @@ export class GameRenderer {
           g.stroke();
         }
       }
+    }
+
+    // 4. Foreground Props (Bushes / Rocks)
+    for (const pr of map.props || []) {
+      if (pr.fg) drawMapProp(g, pr);
     }
 
     this.tileCache = off;
@@ -710,6 +1364,12 @@ export class GameRenderer {
     ctx.save();
     ctx.scale(dpr, dpr);
 
+    if (game.state === 'menu') {
+      renderHomeBackdrop(ctx, w, h, game.elapsed);
+      ctx.restore();
+      return;
+    }
+
     const map = game.map;
     if (!this.tileCache || this.cachedMapId !== map.id + '_' + map.width) {
       this.buildMapCache(map);
@@ -719,7 +1379,7 @@ export class GameRenderer {
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
     skyGrad.addColorStop(0, th.skyTop);
-    skyGrad.addColorStop(0.55, th.skyMid);
+    skyGrad.addColorStop(0.6, th.skyMid);
     skyGrad.addColorStop(1, th.skyBot);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h);
@@ -735,37 +1395,30 @@ export class GameRenderer {
       }
       ctx.fillStyle = '#336fd1';
       ctx.beginPath();
-      ctx.arc(w * 0.82, h * 0.22, 36, 0, Math.PI * 2);
+      ctx.arc(w * 0.82, h * 0.22, 34, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#4ea854';
       ctx.beginPath();
-      ctx.arc(w * 0.81, h * 0.21, 14, 0, Math.PI * 2);
+      ctx.arc(w * 0.81, h * 0.21, 13, 0, Math.PI * 2);
       ctx.fill();
     } else {
+      // Distant soft mountain ridge matching bg_new / bgSnow_new / bgDesert_new
       if (map.theme === 'desert') {
-        ctx.fillStyle = 'rgba(255, 240, 175, 0.88)';
-        ctx.beginPath();
-        ctx.arc(w * 0.78, h * 0.2, 40, 0, Math.PI * 2);
-        ctx.fill();
+        this.drawParallaxPyramids(ctx, w, h, cam.x * 0.08, th.mountain);
+      } else {
+        this.drawParallaxHills(ctx, w, h, cam.x * 0.07, th.mountain, h * 0.48, 42, 0.0028);
       }
-      ctx.fillStyle = map.theme === 'desert' ? 'rgba(255,220,180,0.28)' : 'rgba(255,255,255,0.34)';
-      for (const cl of this.clouds) {
-        const cx = (((cl.x + game.elapsed * cl.s) % 1.3) - 0.15) * w - (cam.x * 0.04) % w;
-        const wrappedX = ((cx % (w + 180)) + (w + 180)) % (w + 180) - 90;
-        const cy = cl.y * h;
-        ctx.beginPath();
-        ctx.ellipse(wrappedX, cy, cl.w * 0.5, 16, 0, 0, Math.PI * 2);
-        ctx.ellipse(wrappedX - 24, cy + 5, cl.w * 0.32, 12, 0, 0, Math.PI * 2);
-        ctx.ellipse(wrappedX + 26, cy + 5, cl.w * 0.3, 12, 0, 0, Math.PI * 2);
-        ctx.fill();
+      if (map.theme === 'jungle') {
+        this.drawJungleSilhouettes(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.63);
+        this.drawJungleSilhouettes(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.77);
+      } else if (map.theme === 'snow') {
+        this.drawPineSilhouettes(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.62);
+        this.drawPineSilhouettes(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.76);
+      } else {
+        this.drawParallaxHills(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.65, 30, 0.003);
+        this.drawParallaxHills(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.78, 26, 0.0045);
       }
     }
-
-    if (map.theme === 'desert') {
-      this.drawParallaxPyramids(ctx, w, h, cam.x * 0.14, th.hill1);
-    }
-    this.drawParallaxHills(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.64, 58, 0.0024);
-    this.drawParallaxHills(ctx, w, h, cam.x * 0.32, th.hill2, h * 0.77, 46, 0.0042);
 
     // 2. World Transform
     ctx.save();
@@ -836,18 +1489,17 @@ export class GameRenderer {
       // Name & Health Bar
       if (!s.isPlayer || s.hp < s.maxHp) {
         const crouchShift = s.crouching ? 7 : 0;
-        const barW = 42;
+        const barW = 44;
         const bx = s.x - barW / 2;
         const by = s.y - 49 + crouchShift;
-        if (!s.isPlayer) {
-          ctx.font = '900 11px Impact, system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.strokeStyle = '#0d1016';
-          ctx.lineWidth = 3.2;
-          ctx.strokeText(s.name, s.x, by - 5);
-          ctx.fillStyle = '#fff';
-          ctx.fillText(s.name, s.x, by - 5);
-        }
+        ctx.font = '900 11px Impact, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#0d1016';
+        ctx.lineWidth = 3.2;
+        ctx.strokeText(s.name, s.x, by - 5);
+        ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
+        ctx.fillText(s.name, s.x, by - 5);
+
         ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
         ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
         const pct = Math.max(0, s.hp / s.maxHp);
@@ -931,7 +1583,6 @@ export class GameRenderer {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Off-screen Enemy Directional Arrow Alerts (classic Mini Militia!)
     if (game.state === 'playing' && player?.alive) {
       this.drawEnemyAlerts(ctx, game, w, h);
       this.drawRadar(ctx, game, 14, 70);
@@ -946,6 +1597,36 @@ export class GameRenderer {
     }
 
     ctx.restore();
+  }
+
+  drawJungleSilhouettes(ctx, w, h, scrollX, color, baseY) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = -20; x <= w + 40; x += 26) {
+      const wx = x + scrollX;
+      const peak = Math.sin(wx * 0.011) * 18 + Math.cos(wx * 0.037) * 14 + ((Math.floor(wx / 26) % 2 === 0) ? -14 : 8);
+      ctx.lineTo(x, baseY + peak);
+    }
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  drawPineSilhouettes(ctx, w, h, scrollX, color, baseY) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, baseY + 12, w, h - baseY);
+    const step = 42;
+    const off = ((scrollX % step) + step) % step;
+    for (let x = -off - step; x <= w + step; x += step) {
+      const th = 42 + ((Math.abs(Math.floor((x + scrollX) / step)) * 17) % 26);
+      ctx.beginPath();
+      ctx.moveTo(x, baseY + 14 - th);
+      ctx.lineTo(x + 24, baseY + 16);
+      ctx.lineTo(x - 24, baseY + 16);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
 
   drawEnemyAlerts(ctx, game, w, h) {
@@ -986,10 +1667,10 @@ export class GameRenderer {
     for (let i = -1; i < 4; i++) {
       const px = ((i * 420 - (scrollX % 420)) + 420) % 1680 - 220;
       const base = h * 0.72;
-      const size = 140 + ((i + 4) % 2) * 50;
+      const size = 145 + ((i + 4) % 2) * 55;
       ctx.beginPath();
       ctx.moveTo(px - size, base);
-      ctx.lineTo(px, base - size * 0.75);
+      ctx.lineTo(px, base - size * 0.78);
       ctx.lineTo(px + size, base);
       ctx.closePath();
       ctx.fill();
@@ -1214,7 +1895,6 @@ export class GameRenderer {
       const maxR = st.maxR;
 
       ctx.save();
-      // Beveled base ring (authentic movePad / firePad look)
       ctx.fillStyle = 'rgba(15, 22, 32, 0.36)';
       ctx.strokeStyle = isRight && touch.rightFiring
         ? 'rgba(239, 68, 68, 0.92)'
@@ -1226,7 +1906,6 @@ export class GameRenderer {
       ctx.stroke();
 
       if (isRight) {
-        // Outer firing band vs inner aim zone
         ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.7)' : 'rgba(248, 113, 113, 0.45)';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
@@ -1243,7 +1922,6 @@ export class GameRenderer {
         ctx.fillText('►', bx + maxR - 12, by + 4);
       }
 
-      // Thumb knob (authentic textured circle)
       const knobGrad = ctx.createRadialGradient(cx - 5, cy - 5, 3, cx, cy, 24);
       if (isRight) {
         knobGrad.addColorStop(0, touch.rightFiring ? '#fca5a5' : '#fde047');

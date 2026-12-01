@@ -107,13 +107,14 @@ export class GameEngine {
     else this.useTouchControls = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   }
 
-  startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar }) {
+  startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName }) {
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
     this.starterWeapon = starterWeapon || 'uzi';
-    this.playerAvatar = avatar || { suit: 'olive', hat: 'helmet', eyewear: 'aviators', beard: 'stubble' };
+    this.playerName = (playerName || 'Commando').trim().slice(0, 14) || 'Commando';
+    this.playerAvatar = avatar || { skin: 'peach', suit: 'olive', hat: 'helmet', eyewear: 'classic', beard: 'stubble', pack: 'twin' };
 
     this.soldiers = [];
     this.projectiles = [];
@@ -151,7 +152,7 @@ export class GameEngine {
     // Spawn player
     this.player = this.createSoldier({
       id: 0,
-      name: 'You',
+      name: this.playerName,
       isPlayer: true,
       color: '#4f8f46',
       helmetColor: '#315c2b',
@@ -177,10 +178,12 @@ export class GameEngine {
 
   createBot(id, waveBoost = 0) {
     const c = BOT_COLORS[(id - 1) % BOT_COLORS.length];
-    const botSuits = ['crimson', 'arctic', 'desert', 'shadow', 'olive'];
-    const botHats = ['helmet', 'beret', 'bandana', 'nvg', 'cap'];
-    const botEyes = ['visor', 'aviators', 'scouter', 'eyes'];
-    const botBeards = ['stubble', 'beard', 'mustache', 'none'];
+    const botSkins = ['peach', 'tan', 'brown', 'fair', 'olive', 'dark'];
+    const botSuits = ['crimson', 'swat', 'woodland', 'desert', 'arctic', 'tank', 'tuxedo'];
+    const botHats = ['helmet', 'redberet', 'bandana', 'nvg', 'sergeant', 'ghost', 'balaclava', 'boonie'];
+    const botEyes = ['classic', 'aviators', 'visor', 'scouter', 'eyepatch'];
+    const botBeards = ['stubble', 'beard', 'mustache', 'cigar', 'clean'];
+    const botPacks = ['twin', 'nitro', 'stealth'];
     const botStarters = this.mode === 'survival'
       ? (waveBoost >= 4 ? ['ak47', 'xm8', 'shotgun', 'm16'] : waveBoost >= 2 ? ['mp5', 'uzi', 'tec9', 'shotgun'] : ['deagle', 'uzi', 'magnum'])
       : ['uzi', 'tec9', 'deagle', 'magnum'];
@@ -193,10 +196,14 @@ export class GameEngine {
       helmetColor: c.helmet,
       starter,
       avatar: {
+        skin: botSkins[id % botSkins.length],
         suit: botSuits[(id - 1) % botSuits.length],
         hat: botHats[(id + waveBoost) % botHats.length],
+        hair: 'short',
+        hairColor: id % 2 === 0 ? 'black' : 'brown',
         eyewear: botEyes[(id * 2) % botEyes.length],
         beard: botBeards[id % botBeards.length],
+        pack: botPacks[id % botPacks.length],
       },
     });
     if (this.mode === 'survival' && waveBoost > 0) {

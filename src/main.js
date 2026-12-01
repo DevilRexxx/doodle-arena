@@ -1,14 +1,27 @@
-import { MAPS } from './data/gameData.js';
+import { MAPS, WEAPONS } from './data/gameData.js';
 import { sfx } from './audio/sfx.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
-import { drawCommandoFigure, GameRenderer, SUIT_PRESETS } from './engine/renderer.js';
+import {
+  AVATAR_PRESETS,
+  BEARD_OPTIONS,
+  drawCommandoFigure,
+  EYE_OPTIONS,
+  GameRenderer,
+  HAIR_COLORS,
+  HAIR_OPTIONS,
+  HAT_OPTIONS,
+  PACK_OPTIONS,
+  renderMapThumbnail,
+  SKIN_TONES,
+  SUIT_PRESETS,
+} from './engine/renderer.js';
 import { GameEngine } from './engine/game.js';
 
 const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('gameCanvas');
 const renderer = new GameRenderer(canvas);
 
-// DOM references
+// HUD & Overlays
 const hud = document.getElementById('hud');
 const hpBar = document.getElementById('hpBar');
 const hpVal = document.getElementById('hpVal');
@@ -40,100 +53,395 @@ const creditsOverlay = document.getElementById('creditsOverlay');
 const pauseOverlay = document.getElementById('pauseOverlay');
 const endOverlay = document.getElementById('endOverlay');
 
-const avatarPreviewCanvas = document.getElementById('avatarPreviewCanvas');
+const screens = {
+  home: document.getElementById('screenHome'),
+  avatar: document.getElementById('screenAvatar'),
+  play: document.getElementById('screenPlay'),
+  arsenal: document.getElementById('screenArsenal'),
+};
+
+const homeHeroCanvas = document.getElementById('homeHeroCanvas');
+const avatarStudioCanvas = document.getElementById('avatarStudioCanvas');
 const lobbyWeaponCanvas = document.getElementById('lobbyWeaponCanvas');
 const starterSelect = document.getElementById('starterSelect');
+const avatarNameInput = document.getElementById('avatarNameInput');
+const avatarPartGrid = document.getElementById('avatarPartGrid');
+const hairColorRow = document.getElementById('hairColorRow');
 
-// Customizer Options
-const SUIT_KEYS = ['olive', 'desert', 'arctic', 'shadow', 'crimson'];
-const HAT_OPTIONS = [
-  { id: 'helmet', label: 'M1 Helmet' },
-  { id: 'beret', label: 'Red Beret' },
-  { id: 'bandana', label: 'Bandana' },
-  { id: 'nvg', label: 'NVG Ops' },
-  { id: 'cap', label: 'Field Cap' },
-];
-const EYE_OPTIONS = [
-  { id: 'aviators', label: 'Aviators' },
-  { id: 'visor', label: 'Cyber Visor' },
-  { id: 'scouter', label: 'Scouter' },
-  { id: 'eyes', label: 'Classic' },
-];
-const BEARD_OPTIONS = [
-  { id: 'stubble', label: 'Stubble' },
-  { id: 'beard', label: 'Full Beard' },
-  { id: 'mustache', label: 'Stache' },
-  { id: 'none', label: 'Clean' },
-];
+// ================== PERSISTED PROFILE & AVATAR STATE ==================
+const STORAGE_KEY = 'doodle_arena_profile_v2';
+const DEFAULT_PROFILE = {
+  name: 'Commando',
+  xp: 0,
+  kills: 0,
+  matches: 0,
+  starter: 'uzi',
+  avatar: {
+    skin: 'peach',
+    suit: 'olive',
+    hat: 'helmet',
+    hair: 'short',
+    hairColor: 'black',
+    eyewear: 'classic',
+    beard: 'stubble',
+    pack: 'twin',
+  },
+};
 
-const avatarState = { suitIdx: 0, hatIdx: 0, eyeIdx: 0, beardIdx: 0 };
-function getSelectedAvatar() {
-  return {
-    suit: SUIT_KEYS[avatarState.suitIdx],
-    hat: HAT_OPTIONS[avatarState.hatIdx].id,
-    eyewear: EYE_OPTIONS[avatarState.eyeIdx].id,
-    beard: BEARD_OPTIONS[avatarState.beardIdx].id,
-  };
+function loadProfile() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_PROFILE,
+      ...parsed,
+      avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
+    };
+  } catch {
+    return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
+  }
 }
 
-function updateAvatarLabels() {
-  const suitId = SUIT_KEYS[avatarState.suitIdx];
-  document.getElementById('lblSuit').textContent = SUIT_PRESETS[suitId]?.name || suitId;
-  document.getElementById('lblHat').textContent = HAT_OPTIONS[avatarState.hatIdx].label;
-  document.getElementById('lblEye').textContent = EYE_OPTIONS[avatarState.eyeIdx].label;
-  document.getElementById('lblBeard').textContent = BEARD_OPTIONS[avatarState.beardIdx].label;
+function saveProfile() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  } catch { /* ignore storage restrictions */ }
 }
 
-document.querySelectorAll('.cyc-btn').forEach((btn) => {
+const RANKS = [
+  { xp: 0,    title: 'PRIVATE',      badge: '▲' },
+  { xp: 150,  title: 'CORPORAL',     badge: '▲▲' },
+  { xp: 380,  title: 'SERGEANT',     badge: '▲▲▲' },
+  { xp: 700,  title: 'LIEUTENANT',   badge: '◆' },
+  { xp: 1150, title: 'CAPTAIN',      badge: '◆◆' },
+  { xp: 1750, title: 'MAJOR',        badge: '★' },
+  { xp: 2600, title: 'COLONEL',      badge: '★★' },
+  { xp: 3800, title: 'GENERAL',      badge: '★★★' },
+];
+
+const profile = loadProfile();
+if (profile.starter && [...starterSelect.options].some((o) => o.value === profile.starter)) {
+  starterSelect.value = profile.starter;
+}
+avatarNameInput.value = profile.name || 'Commando';
+
+function syncHomeRankCard() {
+  const xp = profile.xp || 0;
+  let rIdx = 0;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i].xp) rIdx = i;
+  }
+  const cur = RANKS[rIdx];
+  const next = RANKS[rIdx + 1];
+  const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
+
+  document.getElementById('homePlayerName').textContent = profile.name || 'Commando';
+  document.getElementById('homeRankTitle').textContent = cur.title;
+  document.getElementById('rankChevron').textContent = cur.badge;
+  document.getElementById('homeStatsText').textContent = `${profile.kills || 0} Kills • ${xp} XP`;
+  document.getElementById('homeExpFill').style.width = `${pct}%`;
+
+  const wId = starterSelect.value;
+  document.getElementById('heroWpnLabel').textContent = WEAPONS[wId]?.name || wId;
+}
+syncHomeRankCard();
+
+// ================== SCREEN ROUTER ==================
+let activeScreen = 'home';
+function showScreen(name) {
+  activeScreen = name;
+  Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+  if (name === 'home') syncHomeRankCard();
+  if (name === 'avatar') {
+    avatarNameInput.value = profile.name || 'Commando';
+    renderAvatarGrid();
+  }
+  if (name === 'arsenal') renderArsenalGrid();
+}
+
+// ================== AVATAR & DRESS STUDIO ==================
+let activeAvatarTab = 'suit';
+let studioAimAngle = -0.05;
+let studioTestJet = false;
+
+document.getElementById('btnTestJet').addEventListener('click', (e) => {
+  studioTestJet = !studioTestJet;
+  e.currentTarget.textContent = studioTestJet ? '🔥 Jet: ON' : '🔥 Jet Flame';
+});
+
+avatarStudioCanvas.addEventListener('mousemove', (e) => {
+  const r = avatarStudioCanvas.getBoundingClientRect();
+  const cx = r.left + r.width * 0.5;
+  const cy = r.top + r.height * 0.55;
+  studioAimAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+});
+
+avatarNameInput.addEventListener('input', () => {
+  profile.name = avatarNameInput.value.slice(0, 14) || 'Commando';
+  syncHomeRankCard();
+});
+
+// Quick Presets Strip
+const presetStrip = document.getElementById('presetStrip');
+AVATAR_PRESETS.forEach((p) => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'preset-pill';
+  btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    const part = btn.dataset.part;
-    if (part === 'suit') avatarState.suitIdx = (avatarState.suitIdx + 1) % SUIT_KEYS.length;
-    if (part === 'hat') avatarState.hatIdx = (avatarState.hatIdx + 1) % HAT_OPTIONS.length;
-    if (part === 'eyewear') avatarState.eyeIdx = (avatarState.eyeIdx + 1) % EYE_OPTIONS.length;
-    if (part === 'beard') avatarState.beardIdx = (avatarState.beardIdx + 1) % BEARD_OPTIONS.length;
-    updateAvatarLabels();
+    profile.avatar = { ...p.avatar };
+    saveProfile();
+    renderAvatarGrid();
+  });
+  presetStrip.appendChild(btn);
+});
+
+document.getElementById('avatarTabs').querySelectorAll('button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById('avatarTabs').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+    btn.classList.add('active');
+    activeAvatarTab = btn.dataset.tab;
+    renderAvatarGrid();
   });
 });
-updateAvatarLabels();
 
+function renderHairColorSwatches() {
+  const show = activeAvatarTab === 'hair' || activeAvatarTab === 'beard';
+  hairColorRow.classList.toggle('hidden', !show);
+  if (!show) return;
+  hairColorRow.innerHTML = '<span>HAIR COLOR:</span>';
+  Object.entries(HAIR_COLORS).forEach(([id, hex]) => {
+    const sw = document.createElement('button');
+    sw.type = 'button';
+    sw.className = 'swatch-btn' + (profile.avatar.hairColor === id ? ' active' : '');
+    sw.style.background = hex;
+    sw.title = id;
+    sw.addEventListener('click', () => {
+      profile.avatar.hairColor = id;
+      saveProfile();
+      renderAvatarGrid();
+    });
+    hairColorRow.appendChild(sw);
+  });
+}
+
+function getTabItems(tab) {
+  if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
+  if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
+  if (tab === 'hat') return HAT_OPTIONS;
+  if (tab === 'hair') return HAIR_OPTIONS;
+  if (tab === 'eyewear') return EYE_OPTIONS;
+  if (tab === 'beard') return BEARD_OPTIONS;
+  if (tab === 'pack') return PACK_OPTIONS;
+  return [];
+}
+
+function renderAvatarGrid() {
+  renderHairColorSwatches();
+  avatarPartGrid.innerHTML = '';
+  const items = getTabItems(activeAvatarTab);
+  const currentVal = profile.avatar[activeAvatarTab];
+
+  items.forEach((item) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'part-card' + (currentVal === item.id ? ' active' : '');
+
+    const c = document.createElement('canvas');
+    c.width = 68;
+    c.height = 54;
+    const g = c.getContext('2d');
+    const tempAvatar = { ...profile.avatar, [activeAvatarTab]: item.id };
+    // Auto-show bare hair when picking hairstyles
+    if (activeAvatarTab === 'hair' && tempAvatar.hat !== 'none' && tempAvatar.hat !== 'bandana') {
+      tempAvatar.hat = 'none';
+    }
+    g.save();
+    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18 : 0.92;
+    const offsetY = zoom > 1 ? 48 : 34;
+    g.translate(34, offsetY);
+    g.scale(zoom, zoom);
+    drawCommandoFigure(g, {
+      x: 0,
+      y: 0,
+      aimAngle: -0.08,
+      grounded: true,
+      elapsed: 0.4,
+      avatar: tempAvatar,
+      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' ? 'uzi' : null,
+    });
+    g.restore();
+
+    const lbl = document.createElement('span');
+    lbl.textContent = item.name;
+    card.append(c, lbl);
+    card.addEventListener('click', () => {
+      profile.avatar[activeAvatarTab] = item.id;
+      if (activeAvatarTab === 'hair' && item.id !== 'none' && profile.avatar.hat !== 'none' && profile.avatar.hat !== 'bandana') {
+        profile.avatar.hat = 'none';
+      }
+      saveProfile();
+      renderAvatarGrid();
+    });
+    avatarPartGrid.appendChild(card);
+  });
+}
+
+document.getElementById('btnAvatarRand').addEventListener('click', () => {
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  profile.avatar = {
+    skin: pick(Object.keys(SKIN_TONES)),
+    suit: pick(Object.keys(SUIT_PRESETS)),
+    hat: pick(HAT_OPTIONS).id,
+    hair: pick(HAIR_OPTIONS).id,
+    hairColor: pick(Object.keys(HAIR_COLORS)),
+    eyewear: pick(EYE_OPTIONS).id,
+    beard: pick(BEARD_OPTIONS).id,
+    pack: pick(PACK_OPTIONS).id,
+  };
+  saveProfile();
+  renderAvatarGrid();
+});
+
+document.getElementById('btnAvatarSave').addEventListener('click', () => {
+  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
+  saveProfile();
+  showScreen('home');
+});
+document.getElementById('btnAvatarBack').addEventListener('click', () => {
+  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
+  saveProfile();
+  showScreen('home');
+});
+
+// ================== ARSENAL GALLERY ==================
+let arsenalCat = 'all';
+const STARTER_IDS = new Set(['uzi', 'tec9', 'deagle', 'magnum', 'huntingpistol', 'machete']);
+const arsenalGrid = document.getElementById('arsenalGrid');
+
+document.getElementById('arsenalFilters').querySelectorAll('button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.getElementById('arsenalFilters').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+    btn.classList.add('active');
+    arsenalCat = btn.dataset.cat;
+    renderArsenalGrid();
+  });
+});
+
+function renderArsenalGrid() {
+  arsenalGrid.innerHTML = '';
+  const cats = arsenalCat === 'all' ? null : new Set(arsenalCat.split(','));
+  Object.values(WEAPONS).forEach((st) => {
+    if (cats && !cats.has(st.category)) return;
+    const isStarter = STARTER_IDS.has(st.id);
+    const equipped = starterSelect.value === st.id;
+
+    const card = document.createElement('div');
+    card.className = 'wpn-card' + (equipped ? ' equipped' : '');
+
+    const c = document.createElement('canvas');
+    c.width = 110;
+    c.height = 38;
+    const g = c.getContext('2d');
+    if (st.category === 'nade') {
+      drawDetailedGrenade(g, st.id, 55, 20, 0, 0, 0, 1.3);
+    } else {
+      drawDetailedWeapon(g, st.id, { ox: 26, oy: 20, scale: 1.02 });
+    }
+
+    const title = document.createElement('div');
+    title.className = 'wpn-card-title';
+    title.textContent = st.name;
+
+    const stats = document.createElement('div');
+    stats.className = 'wpn-card-stats';
+    const dmg = st.isMelee ? st.meleeDamage : (st.damage * (st.pellets || 1));
+    const cap = st.ammoCapacity > 0 ? `${st.ammoCapacity}/${st.ammoReserve}` : (st.dualWield ? 'Dual' : 'Special');
+    stats.innerHTML = `<span>DMG: ${dmg || 'AOE'}</span><span>${cap}</span>`;
+
+    card.append(c, title, stats);
+
+    if (isStarter) {
+      const eqBtn = document.createElement('button');
+      eqBtn.type = 'button';
+      eqBtn.className = 'btn ' + (equipped ? 'primary small' : 'secondary small');
+      eqBtn.textContent = equipped ? '✔ STARTER' : 'SET STARTER';
+      eqBtn.addEventListener('click', () => {
+        starterSelect.value = st.id;
+        profile.starter = st.id;
+        saveProfile();
+        syncHomeRankCard();
+        renderArsenalGrid();
+      });
+      card.appendChild(eqBtn);
+    }
+
+    arsenalGrid.appendChild(card);
+  });
+}
+
+// ================== LIVE LOBBY CANVAS PREVIEWS ==================
 function renderLobbyPreviews(elapsed) {
   const starterId = starterSelect.value;
 
-  // Live animated Commando preview
-  const avCtx = avatarPreviewCanvas.getContext('2d');
-  avCtx.clearRect(0, 0, avatarPreviewCanvas.width, avatarPreviewCanvas.height);
-  avCtx.save();
-  avCtx.translate(92, 84);
-  avCtx.scale(1.62, 1.62);
-  drawCommandoFigure(avCtx, {
-    x: 0,
-    y: 0,
-    aimAngle: Math.sin(elapsed * 2.1) * 0.14 - 0.06,
-    vx: 0,
-    grounded: true,
-    crouching: false,
-    jetActive: false,
-    fuel: 100,
-    maxFuel: 100,
-    elapsed,
-    avatar: getSelectedAvatar(),
-    weaponId: starterId,
-    dualId: null,
-    muzzleFlash: 0,
-  });
-  avCtx.restore();
+  if (activeScreen === 'home') {
+    const hc = homeHeroCanvas.getContext('2d');
+    hc.clearRect(0, 0, homeHeroCanvas.width, homeHeroCanvas.height);
 
-  // Selected Starter Weapon icon
-  const lwCtx = lobbyWeaponCanvas.getContext('2d');
-  lwCtx.clearRect(0, 0, lobbyWeaponCanvas.width, lobbyWeaponCanvas.height);
-  drawDetailedWeapon(lwCtx, starterId, {
-    ox: 18,
-    oy: 15,
-    angle: 0,
-    facing: 1,
-    scale: 1.05,
-    spinPhase: elapsed,
-  });
+    // Sandbag bunker pedestal underneath feet
+    hc.save();
+    hc.fillStyle = '#6f5c3e';
+    hc.strokeStyle = '#111';
+    hc.lineWidth = 2.4;
+    for (let sx = -1; sx <= 1; sx++) {
+      hc.beginPath();
+      hc.roundRect(115 + sx * 36 - 20, 166, 40, 18, 7);
+      hc.fill();
+      hc.stroke();
+    }
+    hc.beginPath();
+    hc.roundRect(72, 152, 42, 18, 7);
+    hc.roundRect(116, 152, 42, 18, 7);
+    hc.fill();
+    hc.stroke();
+
+    hc.translate(115, 118);
+    hc.scale(2.1, 2.1);
+    drawCommandoFigure(hc, {
+      x: 0,
+      y: 0,
+      aimAngle: Math.sin(elapsed * 1.9) * 0.14 - 0.08,
+      grounded: true,
+      elapsed,
+      avatar: profile.avatar,
+      weaponId: starterId,
+    });
+    hc.restore();
+  } else if (activeScreen === 'avatar') {
+    const sc = avatarStudioCanvas.getContext('2d');
+    sc.clearRect(0, 0, avatarStudioCanvas.width, avatarStudioCanvas.height);
+    sc.save();
+    sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
+    sc.scale(2.05, 2.05);
+    drawCommandoFigure(sc, {
+      x: 0,
+      y: 0,
+      aimAngle: studioAimAngle,
+      grounded: !studioTestJet,
+      jetActive: studioTestJet,
+      fuel: 100,
+      maxFuel: 100,
+      elapsed,
+      avatar: profile.avatar,
+      weaponId: starterId,
+    });
+    sc.restore();
+  } else if (activeScreen === 'play') {
+    const lwCtx = lobbyWeaponCanvas.getContext('2d');
+    lwCtx.clearRect(0, 0, lobbyWeaponCanvas.width, lobbyWeaponCanvas.height);
+    drawDetailedWeapon(lwCtx, starterId, { ox: 14, oy: 12, scale: 0.9, spinPhase: elapsed });
+  }
 }
 
 let lastHudWpnKey = '';
@@ -161,6 +469,7 @@ function renderHudIcons(info) {
   }
 }
 
+// ================== STAGE ORIENTATION & ENGINE ==================
 let selectedMapId = MAPS[0].id;
 let selectedMode = 'deathmatch';
 let selectedDiff = 'veteran';
@@ -177,13 +486,8 @@ function syncLandscapeStage() {
 }
 
 function toStageCoords(clientX, clientY) {
-  if (!isRotatedLandscape) {
-    return { x: clientX, y: clientY };
-  }
-  return {
-    x: clientY,
-    y: window.innerWidth - clientX,
-  };
+  if (!isRotatedLandscape) return { x: clientX, y: clientY };
+  return { x: clientY, y: window.innerWidth - clientX };
 }
 
 async function enterLandscapeFullscreen() {
@@ -226,11 +530,7 @@ function updateHud(info) {
     reloadBarFill.style.width = `${Math.round((info.reloadProgress || 0) * 100)}%`;
   } else {
     reloadBarWrap.classList.add('hidden');
-    if (info.ammoCapacity > 0) {
-      ammoValEl.textContent = `${info.ammo}/${info.reserve}`;
-    } else {
-      ammoValEl.textContent = 'MELEE';
-    }
+    ammoValEl.textContent = info.ammoCapacity > 0 ? `${info.ammo}/${info.reserve}` : 'MELEE';
   }
 
   renderHudIcons(info);
@@ -283,13 +583,22 @@ function escapeHtml(str) {
 function handleMatchEnd(summary) {
   hud.classList.add('hidden');
   endOverlay.classList.remove('hidden');
+
+  const pKills = game.player?.kills || 0;
+  const gainedXp = pKills * 25 + 30;
+  profile.kills = (profile.kills || 0) + pKills;
+  profile.matches = (profile.matches || 0) + 1;
+  profile.xp = (profile.xp || 0) + gainedXp;
+  saveProfile();
+  syncHomeRankCard();
+
   const winner = summary.standings[0];
   if (summary.mode === 'survival') {
     document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
-    document.getElementById('endSubtitle').textContent = `Reached Wave ${summary.wave} — ${game.player.kills} Kills`;
+    document.getElementById('endSubtitle').textContent = `Wave ${summary.wave} — ${pKills} Kills (+${gainedXp} XP)`;
   } else {
     document.getElementById('endTitle').textContent = winner?.isPlayer ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
-    document.getElementById('endSubtitle').textContent = `Deathmatch on ${game.map.name}`;
+    document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
   document.getElementById('endTable').innerHTML = summary.standings
     .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span>#${idx + 1} ${escapeHtml(s.name)}</span><span>${s.kills} K / ${s.deaths} D</span></div>`)
@@ -298,7 +607,7 @@ function handleMatchEnd(summary) {
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
 
-// Build Map Selector with mini-previews
+// ================== BUILD CHOOSE-A-MAP GRID (10 AUTHENTIC MAPS) ==================
 const mapGrid = document.getElementById('mapGrid');
 MAPS.forEach((m) => {
   const card = document.createElement('button');
@@ -306,21 +615,9 @@ MAPS.forEach((m) => {
   card.type = 'button';
 
   const prev = document.createElement('canvas');
-  prev.width = 160;
-  prev.height = 68;
-  const g = prev.getContext('2d');
-  g.fillStyle = m.theme === 'moon' ? '#121829' : m.theme === 'desert' ? '#5c3c22' : m.theme === 'snow' ? '#49647d' : '#263a2e';
-  g.fillRect(0, 0, prev.width, prev.height);
-  g.fillStyle = m.theme === 'moon' ? '#8c94ab' : m.theme === 'desert' ? '#e2b673' : m.theme === 'snow' ? '#e6f2fa' : '#73b35c';
-  const sx = prev.width / m.width;
-  const sy = prev.height / m.height;
-  for (let y = 0; y < m.height; y++) {
-    for (let x = 0; x < m.width; x++) {
-      if (m.tiles[y * m.width + x]) {
-        g.fillRect(x * sx, y * sy, Math.ceil(sx), Math.ceil(sy));
-      }
-    }
-  }
+  prev.width = 180;
+  prev.height = 84;
+  renderMapThumbnail(prev, m);
 
   const title = document.createElement('div');
   title.className = 'm-name';
@@ -353,7 +650,8 @@ wireSeg('modeSeg', (v) => {
   selectedMode = v;
   document.getElementById('botCountField').classList.toggle('hidden', v === 'survival');
   if (v === 'survival') {
-    const survCard = [...mapGrid.children][4];
+    const survIdx = MAPS.findIndex((m) => m.id === 'survival');
+    const survCard = survIdx >= 0 ? mapGrid.children[survIdx] : null;
     if (survCard) survCard.click();
   }
 });
@@ -367,6 +665,12 @@ wireSeg('ctrlSeg', (v) => {
 const botCountInput = document.getElementById('botCountInput');
 botCountInput.addEventListener('input', () => {
   document.getElementById('botCountLabel').textContent = botCountInput.value;
+});
+
+starterSelect.addEventListener('change', () => {
+  profile.starter = starterSelect.value;
+  saveProfile();
+  syncHomeRankCard();
 });
 
 function syncTouchVisibility() {
@@ -394,10 +698,31 @@ function launchGame() {
     difficulty: selectedDiff,
     botCount: Number(botCountInput.value),
     starterWeapon: starterSelect.value,
-    avatar: getSelectedAvatar(),
+    avatar: { ...profile.avatar },
+    playerName: profile.name || 'Commando',
   });
   syncTouchVisibility();
 }
+
+// Home Buttons & Navigation
+document.getElementById('btnQuickPlay').addEventListener('click', () => {
+  selectedMode = 'deathmatch';
+  const dmMaps = MAPS.filter((m) => m.id !== 'survival');
+  selectedMapId = dmMaps[Math.floor(Math.random() * dmMaps.length)].id;
+  launchGame();
+});
+document.getElementById('btnSoloPlay').addEventListener('click', () => showScreen('play'));
+document.getElementById('btnSurvivalMode').addEventListener('click', () => {
+  selectedMode = 'survival';
+  selectedMapId = 'survival';
+  launchGame();
+});
+document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
+document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
+document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
+document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
+document.getElementById('btnPlayBack').addEventListener('click', () => showScreen('home'));
+document.getElementById('btnArsenalBack').addEventListener('click', () => showScreen('home'));
 
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
@@ -425,18 +750,23 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   hud.classList.add('hidden');
   game.state = 'menu';
   menuOverlay.classList.remove('hidden');
+  showScreen('home');
 });
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
   menuOverlay.classList.remove('hidden');
+  showScreen('home');
 });
 
-document.getElementById('btnMute').addEventListener('click', (e) => {
+const toggleMute = () => {
   const next = !sfx.muted;
   sfx.setMuted(next);
-  e.currentTarget.textContent = next ? '🔇' : '🔊';
-});
+  document.getElementById('btnMute').textContent = next ? '🔇' : '🔊';
+  document.getElementById('btnMenuMute').textContent = next ? '🔇' : '🔊';
+};
+document.getElementById('btnMute').addEventListener('click', toggleMute);
+document.getElementById('btnMenuMute').addEventListener('click', toggleMute);
 
 document.getElementById('btnCtrlMode').addEventListener('click', () => {
   const next = game.useTouchControls ? 'pc' : 'touch';
@@ -467,6 +797,7 @@ bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
 
 // Keyboard & Mouse
 window.addEventListener('keydown', (e) => {
+  if (document.activeElement === avatarNameInput) return;
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -598,9 +929,6 @@ function loop(now) {
 
   if (game.state === 'menu') {
     game.elapsed += dt;
-    game.camera.x = 700 + Math.sin(game.elapsed * 0.25) * 280;
-    game.camera.y = 420;
-    game.camera.zoom = 0.9;
     renderLobbyPreviews(game.elapsed);
   } else {
     game.step(dt);

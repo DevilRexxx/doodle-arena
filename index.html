@@ -11,7 +11,7 @@
   <div id="stage" class="stage">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- In-Game HUD (Authentic Landscape Doodle Army Layout) -->
+    <!-- ================= IN-GAME HUD (Authentic Landscape Doodle Army Layout) ================= -->
     <div id="hud" class="hud hidden">
       <div class="hud-top">
         <!-- Top-Left: HP & Jetpack Fuel (Radar renders directly below on Canvas) -->
@@ -62,7 +62,7 @@
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
-            <button id="btnPause" class="icon-btn" title="Pause">⏸</button>
+            <button id="btnPause" class="icon-btn" title="Pause / Settings">⚙</button>
           </div>
           <div id="leaderboard" class="leaderboard"></div>
         </div>
@@ -92,110 +92,222 @@
       </div>
     </div>
 
-    <!-- Lobby Menu (Authentic Comic Military Landscape Layout) -->
-    <div id="menuOverlay" class="overlay">
-      <div class="panel lobby-panel">
-        <div class="lobby-header">
-          <div>
-            <div class="tag">LANDSCAPE 2D JETPACK COMBAT • DOODLE ARMY TRIBUTE</div>
-            <h1>DOODLE ARENA <span class="ver">2D</span></h1>
+    <!-- ================= AUTHENTIC MULTI-SCREEN LOBBY ================= -->
+    <div id="menuOverlay" class="menu-shell">
+
+      <!-- SCREEN 1: HOME PAGE (Mini Militia MenuLayer Style) -->
+      <div id="screenHome" class="screen-view home-view">
+        <div class="home-topbar">
+          <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
+          <button id="homeRankCard" type="button" class="rank-card" title="Click to Edit Callsign & Avatar">
+            <div id="rankChevron" class="rank-badge">★</div>
+            <div class="rank-info">
+              <div class="rank-name-row">
+                <span id="homePlayerName" class="rank-pname">Commando</span>
+                <span class="edit-pip">✎</span>
+              </div>
+              <div class="rank-sub-row">
+                <span id="homeRankTitle" class="rank-title">PRIVATE</span>
+                <span id="homeStatsText" class="rank-stats">0 Kills</span>
+              </div>
+              <div class="exp-track"><div id="homeExpFill" class="exp-fill"></div></div>
+            </div>
+          </button>
+
+          <!-- Central Emblem Logo -->
+          <div class="mm-logo-wrap">
+            <svg class="mm-emblem" viewBox="0 0 110 56" width="84" height="44" aria-hidden="true">
+              <g stroke="#111" stroke-width="2.5" stroke-linejoin="round">
+                <line x1="16" y1="48" x2="88" y2="8" stroke="#1c2026" stroke-width="6"/>
+                <line x1="94" y1="48" x2="22" y2="8" stroke="#1c2026" stroke-width="6"/>
+                <polygon points="18,16 92,16 80,40 30,40" fill="#2b313a"/>
+                <circle cx="55" cy="28" r="14" fill="#e5e7eb"/>
+                <ellipse cx="55" cy="14" rx="16" ry="7" transform="rotate(-14 55 14)" fill="#4d733d"/>
+                <circle cx="50" cy="28" r="3" fill="#111"/>
+                <circle cx="60" cy="28" r="3" fill="#111"/>
+                <rect x="49" y="36" width="12" height="5" fill="#d1d5db"/>
+              </g>
+            </svg>
+            <div class="mm-title-stack">
+              <div class="mm-title">MINI MILITIA <span class="mm-subver">ARENA 2D</span></div>
+              <div class="mm-subtitle">DOODLE ARMY FAN EDITION</div>
+            </div>
           </div>
-          <div class="header-actions">
-            <button id="btnLobbyFs" class="btn secondary small">⛶ Fullscreen</button>
-            <button id="btnHelp" class="btn secondary small">Controls</button>
-            <button id="btnCredits" class="btn secondary small">Credits</button>
+
+          <!-- Top-Right Tools -->
+          <div class="home-tools">
+            <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
+            <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
+            <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
+            <button id="btnCredits" class="mm-icon-btn accent" title="Credits">★</button>
           </div>
         </div>
 
-        <div class="lobby-grid">
-          <!-- Col 1: Commando Avatar Customizer & Live Canvas Preview -->
-          <div class="section avatar-col">
-            <label class="sec-title">1. Commando</label>
-            <div class="avatar-stage">
-              <canvas id="avatarPreviewCanvas" width="184" height="132"></canvas>
-            </div>
-            <div class="avatar-controls">
-              <button type="button" class="cyc-btn" data-part="suit">
-                <span class="cyc-k">SUIT</span>
-                <span id="lblSuit" class="cyc-v">Ranger Olive</span>
-              </button>
-              <button type="button" class="cyc-btn" data-part="hat">
-                <span class="cyc-k">HEAD</span>
-                <span id="lblHat" class="cyc-v">M1 Helmet</span>
-              </button>
-              <button type="button" class="cyc-btn" data-part="eyewear">
-                <span class="cyc-k">EYES</span>
-                <span id="lblEye" class="cyc-v">Aviators</span>
-              </button>
-              <button type="button" class="cyc-btn" data-part="beard">
-                <span class="cyc-k">FACE</span>
-                <span id="lblBeard" class="cyc-v">Stubble</span>
-              </button>
+        <div class="home-stage">
+          <!-- Left Hero Pedestal with Animated Commando -->
+          <div class="hero-pedestal">
+            <div id="heroClickArea" class="hero-canvas-box" title="Tap Commando to Customize">
+              <canvas id="homeHeroCanvas" width="230" height="210"></canvas>
+              <div class="hero-tag">
+                <span id="heroWpnLabel">Uzi SMG</span> • <span class="tap-dress">Customize ✎</span>
+              </div>
             </div>
           </div>
 
-          <!-- Col 2: Arena Selection -->
-          <div class="section">
-            <label class="sec-title">2. Choose Arena</label>
-            <div id="mapGrid" class="map-grid"></div>
-          </div>
+          <!-- Right Classic Glossy Trapezoidal Menu Stack -->
+          <div class="home-menu-col">
+            <button id="btnQuickPlay" class="mm-btn mm-orange">
+              <span class="mm-btn-ico">⚡</span>
+              <span class="mm-btn-txt">
+                <strong>QUICK PLAY</strong>
+                <small>Jump straight into Battle</small>
+              </span>
+            </button>
 
-          <!-- Col 3: Battle Setup & Deploy -->
-          <div class="section settings-col">
-            <label class="sec-title">3. Battle Setup</label>
-            <div class="field-row">
-              <div class="field">
-                <span>Mode</span>
-                <div class="seg" id="modeSeg">
-                  <button data-val="deathmatch" class="active">Deathmatch</button>
-                  <button data-val="survival">Survival</button>
-                </div>
-              </div>
-              <div class="field">
-                <span>AI Skill</span>
-                <div class="seg" id="diffSeg">
-                  <button data-val="recruit">Easy</button>
-                  <button data-val="veteran" class="active">Med</button>
-                  <button data-val="elite">Hard</button>
-                </div>
-              </div>
+            <button id="btnSoloPlay" class="mm-btn mm-blue">
+              <span class="mm-btn-ico">🗺</span>
+              <span class="mm-btn-txt">
+                <strong>SOLO PLAY</strong>
+                <small>Choose Map • Deathmatch / Bots</small>
+              </span>
+            </button>
+
+            <button id="btnSurvivalMode" class="mm-btn mm-green">
+              <span class="mm-btn-ico">💀</span>
+              <span class="mm-btn-txt">
+                <strong>SURVIVAL</strong>
+                <small>Hold the Outpost vs Endless Waves</small>
+              </span>
+            </button>
+
+            <div class="home-sub-grid">
+              <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
+                <span class="mm-btn-ico">🪖</span>
+                <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Dress</small></span>
+              </button>
+              <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
+                <span class="mm-btn-ico">🔫</span>
+                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
+              </button>
             </div>
 
-            <div class="field-row">
-              <div class="field" id="botCountField">
-                <span>Bots: <strong id="botCountLabel">4</strong></span>
-                <input id="botCountInput" type="range" min="1" max="7" value="4" />
-              </div>
-              <div class="field">
-                <span>Controls</span>
-                <div class="seg" id="ctrlSeg">
-                  <button data-val="auto" class="active">Auto</button>
-                  <button data-val="touch">Touch</button>
-                  <button data-val="pc">PC</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="field starter-wrap">
-              <div class="starter-head">
-                <span>Starter Sidearm</span>
-                <canvas id="lobbyWeaponCanvas" width="84" height="28"></canvas>
-              </div>
-              <select id="starterSelect">
-                <option value="uzi">Uzi SMG (Dual-Wieldable)</option>
-                <option value="tec9">TEC-9 (Dual-Wieldable)</option>
-                <option value="deagle">Desert Eagle (Dual-Wieldable)</option>
-                <option value="magnum">Magnum .44 (High Impact)</option>
-                <option value="huntingpistol">Hunter Pistol (Long Range)</option>
-                <option value="machete">Machete (100 DMG Melee)</option>
-              </select>
-            </div>
-
-            <button id="btnDeploy" class="btn primary deploy-btn">DEPLOY TO BATTLE</button>
-            <div class="lobby-credit-line">Inspired by Appsomniacs' Mini Militia • Built by DevilRexxx</div>
+            <div class="lobby-credit-line">Inspired by Appsomniacs' Doodle Army 2 • Built by DevilRexxx</div>
           </div>
         </div>
       </div>
+
+      <!-- SCREEN 2: AVATAR & DRESS STUDIO (CustomAvatarLayer Style) -->
+      <div id="screenAvatar" class="screen-view studio-panel hidden">
+        <div class="sub-header">
+          <button id="btnAvatarBack" class="btn secondary small">◀ BACK</button>
+          <h2>AVATAR &amp; DRESS STUDIO</h2>
+          <div class="header-actions">
+            <button id="btnAvatarRand" class="btn secondary small">🎲 Random</button>
+            <button id="btnAvatarSave" class="btn primary small">✔ SAVE &amp; DONE</button>
+          </div>
+        </div>
+
+        <div class="studio-body">
+          <!-- Left: Name Editor + Giant Preview Canvas + Quick Presets -->
+          <div class="studio-left">
+            <div class="name-edit-row">
+              <label for="avatarNameInput">CALLSIGN</label>
+              <input id="avatarNameInput" type="text" maxlength="14" value="Commando" placeholder="Enter Name..." />
+            </div>
+
+            <div class="studio-preview-box">
+              <canvas id="avatarStudioCanvas" width="230" height="175"></canvas>
+              <button id="btnTestJet" type="button" class="jet-test-btn">🔥 Jet Flame</button>
+            </div>
+
+            <div id="presetStrip" class="preset-strip"></div>
+          </div>
+
+          <!-- Right: Categories & Visual Part Picker Cards -->
+          <div class="studio-right">
+            <div id="avatarTabs" class="avatar-tabs">
+              <button data-tab="suit" class="active">Dress</button>
+              <button data-tab="hat">Hat/Mask</button>
+              <button data-tab="eyewear">Eyes</button>
+              <button data-tab="beard">Beard</button>
+              <button data-tab="hair">Hair</button>
+              <button data-tab="skin">Skin</button>
+              <button data-tab="pack">Jetpack</button>
+            </div>
+            <div id="hairColorRow" class="hair-color-row hidden"></div>
+            <div id="avatarPartGrid" class="part-grid"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: CHOOSE A MAP & BATTLE SETUP (ChooseMapMenu Style) -->
+      <div id="screenPlay" class="screen-view studio-panel hidden">
+        <div class="sub-header">
+          <button id="btnPlayBack" class="btn secondary small">◀ HOME</button>
+          <h2>CHOOSE A MAP &amp; BATTLE RULES</h2>
+          <button id="btnDeploy" class="btn primary deploy-top-btn">DEPLOY TO BATTLE ▶</button>
+        </div>
+
+        <div class="setup-strip">
+          <div class="setup-pill">
+            <span>Mode</span>
+            <div class="seg" id="modeSeg">
+              <button data-val="deathmatch" class="active">Deathmatch</button>
+              <button data-val="survival">Survival</button>
+            </div>
+          </div>
+          <div class="setup-pill">
+            <span>AI Skill</span>
+            <div class="seg" id="diffSeg">
+              <button data-val="recruit">Easy</button>
+              <button data-val="veteran" class="active">Med</button>
+              <button data-val="elite">Hard</button>
+            </div>
+          </div>
+          <div class="setup-pill" id="botCountField">
+            <span>Bots: <strong id="botCountLabel">4</strong></span>
+            <input id="botCountInput" type="range" min="1" max="7" value="4" />
+          </div>
+          <div class="setup-pill">
+            <span>Controls</span>
+            <div class="seg" id="ctrlSeg">
+              <button data-val="auto" class="active">Auto</button>
+              <button data-val="touch">Touch</button>
+              <button data-val="pc">PC</button>
+            </div>
+          </div>
+          <div class="setup-pill starter-pill">
+            <canvas id="lobbyWeaponCanvas" width="76" height="24"></canvas>
+            <select id="starterSelect">
+              <option value="uzi">Uzi SMG (Dual)</option>
+              <option value="tec9">TEC-9 (Dual)</option>
+              <option value="deagle">Desert Eagle (Dual)</option>
+              <option value="magnum">Magnum .44 (Dual)</option>
+              <option value="huntingpistol">Hunter Pistol</option>
+              <option value="machete">Machete (100 DMG)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="mapGrid" class="map-grid-large"></div>
+      </div>
+
+      <!-- SCREEN 4: ARSENAL GALLERY -->
+      <div id="screenArsenal" class="screen-view studio-panel hidden">
+        <div class="sub-header">
+          <button id="btnArsenalBack" class="btn secondary small">◀ HOME</button>
+          <h2>ARMORY &amp; WEAPON STATS (28)</h2>
+          <div id="arsenalFilters" class="avatar-tabs compact-tabs">
+            <button data-cat="all" class="active">All</button>
+            <button data-cat="pistol,smg">Sidearms</button>
+            <button data-cat="rifle,shotgun">Rifles</button>
+            <button data-cat="sniper,heavy,launcher,special">Heavy</button>
+            <button data-cat="melee,nade">Melee/Bombs</button>
+          </div>
+        </div>
+        <div id="arsenalGrid" class="arsenal-grid"></div>
+      </div>
+
     </div>
 
     <!-- Controls & Tips Modal -->
@@ -239,16 +351,16 @@
           <div class="credit-item">
             <div class="credit-role">Original Game Reference &amp; Inspiration</div>
             <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena layouts inspired this browser tribute.</div>
+            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser edition.</div>
           </div>
           <div class="credit-item">
             <div class="credit-role">Browser Edition Engineering &amp; Clean-Room Art</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Procedural HTML5 Canvas commando/weapon/grenade artwork, Web Audio synthesizer SFX, swept polygon physics, AI bots, customizer, and responsive landscape HUD built cleanly from scratch without redistributing proprietary assets.</div>
+            <div class="credit-desc">Procedural HTML5 Canvas commando/dress/weapon/grenade/environment renderer, Web Audio SFX synth, swept polygon physics, AI bots, and responsive landscape UI built cleanly from scratch without redistributing copyrighted binaries.</div>
           </div>
         </div>
         <div class="btn-row">
-          <button id="btnCloseCredits" class="btn primary">BACK TO LOBBY</button>
+          <button id="btnCloseCredits" class="btn primary">BACK TO HOME</button>
         </div>
       </div>
     </div>
@@ -260,7 +372,7 @@
         <div class="btn-stack">
           <button id="btnResume" class="btn primary">RESUME BATTLE</button>
           <button id="btnRestart" class="btn secondary">RESTART MATCH</button>
-          <button id="btnQuit" class="btn danger">BACK TO LOBBY</button>
+          <button id="btnQuit" class="btn danger">EXIT TO HOME MENU</button>
         </div>
       </div>
     </div>
@@ -273,7 +385,7 @@
         <div id="endTable" class="end-table"></div>
         <div class="btn-row">
           <button id="btnPlayAgain" class="btn primary">PLAY AGAIN</button>
-          <button id="btnEndLobby" class="btn secondary">LOBBY</button>
+          <button id="btnEndLobby" class="btn secondary">HOME MENU</button>
         </div>
       </div>
     </div>

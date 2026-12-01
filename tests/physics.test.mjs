@@ -14,10 +14,12 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 1. Verify maps & tile polygons
-assert.equal(MAPS.length, 5);
+assert.equal(MAPS.length, 10);
 for (const map of MAPS) {
   assert.ok(map.width > 0 && map.height > 0, `${map.id} dimensions`);
   assert.equal(map.tiles.length, map.width * map.height, `${map.id} tile count`);
+  assert.equal(map.fgMats.length, map.width * map.height, `${map.id} fgMats count`);
+  assert.equal(map.bgTiles.length, map.width * map.height, `${map.id} bgTiles count`);
   assert.ok(map.spawns.length >= 4, `${map.id} spawns`);
   assert.ok(map.pickups.length >= 4, `${map.id} pickups`);
   for (const t of map.tiles) {
@@ -87,7 +89,16 @@ const mockRenderer = { viewW: 1280, viewH: 720, canvas: { clientWidth: 1280, cli
 let lastHud = null;
 const sim = new GameEngine(mockRenderer, (h) => { lastHud = h; }, () => {});
 for (const m of MAPS) {
-  sim.startMatch({ mapId: m.id, mode: m.id === 'survival' ? 'survival' : 'deathmatch', difficulty: 'veteran', botCount: 3, starterWeapon: 'uzi' });
+  sim.startMatch({
+    mapId: m.id,
+    mode: m.id === 'survival' ? 'survival' : 'deathmatch',
+    difficulty: 'veteran',
+    botCount: 3,
+    starterWeapon: 'uzi',
+    playerName: 'Tester99',
+    avatar: { skin: 'tan', suit: 'tuxedo', hat: 'ghost', hair: 'spiky', hairColor: 'blonde', eyewear: 'visor', beard: 'cigar', pack: 'nitro' },
+  });
+  assert.equal(sim.player.name, 'Tester99');
   sim.input.mouseDown = true;
   sim.input.wantGrenade = true;
   sim.input.wantMelee = true;
