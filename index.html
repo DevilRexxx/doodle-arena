@@ -11,7 +11,7 @@
   <div id="stage" class="stage">
     <canvas id="gameCanvas"></canvas>
 
-    <!-- In-Game HUD (Original Landscape Layout) -->
+    <!-- In-Game HUD (Authentic Landscape Doodle Army Layout) -->
     <div id="hud" class="hud hidden">
       <div class="hud-top">
         <!-- Top-Left: HP & Jetpack Fuel (Radar renders directly below on Canvas) -->
@@ -28,16 +28,25 @@
           </div>
         </div>
 
-        <!-- Top-Center: Weapon/Ammo Bar + Grenade Pill + Kill Feed -->
+        <!-- Top-Center: Weapon Art + Ammo Bar + Grenade Art + Kill Feed -->
         <div class="hud-center-top">
           <div class="top-arsenal">
             <button id="btnWeapon" class="ammo-bar-btn" title="Tap to Swap Weapon">
-              <span id="weaponName" class="wpn-title">Uzi SMG</span>
-              <span id="ammoVal" class="wpn-ammo">40 / 250</span>
+              <canvas id="hudWeaponCanvas" class="hud-wpn-canvas" width="76" height="30"></canvas>
+              <div class="wpn-meta">
+                <div class="wpn-line">
+                  <span id="weaponName" class="wpn-title">Uzi SMG</span>
+                  <span id="ammoVal" class="wpn-ammo">40/250</span>
+                </div>
+                <div id="reloadBarWrap" class="reload-track hidden">
+                  <div id="reloadBarFill" class="reload-fill"></div>
+                </div>
+              </div>
             </button>
             <button id="btnReloadTop" class="mini-hud-btn" title="Reload (R)">⟳</button>
             <button id="btnNade" class="mini-hud-btn nade-chip" title="Cycle Grenade (C)">
-              💣 <span id="nadeVal">Frag x3</span>
+              <canvas id="hudNadeCanvas" class="hud-nade-canvas" width="26" height="26"></canvas>
+              <span id="nadeVal">Frag x3</span>
             </button>
           </div>
           <div id="killFeed" class="kill-feed"></div>
@@ -59,51 +68,81 @@
         </div>
       </div>
 
+      <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
       <div id="centerBanner" class="center-banner hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
-      <!-- Touch Action Buttons positioned ergonomically around right fire stick -->
+      <!-- Touch Action Buttons positioned ergonomically around dual sticks -->
       <div id="touchActions" class="touch-actions hidden">
         <button id="tPickup" class="t-btn t-pickup hidden">GET</button>
         <button id="tZoom" class="t-btn t-zoom">🔍 <span id="zoomValTouch">1x</span></button>
-        <button id="tMelee" class="t-btn danger t-melee">🔪</button>
-        <button id="tNade" class="t-btn warn t-nade">💣</button>
-        <button id="tSwap" class="t-btn t-swap">⇄</button>
-        <button id="tReload" class="t-btn t-rld">⟳</button>
-        <button id="tCycleNade" class="t-btn t-type">TYPE</button>
+        <button id="tMelee" class="t-btn danger t-melee" title="Melee">🔪</button>
+        <button id="tNade" class="t-btn warn t-nade" title="Throw Grenade">💣</button>
+        <button id="tSwap" class="t-btn t-swap" title="Swap Weapon">⇄</button>
+        <button id="tReload" class="t-btn t-rld" title="Reload">⟳</button>
+        <button id="tCycleNade" class="t-btn t-type" title="Cycle Grenade">TYPE</button>
       </div>
 
       <!-- PC Bottom Bar -->
       <div id="pcBottomBar" class="hud-bottom">
         <div class="weapon-hud">
           <button id="btnZoom" class="hud-chip">🔍 Scope <span id="zoomVal">1x</span> [Z]</button>
-          <span class="hud-chip hint-chip">A/D Move • W/Space Jet • Click Shoot • E Pickup • Q Swap • R Reload • F Melee • G Nade</span>
+          <span class="hud-chip hint-chip">A/D Move • W/Space/R-Click Jet • L-Click Shoot • E Pickup • Q Swap • R Reload • F Melee • G/C Grenade</span>
         </div>
       </div>
     </div>
 
-    <!-- Lobby Menu (Landscape Layout) -->
+    <!-- Lobby Menu (Authentic Comic Military Landscape Layout) -->
     <div id="menuOverlay" class="overlay">
       <div class="panel lobby-panel">
         <div class="lobby-header">
           <div>
-            <div class="tag">LANDSCAPE 2D JETPACK ARENA SHOOTER</div>
+            <div class="tag">LANDSCAPE 2D JETPACK COMBAT • DOODLE ARMY TRIBUTE</div>
             <h1>DOODLE ARENA <span class="ver">2D</span></h1>
           </div>
           <div class="header-actions">
             <button id="btnLobbyFs" class="btn secondary small">⛶ Fullscreen</button>
             <button id="btnHelp" class="btn secondary small">Controls</button>
+            <button id="btnCredits" class="btn secondary small">Credits</button>
           </div>
         </div>
 
         <div class="lobby-grid">
+          <!-- Col 1: Commando Avatar Customizer & Live Canvas Preview -->
+          <div class="section avatar-col">
+            <label class="sec-title">1. Commando</label>
+            <div class="avatar-stage">
+              <canvas id="avatarPreviewCanvas" width="184" height="132"></canvas>
+            </div>
+            <div class="avatar-controls">
+              <button type="button" class="cyc-btn" data-part="suit">
+                <span class="cyc-k">SUIT</span>
+                <span id="lblSuit" class="cyc-v">Ranger Olive</span>
+              </button>
+              <button type="button" class="cyc-btn" data-part="hat">
+                <span class="cyc-k">HEAD</span>
+                <span id="lblHat" class="cyc-v">M1 Helmet</span>
+              </button>
+              <button type="button" class="cyc-btn" data-part="eyewear">
+                <span class="cyc-k">EYES</span>
+                <span id="lblEye" class="cyc-v">Aviators</span>
+              </button>
+              <button type="button" class="cyc-btn" data-part="beard">
+                <span class="cyc-k">FACE</span>
+                <span id="lblBeard" class="cyc-v">Stubble</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Col 2: Arena Selection -->
           <div class="section">
-            <label class="sec-title">1. Choose Arena</label>
+            <label class="sec-title">2. Choose Arena</label>
             <div id="mapGrid" class="map-grid"></div>
           </div>
 
+          <!-- Col 3: Battle Setup & Deploy -->
           <div class="section settings-col">
-            <label class="sec-title">2. Battle Setup</label>
+            <label class="sec-title">3. Battle Setup</label>
             <div class="field-row">
               <div class="field">
                 <span>Mode</span>
@@ -113,7 +152,7 @@
                 </div>
               </div>
               <div class="field">
-                <span>AI Difficulty</span>
+                <span>AI Skill</span>
                 <div class="seg" id="diffSeg">
                   <button data-val="recruit">Easy</button>
                   <button data-val="veteran" class="active">Med</button>
@@ -137,8 +176,11 @@
               </div>
             </div>
 
-            <div class="field">
-              <span>Starter Sidearm</span>
+            <div class="field starter-wrap">
+              <div class="starter-head">
+                <span>Starter Sidearm</span>
+                <canvas id="lobbyWeaponCanvas" width="84" height="28"></canvas>
+              </div>
               <select id="starterSelect">
                 <option value="uzi">Uzi SMG (Dual-Wieldable)</option>
                 <option value="tec9">TEC-9 (Dual-Wieldable)</option>
@@ -150,41 +192,64 @@
             </div>
 
             <button id="btnDeploy" class="btn primary deploy-btn">DEPLOY TO BATTLE</button>
+            <div class="lobby-credit-line">Inspired by Appsomniacs' Mini Militia • Built by DevilRexxx</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Help Modal -->
+    <!-- Controls & Tips Modal -->
     <div id="helpOverlay" class="overlay hidden">
       <div class="panel small-panel">
-        <h2>Controls &amp; Tips</h2>
+        <h2>CONTROLS &amp; FIELD MANUAL</h2>
         <div class="help-cols">
           <div>
             <h3>Keyboard &amp; Mouse</h3>
             <ul>
               <li><b>A / D</b> — Move Left / Right</li>
               <li><b>W / Space / Right-Click</b> — Jetpack</li>
-              <li><b>S</b> — Crouch</li>
+              <li><b>S</b> — Crouch / Fast Fall</li>
               <li><b>Mouse + Left-Click</b> — Aim &amp; Shoot</li>
-              <li><b>E</b> — Pick Up / Dual-Wield Weapon</li>
-              <li><b>Q</b> — Swap Weapon | <b>R</b> — Reload</li>
-              <li><b>F</b> — Melee | <b>G</b> — Grenade | <b>C</b> — Cycle Nade</li>
-              <li><b>Z / Wheel</b> — Scope Zoom</li>
+              <li><b>E</b> — Pick Up / Dual-Wield Gun</li>
+              <li><b>Q</b> — Swap Gun | <b>R</b> — Reload</li>
+              <li><b>F</b> — Melee | <b>G</b> — Throw Grenade | <b>C</b> — Cycle Bomb</li>
+              <li><b>Z / Wheel</b> — Sniper Scope Zoom</li>
             </ul>
           </div>
           <div>
             <h3>Mobile Dual-Stick (Landscape)</h3>
             <ul>
-              <li><b>Left Pad</b> — Move Left/Right + Push Up for Jetpack</li>
-              <li><b>Right Pad</b> — Inner Ring Aims, Outer Ring Fires!</li>
-              <li><b>💣 / TYPE</b> — Throw &amp; switch Frag/Gas/Proxy/EMP</li>
+              <li><b>Left Stick</b> — Walk Left/Right + Push Up to Jetpack</li>
+              <li><b>Right Stick</b> — Inner Circle Aims, Outer Ring Fires!</li>
+              <li><b>💣 / TYPE</b> — Throw &amp; switch Frag / Gas / Proxy / EMP</li>
               <li><b>🔪 / 🔍 / ⇄ / ⟳</b> — Melee, Scope, Swap, Reload</li>
               <li><b>GET</b> — Pick up or Dual-Wield nearby gun</li>
             </ul>
           </div>
         </div>
-        <button id="btnCloseHelp" class="btn primary">Got It</button>
+        <button id="btnCloseHelp" class="btn primary">GOT IT</button>
+      </div>
+    </div>
+
+    <!-- Credits & Attribution Modal -->
+    <div id="creditsOverlay" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2>CREDITS &amp; ATTRIBUTION</h2>
+        <div class="credits-box">
+          <div class="credit-item">
+            <div class="credit-role">Original Game Reference &amp; Inspiration</div>
+            <div class="credit-name">Doodle Army 2: Mini Militia</div>
+            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena layouts inspired this browser tribute.</div>
+          </div>
+          <div class="credit-item">
+            <div class="credit-role">Browser Edition Engineering &amp; Clean-Room Art</div>
+            <div class="credit-name">DevilRexxx</div>
+            <div class="credit-desc">Procedural HTML5 Canvas commando/weapon/grenade artwork, Web Audio synthesizer SFX, swept polygon physics, AI bots, customizer, and responsive landscape HUD built cleanly from scratch without redistributing proprietary assets.</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btnCloseCredits" class="btn primary">BACK TO LOBBY</button>
+        </div>
       </div>
     </div>
 
@@ -193,9 +258,9 @@
       <div class="panel small-panel center">
         <h2>PAUSED</h2>
         <div class="btn-stack">
-          <button id="btnResume" class="btn primary">Resume Battle</button>
-          <button id="btnRestart" class="btn secondary">Restart Match</button>
-          <button id="btnQuit" class="btn danger">Back to Lobby</button>
+          <button id="btnResume" class="btn primary">RESUME BATTLE</button>
+          <button id="btnRestart" class="btn secondary">RESTART MATCH</button>
+          <button id="btnQuit" class="btn danger">BACK TO LOBBY</button>
         </div>
       </div>
     </div>
@@ -207,8 +272,8 @@
         <p id="endSubtitle" class="sub"></p>
         <div id="endTable" class="end-table"></div>
         <div class="btn-row">
-          <button id="btnPlayAgain" class="btn primary">Play Again</button>
-          <button id="btnEndLobby" class="btn secondary">Lobby</button>
+          <button id="btnPlayAgain" class="btn primary">PLAY AGAIN</button>
+          <button id="btnEndLobby" class="btn secondary">LOBBY</button>
         </div>
       </div>
     </div>

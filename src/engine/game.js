@@ -67,6 +67,8 @@ export class GameEngine {
     this.shake = 0;
     this.hitmarkerTimer = 0;
     this.hudSyncTimer = 0;
+    this.streakBanner = null;
+    this.firstBloodDone = false;
 
     this.camera = { x: 400, y: 300, zoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
 
@@ -105,12 +107,13 @@ export class GameEngine {
     else this.useTouchControls = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   }
 
-  startMatch({ mapId, mode, difficulty, botCount, starterWeapon }) {
+  startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar }) {
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
     this.starterWeapon = starterWeapon || 'uzi';
+    this.playerAvatar = avatar || { suit: 'olive', hat: 'helmet', eyewear: 'aviators', beard: 'stubble' };
 
     this.soldiers = [];
     this.projectiles = [];
@@ -128,6 +131,8 @@ export class GameEngine {
     this.waveSpawnCooldown = 1.0;
     this.shake = 0;
     this.hitmarkerTimer = 0;
+    this.streakBanner = null;
+    this.firstBloodDone = false;
 
     // Build pickups from map data with clear-point validation
     this.pickups = this.map.pickups.map((pk, idx) => {
@@ -151,6 +156,7 @@ export class GameEngine {
       color: '#4f8f46',
       helmetColor: '#315c2b',
       starter: this.starterWeapon,
+      avatar: this.playerAvatar,
     });
     this.soldiers.push(this.player);
 
@@ -171,6 +177,10 @@ export class GameEngine {
 
   createBot(id, waveBoost = 0) {
     const c = BOT_COLORS[(id - 1) % BOT_COLORS.length];
+    const botSuits = ['crimson', 'arctic', 'desert', 'shadow', 'olive'];
+    const botHats = ['helmet', 'beret', 'bandana', 'nvg', 'cap'];
+    const botEyes = ['visor', 'aviators', 'scouter', 'eyes'];
+    const botBeards = ['stubble', 'beard', 'mustache', 'none'];
     const botStarters = this.mode === 'survival'
       ? (waveBoost >= 4 ? ['ak47', 'xm8', 'shotgun', 'm16'] : waveBoost >= 2 ? ['mp5', 'uzi', 'tec9', 'shotgun'] : ['deagle', 'uzi', 'magnum'])
       : ['uzi', 'tec9', 'deagle', 'magnum'];
@@ -182,6 +192,12 @@ export class GameEngine {
       color: c.body,
       helmetColor: c.helmet,
       starter,
+      avatar: {
+        suit: botSuits[(id - 1) % botSuits.length],
+        hat: botHats[(id + waveBoost) % botHats.length],
+        eyewear: botEyes[(id * 2) % botEyes.length],
+        beard: botBeards[id % botBeards.length],
+      },
     });
     if (this.mode === 'survival' && waveBoost > 0) {
       s.maxHp = 80 + Math.min(80, waveBoost * 12);
@@ -191,7 +207,7 @@ export class GameEngine {
     return s;
   }
 
-  createSoldier({ id, name, isPlayer, color, helmetColor, starter }) {
+  createSoldier({ id, name, isPlayer, color, helmetColor, starter, avatar }) {
     const sp = this.pickSpawnPoint();
     const primary = makeWeaponInstance(starter);
     const secondary = makeWeaponInstance('deagle');
@@ -201,6 +217,7 @@ export class GameEngine {
       isPlayer,
       color,
       helmetColor,
+      avatar: avatar || { suit: 'olive', hat: 'helmet', eyewear: 'aviators', beard: 'stubble' },
       x: sp.x,
       y: sp.y,
       vx: 0,
@@ -223,6 +240,8 @@ export class GameEngine {
       meleeTimer: 0,
       meleeSwingTimer: 0,
       grenadeTimer: 0,
+      recoilAnim: 0,
+      muzzleFlash: 0,
       empTimer: 0,
       damageFlash: 0,
       alive: true,
@@ -268,6 +287,8 @@ export class GameEngine {
     s.alive = true;
     s.empTimer = 0;
     s.damageFlash = 0;
+    s.recoilAnim = 0;
+    s.muzzleFlash = 0;
     s.dualWeapon = null;
     s.weapons = [
       makeWeaponInstance(s.isPlayer ? this.starterWeapon : ['uzi', 'tec9', 'deagle', 'magnum'][Math.floor(Math.random() * 4)]),
@@ -287,6 +308,10 @@ export class GameEngine {
     this.elapsed += dt;
     this.shake = Math.max(0, this.shake - dt * 28);
     this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
+    if (this.streakBanner) {
+      this.streakBanner.life -= dt;
+      if (this.streakBanner.life <= 0) this.streakBanner = null;
+    }
 
     if (this.mode === 'deathmatch') {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
@@ -442,6 +467,7 @@ export class GameEngine {
     s.meleeSwingTimer = Math.max(0, s.meleeSwingTimer - dt);
     s.grenadeTimer = Math.max(0, s.grenadeTimer - dt);
     s.recoilAnim = Math.max(0, (s.recoilAnim || 0) - dt * 7);
+    s.muzzleFlash = Math.max(0, (s.muzzleFlash || 0) - dt * 16);
 
     // Health regeneration (after avoiding damage for 4.2s)
     if (s.regenDelay > 0) {
@@ -669,7 +695,8 @@ export class GameEngine {
     const st = WEAPONS[wpn.id];
     if (!st || wpn.reloading || wpn.reserve <= 0 || wpn.ammo >= st.ammoCapacity) return;
     wpn.reloading = true;
-    wpn.reloadTimer = st.reloadTime || 1.8;
+    wpn.reloadTotal = st.reloadTime || 1.8;
+    wpn.reloadTimer = wpn.reloadTotal;
     if (s.isPlayer) sfx.playReload();
   }
 
@@ -695,8 +722,9 @@ export class GameEngine {
     const volFactor = s.isPlayer ? 1.0 : Math.max(0, 1 - distToPlayer / 900);
     if (volFactor > 0.04) sfx.playShot(wpn.id, volFactor);
 
-    // Recoil kick + weapon recoil animation
+    // Recoil kick + weapon recoil & muzzle flash animation
     s.recoilAnim = 1.0;
+    s.muzzleFlash = 1.0;
     const recoilForce = (st.recoil || 8) * 3.5;
     s.vx -= Math.cos(s.aimAngle) * recoilForce * 0.45;
     s.vy -= Math.sin(s.aimAngle) * recoilForce * 0.25;
@@ -1112,19 +1140,34 @@ export class GameEngine {
       this.shake = Math.min(18, this.shake + (1 - distP / 520) * 14);
     }
 
-    // Shockwave ring & fireballs
-    this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.65, color: '#ffae38', life: 0.28, maxLife: 0.28, ring: true });
-    for (let k = 0; k < 22; k++) {
+    // Core flash + shockwave ring + fireballs + rising smoke
+    this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.42, color: '#ffffff', life: 0.12, maxLife: 0.12 });
+    this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.68, color: '#ffae38', life: 0.3, maxLife: 0.3, ring: true });
+    for (let k = 0; k < 18; k++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 80 + Math.random() * 260;
+      const sp = 90 + Math.random() * 260;
       this.particles.push({
         x, y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
         size: 4 + Math.random() * 6,
         color: k % 2 === 0 ? '#ff6f24' : '#ffe066',
-        life: 0.3 + Math.random() * 0.25,
-        maxLife: 0.55,
+        life: 0.28 + Math.random() * 0.22,
+        maxLife: 0.5,
+      });
+    }
+    for (let k = 0; k < 12; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 25 + Math.random() * 90;
+      this.particles.push({
+        x: x + Math.cos(a) * 10,
+        y: y + Math.sin(a) * 10,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 45 - Math.random() * 45,
+        size: 7 + Math.random() * 8,
+        color: k % 2 === 0 ? 'rgba(48,52,60,0.72)' : 'rgba(82,86,94,0.62)',
+        life: 0.55 + Math.random() * 0.35,
+        maxLife: 0.9,
       });
     }
 
@@ -1233,6 +1276,13 @@ export class GameEngine {
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
+      if (!this.firstBloodDone) {
+        this.firstBloodDone = true;
+        if (killer.isPlayer) this.streakBanner = { text: 'FIRST BLOOD!', life: 2.0 };
+      } else if (killer.isPlayer && killer.streak >= 2) {
+        const titles = { 2: 'DOUBLE KILL!', 3: 'TRIPLE KILL!', 4: 'ULTRA KILL!', 5: 'RAMPAGE!' };
+        this.streakBanner = { text: titles[killer.streak] || 'UNSTOPPABLE!', life: 2.0 };
+      }
       if (this.mode === 'survival' && !victim.isPlayer) {
         this.waveKills++;
       }
@@ -1357,11 +1407,15 @@ export class GameEngine {
       maxFuel: p.maxFuel,
       alive: p.alive,
       respawnTimer: Math.ceil(p.respawnTimer),
+      weaponId: wpn?.id || 'uzi',
+      dualWeaponId: p.dualWeapon?.id || null,
       weaponName: (p.dualWeapon ? 'Dual ' : '') + (st.name || wpn?.id || ''),
       ammo: wpn?.ammo ?? 0,
       reserve: wpn?.reserve ?? 0,
       reloading: Boolean(wpn?.reloading),
+      reloadProgress: wpn?.reloading && wpn?.reloadTotal ? Math.max(0, Math.min(1, 1 - wpn.reloadTimer / wpn.reloadTotal)) : 0,
       ammoCapacity: st.ammoCapacity || 0,
+      streakBanner: this.streakBanner ? this.streakBanner.text : null,
       grenadeType: p.activeGrenade,
       grenadeName: WEAPONS[p.activeGrenade]?.name || p.activeGrenade,
       grenadeCount: p.grenades[p.activeGrenade] || 0,

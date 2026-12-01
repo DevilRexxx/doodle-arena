@@ -12,6 +12,7 @@ const moduleOrder = [
   'src/audio/sfx.js',
   'src/engine/physics.js',
   'src/engine/ai.js',
+  'src/engine/weaponArt.js',
   'src/engine/renderer.js',
   'src/engine/game.js',
   'src/main.js',
