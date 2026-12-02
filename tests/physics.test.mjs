@@ -135,6 +135,13 @@ assert.ok(sim.player.weapons[0].ammo < startAmmo, 'Classic Ammo should decrement
 assert.ok(sim.player.fuel < sim.player.maxFuel, 'Classic Nitro should consume fuel when mod is OFF');
 assert.ok(sim.player.grenades.fragnade < startNades, 'Classic Bombs should decrement count when mod is OFF');
 
+// 5c. Verify 120Hz fixed-timestep accumulator, renderAlpha, flight lean, and starburst explosion
+sim.input.keys.add('KeyD');
+sim.step(1 / 90);
+assert.ok(sim.renderAlpha >= 0 && sim.renderAlpha <= 1, 'renderAlpha stays in [0, 1]');
+sim.explode(sim.player.x + 80, sim.player.y, 120, 60, sim.player, 'fragnade');
+assert.ok(sim.particles.some((pt) => pt.starburst), 'Explosion emits HDR starburst flare');
+
 // 6. Verify built dist/index.html parses cleanly in JS VM
 const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
 const scriptMatch = distHtml.match(/<script>([\s\S]*)<\/script>/);

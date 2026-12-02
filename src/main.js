@@ -389,66 +389,77 @@ function renderArsenalGrid() {
   });
 }
 
-// ================== LIVE LOBBY CANVAS PREVIEWS ==================
+// ================== LIVE LOBBY CANVAS PREVIEWS (HiDPI HDR) ==================
+function drawHiDpi(c, lw, lh, fn) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  if (c.width !== Math.floor(lw * dpr) || c.height !== Math.floor(lh * dpr)) {
+    c.width = Math.floor(lw * dpr);
+    c.height = Math.floor(lh * dpr);
+  }
+  const g = c.getContext('2d');
+  g.save();
+  g.clearRect(0, 0, c.width, c.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.scale(dpr, dpr);
+  fn(g);
+  g.restore();
+}
+
 function renderLobbyPreviews(elapsed) {
   const starterId = starterSelect.value;
 
   if (activeScreen === 'home') {
-    const hc = homeHeroCanvas.getContext('2d');
-    hc.clearRect(0, 0, homeHeroCanvas.width, homeHeroCanvas.height);
-
-    // Sandbag bunker pedestal underneath feet
-    hc.save();
-    hc.fillStyle = '#6f5c3e';
-    hc.strokeStyle = '#111';
-    hc.lineWidth = 2.4;
-    for (let sx = -1; sx <= 1; sx++) {
+    drawHiDpi(homeHeroCanvas, 230, 210, (hc) => {
+      // Sandbag bunker pedestal underneath feet
+      hc.fillStyle = '#6f5c3e';
+      hc.strokeStyle = '#111';
+      hc.lineWidth = 2.4;
+      for (let sx = -1; sx <= 1; sx++) {
+        hc.beginPath();
+        hc.roundRect(115 + sx * 36 - 20, 166, 40, 18, 7);
+        hc.fill();
+        hc.stroke();
+      }
       hc.beginPath();
-      hc.roundRect(115 + sx * 36 - 20, 166, 40, 18, 7);
+      hc.roundRect(72, 152, 42, 18, 7);
+      hc.roundRect(116, 152, 42, 18, 7);
       hc.fill();
       hc.stroke();
-    }
-    hc.beginPath();
-    hc.roundRect(72, 152, 42, 18, 7);
-    hc.roundRect(116, 152, 42, 18, 7);
-    hc.fill();
-    hc.stroke();
 
-    hc.translate(115, 118);
-    hc.scale(2.1, 2.1);
-    drawCommandoFigure(hc, {
-      x: 0,
-      y: 0,
-      aimAngle: Math.sin(elapsed * 1.9) * 0.14 - 0.08,
-      grounded: true,
-      elapsed,
-      avatar: profile.avatar,
-      weaponId: starterId,
+      hc.translate(115, 118);
+      hc.scale(2.1, 2.1);
+      drawCommandoFigure(hc, {
+        x: 0,
+        y: 0,
+        aimAngle: Math.sin(elapsed * 1.9) * 0.14 - 0.08,
+        grounded: true,
+        elapsed,
+        avatar: profile.avatar,
+        weaponId: starterId,
+      });
     });
-    hc.restore();
   } else if (activeScreen === 'avatar') {
-    const sc = avatarStudioCanvas.getContext('2d');
-    sc.clearRect(0, 0, avatarStudioCanvas.width, avatarStudioCanvas.height);
-    sc.save();
-    sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
-    sc.scale(2.05, 2.05);
-    drawCommandoFigure(sc, {
-      x: 0,
-      y: 0,
-      aimAngle: studioAimAngle,
-      grounded: !studioTestJet,
-      jetActive: studioTestJet,
-      fuel: 100,
-      maxFuel: 100,
-      elapsed,
-      avatar: profile.avatar,
-      weaponId: starterId,
+    drawHiDpi(avatarStudioCanvas, 230, 175, (sc) => {
+      sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
+      sc.scale(2.05, 2.05);
+      drawCommandoFigure(sc, {
+        x: 0,
+        y: 0,
+        aimAngle: studioAimAngle,
+        grounded: !studioTestJet,
+        jetActive: studioTestJet,
+        fuel: 100,
+        maxFuel: 100,
+        elapsed,
+        avatar: profile.avatar,
+        weaponId: starterId,
+      });
     });
-    sc.restore();
   } else if (activeScreen === 'play') {
-    const lwCtx = lobbyWeaponCanvas.getContext('2d');
-    lwCtx.clearRect(0, 0, lobbyWeaponCanvas.width, lobbyWeaponCanvas.height);
-    drawDetailedWeapon(lwCtx, starterId, { ox: 14, oy: 12, scale: 0.9, spinPhase: elapsed });
+    drawHiDpi(lobbyWeaponCanvas, 76, 24, (lwCtx) => {
+      drawDetailedWeapon(lwCtx, starterId, { ox: 14, oy: 12, scale: 0.9, spinPhase: elapsed });
+    });
   }
 }
 
@@ -458,22 +469,22 @@ function renderHudIcons(info) {
   const wpnKey = `${info.weaponId}|${info.dualWeaponId || ''}`;
   if (wpnKey !== lastHudWpnKey) {
     lastHudWpnKey = wpnKey;
-    const ctx = hudWeaponCanvas.getContext('2d');
-    ctx.clearRect(0, 0, hudWeaponCanvas.width, hudWeaponCanvas.height);
-    if (info.dualWeaponId) {
-      drawDetailedWeapon(ctx, info.dualWeaponId, { ox: 12, oy: 12, angle: -0.06, scale: 0.78 });
-      drawDetailedWeapon(ctx, info.weaponId, { ox: 24, oy: 18, angle: 0.04, scale: 0.82 });
-    } else {
-      drawDetailedWeapon(ctx, info.weaponId, { ox: 14, oy: 16, angle: 0, scale: 0.88 });
-    }
+    drawHiDpi(hudWeaponCanvas, 76, 30, (ctx) => {
+      if (info.dualWeaponId) {
+        drawDetailedWeapon(ctx, info.dualWeaponId, { ox: 12, oy: 12, angle: -0.06, scale: 0.78 });
+        drawDetailedWeapon(ctx, info.weaponId, { ox: 24, oy: 18, angle: 0.04, scale: 0.82 });
+      } else {
+        drawDetailedWeapon(ctx, info.weaponId, { ox: 14, oy: 16, angle: 0, scale: 0.88 });
+      }
+    });
   }
 
   const nKey = `${info.grenadeType}`;
   if (nKey !== lastHudNadeKey) {
     lastHudNadeKey = nKey;
-    const nCtx = hudNadeCanvas.getContext('2d');
-    nCtx.clearRect(0, 0, hudNadeCanvas.width, hudNadeCanvas.height);
-    drawDetailedGrenade(nCtx, info.grenadeType, 13, 14, -0.15, 0, 0, 1.02);
+    drawHiDpi(hudNadeCanvas, 26, 26, (nCtx) => {
+      drawDetailedGrenade(nCtx, info.grenadeType, 13, 14, -0.15, 0, 0, 1.02);
+    });
   }
 }
 
@@ -628,8 +639,8 @@ MAPS.forEach((m) => {
   card.type = 'button';
 
   const prev = document.createElement('canvas');
-  prev.width = 180;
-  prev.height = 84;
+  prev.width = 360;
+  prev.height = 168;
   renderMapThumbnail(prev, m);
 
   const title = document.createElement('div');

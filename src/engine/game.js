@@ -75,7 +75,9 @@ export class GameEngine {
       unlimitedBombs: true,
     };
 
-    this.camera = { x: 400, y: 300, zoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
+    this.accumulator = 0;
+    this.renderAlpha = 1;
+    this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
 
     const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     this.controlMode = 'auto'; // 'auto' | 'touch' | 'pc'
@@ -193,8 +195,13 @@ export class GameEngine {
 
     this.camera.x = this.player.x;
     this.camera.y = this.player.y;
+    this.camera.prevX = this.player.x;
+    this.camera.prevY = this.player.y;
     this.camera.zoom = 1.0;
+    this.camera.prevZoom = 1.0;
     this.camera.zoomIdx = 0;
+    this.accumulator = 0;
+    this.renderAlpha = 1;
 
     this.state = 'playing';
     this.emitHud();
@@ -251,6 +258,8 @@ export class GameEngine {
       avatar: avatar || { suit: 'olive', hat: 'helmet', eyewear: 'aviators', beard: 'stubble' },
       x: sp.x,
       y: sp.y,
+      prevX: sp.x,
+      prevY: sp.y,
       vx: 0,
       vy: 0,
       hp: 100,
@@ -263,6 +272,11 @@ export class GameEngine {
       crouching: false,
       jetActive: false,
       aimAngle: 0,
+      prevAimAngle: 0,
+      leanAngle: 0,
+      prevLeanAngle: 0,
+      walkPhase: 0,
+      prevWalkPhase: 0,
       weapons: [primary, secondary],
       activeSlot: 0,
       dualWeapon: null,
@@ -310,8 +324,14 @@ export class GameEngine {
     const sp = this.pickSpawnPoint();
     s.x = sp.x;
     s.y = sp.y;
+    s.prevX = sp.x;
+    s.prevY = sp.y;
     s.vx = 0;
     s.vy = 0;
+    s.leanAngle = 0;
+    s.prevLeanAngle = 0;
+    s.walkPhase = 0;
+    s.prevWalkPhase = 0;
     s.hp = s.maxHp;
     s.fuel = 100;
     s.maxFuel = 100;
@@ -336,6 +356,41 @@ export class GameEngine {
     }
 
     dt = Math.min(dt, 0.05);
+    const FIXED_DT = 1 / 120;
+    this.accumulator += dt;
+    let steps = 0;
+    while (this.accumulator + 1e-6 >= FIXED_DT && steps < 8) {
+      this.stepFixed(FIXED_DT);
+      this.accumulator = Math.max(0, this.accumulator - FIXED_DT);
+      steps++;
+      if (this.state !== 'playing') {
+        this.renderAlpha = 1;
+        return;
+      }
+    }
+    this.renderAlpha = Math.max(0, Math.min(1, this.accumulator / FIXED_DT));
+  }
+
+  snapshotPrevStates() {
+    this.camera.prevX = this.camera.x;
+    this.camera.prevY = this.camera.y;
+    this.camera.prevZoom = this.camera.zoom;
+    for (const s of this.soldiers) {
+      s.prevX = s.x;
+      s.prevY = s.y;
+      s.prevAimAngle = s.aimAngle;
+      s.prevLeanAngle = s.leanAngle || 0;
+      s.prevWalkPhase = s.walkPhase || 0;
+    }
+    for (const gr of this.grenades) {
+      gr.prevX = gr.x;
+      gr.prevY = gr.y;
+      gr.prevAngle = gr.angle;
+    }
+  }
+
+  stepFixed(dt) {
+    this.snapshotPrevStates();
     this.elapsed += dt;
     this.shake = Math.max(0, this.shake - dt * 28);
     this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
@@ -595,6 +650,17 @@ export class GameEngine {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
+
+    // Smooth flight tilt & walk stride phase
+    if (s.grounded && Math.abs(s.vx) > 8) {
+      s.walkPhase += Math.abs(s.vx) * dt * 0.085;
+    } else if (s.grounded) {
+      s.walkPhase *= Math.max(0, 1 - dt * 12);
+    }
+    const targetLean = !s.grounded && s.jetActive
+      ? Math.max(-0.24, Math.min(0.24, s.vx * 0.00085))
+      : s.grounded ? Math.max(-0.08, Math.min(0.08, s.vx * 0.0003)) : 0;
+    s.leanAngle += (targetLean - s.leanAngle) * Math.min(1, dt * 10);
 
     // Pickup interaction
     this.handleSoldierPickups(s, inp.pickup);
@@ -961,14 +1027,19 @@ export class GameEngine {
     if (s.isPlayer) sfx.playGrenadeThrow();
 
     const speed = type === 'proxynade' ? 420 : 620;
+    const gx = s.x + Math.cos(s.aimAngle) * 16;
+    const gy = s.y - 10 + Math.sin(s.aimAngle) * 16;
     this.grenades.push({
       type,
       ownerId: s.id,
-      x: s.x + Math.cos(s.aimAngle) * 16,
-      y: s.y - 10 + Math.sin(s.aimAngle) * 16,
+      x: gx,
+      y: gy,
+      prevX: gx,
+      prevY: gy,
       vx: Math.cos(s.aimAngle) * speed + s.vx * 0.35,
       vy: Math.sin(s.aimAngle) * speed - 120,
       angle: 0,
+      prevAngle: 0,
       age: 0,
       fuse: type === 'fragnade' ? 2.1 : type === 'gasnade' ? 1.4 : type === 'empnade' ? 1.5 : 18.0,
       stuck: false,
@@ -1193,8 +1264,8 @@ export class GameEngine {
       this.shake = Math.min(18, this.shake + (1 - distP / 520) * 14);
     }
 
-    // Core flash + shockwave ring + fireballs + rising smoke
-    this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.42, color: '#ffffff', life: 0.12, maxLife: 0.12 });
+    // Core HDR starburst flare + shockwave ring + fireballs + rising smoke
+    this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.85, color: '#fff8d6', life: 0.22, maxLife: 0.22, starburst: true });
     this.particles.push({ x, y, vx: 0, vy: 0, size: radius * 0.68, color: '#ffae38', life: 0.3, maxLife: 0.3, ring: true });
     for (let k = 0; k < 18; k++) {
       const a = Math.random() * Math.PI * 2;

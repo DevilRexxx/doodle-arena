@@ -1,6 +1,15 @@
 import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
 
+function lerpVal(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function lerpAngle(a, b, t) {
+  const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + diff * t;
+}
+
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
     const rad = Math.min(Number(r) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -696,6 +705,8 @@ export function drawCommandoFigure(ctx, opts) {
     weaponId = 'uzi',
     dualId = null,
     muzzleFlash = 0,
+    leanAngle = 0,
+    walkPhase = null,
   } = opts;
 
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
@@ -715,11 +726,17 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.fill();
   }
 
+  if (leanAngle) {
+    ctx.rotate(leanAngle);
+  }
+
   drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer);
 
-  // Articulated 2-segment legs + tactical knee pads + boots
+  // Articulated 2-segment legs + tactical knee pads + Pro-Pack cleated boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
-  const runAng = grounded && speedRatio > 0.1 ? Math.sin(elapsed * 18) * 0.65 * speedRatio : 0;
+  const runAng = grounded
+    ? (walkPhase !== null ? Math.sin(walkPhase) * 0.68 * Math.min(1, 0.35 + speedRatio) : (speedRatio > 0.1 ? Math.sin(elapsed * 18) * 0.65 * speedRatio : 0))
+    : 0;
 
   const drawLeg = (hipX, hipY, swing, shade) => {
     ctx.save();
@@ -768,15 +785,24 @@ export function drawCommandoFigure(ctx, opts) {
 
     const bx = crouching ? facing * 2 : (!grounded ? -facing * 2 : 0);
     const by = crouching ? 14 : 16;
-    ctx.fillStyle = '#22262e';
+    const fx = bx - (facing > 0 ? 4 : 8.5);
+    // Authentic trapezoidal combat boot + metallic cleat sole (Pro-Pack style)
+    ctx.fillStyle = '#242932';
     ctx.strokeStyle = '#12151b';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(bx - (facing > 0 ? 3.5 : 7.5), by - 2, 11, 6, 2.2);
+    ctx.moveTo(fx + (facing > 0 ? 1 : 2.5), by - 2.5);
+    ctx.lineTo(fx + (facing > 0 ? 8.5 : 10), by - 2.5);
+    ctx.lineTo(fx + 12.5, by + 3.2);
+    ctx.lineTo(fx, by + 3.2);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#11141a';
-    ctx.fillRect(bx - (facing > 0 ? 3.5 : 7.5), by + 2.5, 11, 2);
+    // Metal sole cleats
+    ctx.fillStyle = '#9ca3af';
+    ctx.fillRect(fx + 1, by + 3.2, 3, 2);
+    ctx.fillRect(fx + 5.2, by + 3.2, 2.5, 2);
+    ctx.fillRect(fx + 8.8, by + 3.2, 3, 2);
     ctx.restore();
   };
 
@@ -1138,6 +1164,8 @@ export class GameRenderer {
     off.width = map.width * ts;
     off.height = map.height * ts;
     const g = off.getContext('2d');
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     const th = THEMES[map.theme] || THEMES.jungle;
 
     // 0. Back Props (Trees, Obelisks)
@@ -1224,15 +1252,25 @@ export class GameRenderer {
         g.closePath();
 
         if (mat === 3) {
-          // Architectural Concrete / Sandstone / Ice Structure
+          // Architectural Concrete / Desert Sandstone Bricks / Translucent Snow Ice Blocks
           g.fillStyle = th.concrete;
           g.fill();
           g.clip();
-          // Chiseled outer bevel rim (just like Outpost & High Tower slabs)
           if (!above) { g.fillStyle = th.concreteLight; g.fillRect(ox, oy, ts, 9); }
           if (!left)  { g.fillStyle = th.concreteLight; g.fillRect(ox, oy, 8, ts); }
           if (!right) { g.fillStyle = th.concreteDark;  g.fillRect(ox + ts - 8, oy, 8, ts); }
           if (!below) { g.fillStyle = th.concreteDark;  g.fillRect(ox, oy + ts - 9, ts, 9); }
+          if (map.theme === 'snow') {
+            // Glossy diagonal ice sheen glints (tile64Snow_new look)
+            g.strokeStyle = 'rgba(255,255,255,0.52)';
+            g.lineWidth = 3;
+            g.beginPath();
+            g.moveTo(ox + 14, oy + 44);
+            g.lineTo(ox + 38, oy + 16);
+            g.moveTo(ox + 28, oy + 50);
+            g.lineTo(ox + 46, oy + 28);
+            g.stroke();
+          }
           g.strokeStyle = 'rgba(0,0,0,0.22)';
           g.lineWidth = 1.6;
           g.strokeRect(ox + 9, oy + 9, ts - 18, ts - 18);
@@ -1270,23 +1308,37 @@ export class GameRenderer {
             }
           }
         } else {
-          // Earthy Terrain + Hand-drawn comic pebbles + Lush Grass/Snow/Sand crust
+          // Earthy Terrain + Theme-Specific Mineral Shards/Stones + Rim Caps & Snow Icicles
           g.fillStyle = mat === 4 ? th.earthDark : th.earth;
           g.fill();
           g.clip();
 
-          // Comic stone/rock embedded pebbles along exposed rims
           if (!above || !below || !left || !right) {
-            g.fillStyle = th.pebble;
-            g.strokeStyle = th.ink;
-            g.lineWidth = 1.6;
             const s1 = ((tx * 29 + ty * 17) % 24) + 10;
             const s2 = ((tx * 13 + ty * 37) % 28) + 26;
-            g.beginPath();
-            g.roundRect(ox + s1, oy + (!above ? 11 : 38), 11, 8, 2);
-            g.roundRect(ox + s2 - 12, oy + (!below ? 44 : 20), 9, 7, 2);
-            g.fill();
-            g.stroke();
+            if (map.theme === 'snow') {
+              // Faceted blue ice crystal shards
+              g.fillStyle = '#99cbe8';
+              g.strokeStyle = '#3c6e8f';
+              g.lineWidth = 1.4;
+              g.beginPath();
+              g.moveTo(ox + s1, oy + (!above ? 18 : 42));
+              g.lineTo(ox + s1 + 7, oy + (!above ? 11 : 35));
+              g.lineTo(ox + s1 + 13, oy + (!above ? 19 : 43));
+              g.lineTo(ox + s1 + 6, oy + (!above ? 24 : 49));
+              g.closePath();
+              g.fill();
+              g.stroke();
+            } else {
+              g.fillStyle = th.pebble;
+              g.strokeStyle = th.ink;
+              g.lineWidth = 1.6;
+              g.beginPath();
+              g.roundRect(ox + s1, oy + (!above ? 11 : 38), 11, 8, 2);
+              g.roundRect(ox + s2 - 12, oy + (!below ? 44 : 20), 9, 7, 2);
+              g.fill();
+              g.stroke();
+            }
           }
 
           if (!above || type === 19 || type === 2 || type === 3) {
@@ -1308,6 +1360,25 @@ export class GameRenderer {
                 g.lineTo(ox + b + 8, oy + minY + 7);
                 g.stroke();
               }
+            } else if (map.theme === 'snow') {
+              // Billowing rounded snow mounds
+              g.fillStyle = '#ffffff';
+              g.strokeStyle = '#7c9cb8';
+              g.lineWidth = 1.2;
+              for (let b = 0; b < ts; b += 16) {
+                g.beginPath();
+                g.arc(ox + b + 8, oy + minY + 8, 7, 0, Math.PI);
+                g.fill();
+                g.stroke();
+              }
+            } else if (map.theme === 'desert') {
+              // Scalloped warm sand lip
+              g.fillStyle = '#fae0a2';
+              for (let b = 2; b < ts; b += 16) {
+                g.beginPath();
+                g.ellipse(ox + b + 6, oy + minY + 9, 6, 3, 0, 0, Math.PI);
+                g.fill();
+              }
             }
           }
         }
@@ -1317,7 +1388,24 @@ export class GameRenderer {
         const topEmpty = ty === 0 || !map.tiles[(ty - 1) * map.width + tx];
         const botEmpty = ty === map.height - 1 || !map.tiles[(ty + 1) * map.width + tx];
         const leftEmpty = tx === 0 || !map.tiles[ty * map.width + (tx - 1)];
-        const rightEmpty = tx < map.width - 1 && !map.tiles[ty * map.width + (tx + 1)];
+        const rightEmpty = tx === map.width - 1 || !map.tiles[ty * map.width + (tx + 1)];
+
+        // Hanging icicles on Snow exposed ceilings
+        if (map.theme === 'snow' && botEmpty && type === 1 && ((tx + ty) % 2 === 0)) {
+          g.fillStyle = '#e8f5ff';
+          g.strokeStyle = th.ink;
+          g.lineWidth = 1.6;
+          for (let ic = 8; ic < ts - 8; ic += 20) {
+            const ilen = 8 + ((tx * 7 + ic) % 9);
+            g.beginPath();
+            g.moveTo(ox + ic, oy + ts);
+            g.lineTo(ox + ic + 4, oy + ts + ilen);
+            g.lineTo(ox + ic + 8, oy + ts);
+            g.closePath();
+            g.fill();
+            g.stroke();
+          }
+        }
 
         g.strokeStyle = th.ink;
         g.lineWidth = 2.6;
@@ -1362,6 +1450,8 @@ export class GameRenderer {
     }
 
     ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.scale(dpr, dpr);
 
     if (game.state === 'menu') {
@@ -1384,7 +1474,11 @@ export class GameRenderer {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, h);
 
+    const alpha = game.renderAlpha ?? 1;
     const cam = game.camera;
+    const camX = lerpVal(cam.prevX ?? cam.x, cam.x, alpha);
+    const camY = lerpVal(cam.prevY ?? cam.y, cam.y, alpha);
+    const camZoom = lerpVal(cam.prevZoom ?? cam.zoom, cam.zoom, alpha);
 
     if (map.theme === 'moon') {
       for (const s of this.stars) {
@@ -1404,29 +1498,29 @@ export class GameRenderer {
     } else {
       // Distant soft mountain ridge matching bg_new / bgSnow_new / bgDesert_new
       if (map.theme === 'desert') {
-        this.drawParallaxPyramids(ctx, w, h, cam.x * 0.08, th.mountain);
+        this.drawParallaxPyramids(ctx, w, h, camX * 0.08, th.mountain);
       } else {
-        this.drawParallaxHills(ctx, w, h, cam.x * 0.07, th.mountain, h * 0.48, 42, 0.0028);
+        this.drawParallaxHills(ctx, w, h, camX * 0.07, th.mountain, h * 0.48, 42, 0.0028);
       }
       if (map.theme === 'jungle') {
-        this.drawJungleSilhouettes(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.63);
-        this.drawJungleSilhouettes(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.77);
+        this.drawJungleSilhouettes(ctx, w, h, camX * 0.16, th.hill1, h * 0.63);
+        this.drawJungleSilhouettes(ctx, w, h, camX * 0.28, th.hill2, h * 0.77);
       } else if (map.theme === 'snow') {
-        this.drawPineSilhouettes(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.62);
-        this.drawPineSilhouettes(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.76);
+        this.drawPineSilhouettes(ctx, w, h, camX * 0.16, th.hill1, h * 0.62);
+        this.drawPineSilhouettes(ctx, w, h, camX * 0.28, th.hill2, h * 0.76);
       } else {
-        this.drawParallaxHills(ctx, w, h, cam.x * 0.16, th.hill1, h * 0.65, 30, 0.003);
-        this.drawParallaxHills(ctx, w, h, cam.x * 0.28, th.hill2, h * 0.78, 26, 0.0045);
+        this.drawParallaxHills(ctx, w, h, camX * 0.16, th.hill1, h * 0.65, 30, 0.003);
+        this.drawParallaxHills(ctx, w, h, camX * 0.28, th.hill2, h * 0.78, 26, 0.0045);
       }
     }
 
-    // 2. World Transform
+    // 2. World Transform (Smooth 120Hz Interpolated Camera)
     ctx.save();
     const shakeX = game.shake > 0.2 ? (Math.random() - 0.5) * game.shake : 0;
     const shakeY = game.shake > 0.2 ? (Math.random() - 0.5) * game.shake : 0;
     ctx.translate(w * 0.5 + shakeX, h * 0.5 + shakeY);
-    ctx.scale(cam.zoom, cam.zoom);
-    ctx.translate(-cam.x, -cam.y);
+    ctx.scale(camZoom, camZoom);
+    ctx.translate(-camX, -camY);
 
     ctx.drawImage(this.tileCache, 0, 0);
 
@@ -1448,7 +1542,10 @@ export class GameRenderer {
     }
 
     for (const gr of game.grenades) {
-      drawDetailedGrenade(ctx, gr.type, gr.x, gr.y, gr.angle, gr.age, game.elapsed, 1);
+      const gx = lerpVal(gr.prevX ?? gr.x, gr.x, alpha);
+      const gy = lerpVal(gr.prevY ?? gr.y, gr.y, alpha);
+      const ga = lerpVal(gr.prevAngle ?? gr.angle, gr.angle, alpha);
+      drawDetailedGrenade(ctx, gr.type, gx, gy, ga, gr.age, game.elapsed, 1);
     }
 
     for (const sh of game.shells || []) {
@@ -1466,10 +1563,15 @@ export class GameRenderer {
     for (const s of game.soldiers) {
       if (!s.alive) continue;
       const wpn = s.weapons[s.activeSlot];
+      const sx = lerpVal(s.prevX ?? s.x, s.x, alpha);
+      const sy = lerpVal(s.prevY ?? s.y, s.y, alpha);
+      const sAim = lerpAngle(s.prevAimAngle ?? s.aimAngle, s.aimAngle, alpha);
+      const sLean = lerpVal(s.prevLeanAngle ?? (s.leanAngle || 0), s.leanAngle || 0, alpha);
+      const sWalk = lerpVal(s.prevWalkPhase ?? (s.walkPhase || 0), s.walkPhase || 0, alpha);
       drawCommandoFigure(ctx, {
-        x: s.x,
-        y: s.y,
-        aimAngle: s.aimAngle,
+        x: sx,
+        y: sy,
+        aimAngle: sAim,
         vx: s.vx,
         grounded: s.grounded,
         crouching: s.crouching,
@@ -1484,21 +1586,23 @@ export class GameRenderer {
         weaponId: wpn?.id || 'uzi',
         dualId: s.dualWeapon?.id || null,
         muzzleFlash: s.muzzleFlash || 0,
+        leanAngle: sLean,
+        walkPhase: sWalk,
       });
 
       // Name & Health Bar
       if (!s.isPlayer || s.hp < s.maxHp) {
         const crouchShift = s.crouching ? 7 : 0;
         const barW = 44;
-        const bx = s.x - barW / 2;
-        const by = s.y - 49 + crouchShift;
+        const bx = sx - barW / 2;
+        const by = sy - 49 + crouchShift;
         ctx.font = '900 11px Impact, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0d1016';
         ctx.lineWidth = 3.2;
-        ctx.strokeText(s.name, s.x, by - 5);
+        ctx.strokeText(s.name, sx, by - 5);
         ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
-        ctx.fillText(s.name, s.x, by - 5);
+        ctx.fillText(s.name, sx, by - 5);
 
         ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
         ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
@@ -1515,7 +1619,35 @@ export class GameRenderer {
     for (const pt of game.particles) {
       const a = Math.max(0, pt.life / pt.maxLife);
       ctx.globalAlpha = a;
-      if (pt.ring) {
+      if (pt.starburst) {
+        // HDR Starburst Explosion Flare (blast_new.png style!)
+        const rad = pt.size * (1.2 - a * 0.35);
+        const grad = ctx.createRadialGradient(pt.x, pt.y, 2, pt.x, pt.y, rad);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        grad.addColorStop(0.35, 'rgba(255, 224, 102, 0.85)');
+        grad.addColorStop(0.7, 'rgba(255, 110, 24, 0.4)');
+        grad.addColorStop(1, 'rgba(255, 90, 0, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 8-point HDR radiant star spike
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.fillStyle = `rgba(255, 248, 220, ${a * 0.9})`;
+        for (let r = 0; r < 2; r++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath();
+          ctx.moveTo(0, -rad * 0.95);
+          ctx.lineTo(rad * 0.16, 0);
+          ctx.lineTo(0, rad * 0.95);
+          ctx.lineTo(-rad * 0.16, 0);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      } else if (pt.ring) {
         ctx.strokeStyle = pt.color;
         ctx.lineWidth = 4 * a + 1;
         ctx.beginPath();
@@ -1548,15 +1680,18 @@ export class GameRenderer {
       const wpn = player.weapons[player.activeSlot];
       const hasLaser = wpn && (wpn.id === 'm93ba' || wpn.id === 'phasr' || wpn.id === 'm14');
       if (hasLaser) {
-        const startX = player.x + Math.cos(player.aimAngle) * 28;
-        const startY = player.y - 4 + Math.sin(player.aimAngle) * 28;
+        const px = lerpVal(player.prevX ?? player.x, player.x, alpha);
+        const py = lerpVal(player.prevY ?? player.y, player.y, alpha);
+        const pAim = lerpAngle(player.prevAimAngle ?? player.aimAngle, player.aimAngle, alpha);
+        const startX = px + Math.cos(pAim) * 28;
+        const startY = py - 4 + Math.sin(pAim) * 28;
         ctx.save();
         ctx.strokeStyle = wpn.id === 'phasr' ? 'rgba(65, 240, 255, 0.55)' : 'rgba(255, 45, 45, 0.5)';
         ctx.lineWidth = 1.6;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
         ctx.moveTo(startX, startY);
-        ctx.lineTo(startX + Math.cos(player.aimAngle) * 850, startY + Math.sin(player.aimAngle) * 850);
+        ctx.lineTo(startX + Math.cos(pAim) * 850, startY + Math.sin(pAim) * 850);
         ctx.stroke();
         ctx.restore();
       }
