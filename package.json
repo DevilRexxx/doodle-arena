@@ -9,5 +9,8 @@
     "preview": "node scripts/serve.mjs dist",
     "test": "node tests/physics.test.mjs",
     "lan-server": "node scripts/lan-server.mjs"
+  },
+  "dependencies": {
+    "phaser": "^4.2.1"
   }
 }

@@ -1,5 +1,6 @@
 import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
+import { PhaserArenaBridge } from './phaserEngine.js';
 
 function lerpVal(a, b, t) {
   return a + (b - a) * t;
@@ -1266,11 +1267,32 @@ export function renderHomeBackdrop(ctx, w, h, elapsed) {
 export class GameRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
     this.tileCache = null;
     this.cachedMapId = null;
     this.viewW = 960;
     this.viewH = 540;
+    this.uiCanvas = typeof document !== 'undefined' ? document.getElementById('uiCanvas') : null;
+    this.uiCtx = this.uiCanvas ? this.uiCanvas.getContext('2d') : null;
+    this.phaser = null;
+    this.ctx = null;
+
+    const hasPhaser = typeof window !== 'undefined' && typeof window.Phaser !== 'undefined' && Boolean(canvas);
+    if (hasPhaser) {
+      this.phaser = new PhaserArenaBridge(canvas, this, {
+        THEMES,
+        SUIT_PRESETS,
+        WEAPONS,
+        getBackdropImage,
+        drawJetpack,
+        drawCommandoTorso,
+        drawCommandoHead,
+        drawDetailedWeapon,
+        drawDetailedGrenade,
+      });
+    } else if (canvas) {
+      this.ctx = canvas.getContext('2d');
+    }
+
     this.stars = Array.from({ length: 95 }, () => ({
       x: Math.random(),
       y: Math.random() * 0.82,
@@ -1566,14 +1588,77 @@ export class GameRenderer {
     this.cachedMapId = map.id + '_' + map.width;
   }
 
+  renderOverlayUi(ctx, game, w, h) {
+    const player = game.player;
+    const map = game.map;
+    if (map?.theme === 'snow') {
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      for (const sf of this.snowflakes) {
+        const sx = ((sf.x + game.elapsed * 0.025) % 1) * w;
+        const sy = ((sf.y + game.elapsed * sf.s) % 1) * h;
+        ctx.beginPath();
+        ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (player && player.damageFlash > 0) {
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.28, w * 0.5, h * 0.5, w * 0.72);
+      vig.addColorStop(0, 'rgba(200,20,20,0)');
+      vig.addColorStop(1, `rgba(210,20,20,${player.damageFlash * 0.48})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+    }
+    if (game.state === 'playing' && player?.alive) {
+      this.drawEnemyAlerts(ctx, game, w, h);
+      this.drawRadar(ctx, game, 14, 70);
+    }
+    if (!game.useTouchControls && game.state === 'playing' && player?.alive) {
+      this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0);
+    }
+    if ((game.useTouchControls && game.state === 'playing') || game.previewSticks) {
+      this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
+    }
+  }
+
   render(game) {
-    const { canvas, ctx } = this;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const w = this.viewW;
     const h = this.viewH;
-    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
+
+    if (this.phaser) {
+      this.phaser.resize(w, h);
+      this.phaser.sync(game);
+      if (this.uiCanvas && this.uiCtx) {
+        if (this.uiCanvas.width !== Math.floor(w * dpr) || this.uiCanvas.height !== Math.floor(h * dpr)) {
+          this.uiCanvas.width = Math.floor(w * dpr);
+          this.uiCanvas.height = Math.floor(h * dpr);
+        }
+        const uctx = this.uiCtx;
+        uctx.setTransform(1, 0, 0, 1, 0, 0);
+        uctx.clearRect(0, 0, this.uiCanvas.width, this.uiCanvas.height);
+        uctx.save();
+        uctx.scale(dpr, dpr);
+        if (this.phaser.ready) {
+          if (game.state === 'menu') {
+            renderHomeBackdrop(uctx, w, h, game.elapsed);
+            if (game.previewSticks) this.drawTouchSticks(uctx, game.touch, w, h, game.hudPrefs);
+          } else {
+            this.renderOverlayUi(uctx, game, w, h);
+          }
+          uctx.restore();
+          return;
+        }
+        uctx.restore();
+      }
+      if (this.phaser.ready) return;
+    }
+
+    const targetCanvas = this.ctx ? this.canvas : this.uiCanvas;
+    const ctx = this.ctx || this.uiCtx;
+    if (!targetCanvas || !ctx) return;
+    if (targetCanvas.width !== Math.floor(w * dpr) || targetCanvas.height !== Math.floor(h * dpr)) {
+      targetCanvas.width = Math.floor(w * dpr);
+      targetCanvas.height = Math.floor(h * dpr);
     }
 
     ctx.save();

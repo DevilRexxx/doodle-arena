@@ -1,10 +1,11 @@
-const CACHE_NAME = 'doodle-arena-mod-v12';
+const CACHE_NAME = 'doodle-arena-mod-v13';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
+  './assets/vendor/phaser.min.js',
   './assets/bg_home.jpg',
   './assets/bg_jungle.jpg',
   './assets/bg_desert.jpg',
@@ -43,6 +44,7 @@ const PRECACHE_URLS = [
   './src/engine/physics.js',
   './src/engine/ai.js',
   './src/engine/weaponArt.js',
+  './src/engine/phaserEngine.js',
   './src/engine/renderer.js',
   './src/engine/game.js',
 ];
