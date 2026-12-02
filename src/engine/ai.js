@@ -177,10 +177,13 @@ export function updateAIController(bot, dt, game) {
         }
       }
     }
-    // Ceiling avoidance
+    // Ceiling & Sky/Abyss boundary avoidance so bots stay inside combat zone
+    const maxMapH = map.height * map.tileSize;
     const ceil = raycastMap(map, bot.x, bot.y, bot.x, bot.y - 46);
-    if (ceil && bot.vy < 0) {
+    if ((ceil && bot.vy < 0) || bot.y < 24) {
       ai.jet = false;
+    } else if (bot.y > maxMapH - 72 && bot.fuel > 6) {
+      ai.jet = true;
     }
   }
 

@@ -505,6 +505,15 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 .home-tools { display: flex; gap: 5px; }
 
+.home-tools-glass {
+  background: rgba(14, 19, 25, 0.56);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+  padding: 4px 6px;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+}
+
 .mm-icon-btn {
   width: 34px;
   height: 34px;
@@ -545,13 +554,43 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 18px 12px;
-  border-radius: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.14);
-  background: radial-gradient(circle at 50% 56%, rgba(251, 191, 36, 0.18), rgba(14, 18, 26, 0.56) 72%);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  padding: 14px 24px 14px;
+  border-radius: 22px;
+  border: 2px solid rgba(251, 191, 36, 0.24);
+  background: radial-gradient(circle at 50% 54%, rgba(251, 191, 36, 0.22), rgba(14, 18, 26, 0.65) 74%);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.hero-stage-ring {
+  position: absolute;
+  bottom: 36px;
+  width: 150px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(251, 191, 36, 0.45);
+  background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.22), transparent 72%);
+  pointer-events: none;
+}
+
+.menu-deck-hdr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #94a3b8;
+  padding-bottom: 2px;
+}
+
+.deck-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
 }
 
 .hero-canvas-box:hover {
@@ -1266,21 +1305,59 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 .hud-customize-bar {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(14, 18, 24, 0.94);
+  flex-direction: column;
+  gap: 6px;
+  min-width: min(560px, 92vw);
+  background: rgba(14, 18, 24, 0.95);
   border: 2px solid #fde047;
   border-radius: 12px;
-  padding: 7px 14px;
-  font-size: 12px;
+  padding: 8px 12px;
+  font-size: 11.5px;
   font-weight: 900;
   color: #fef08a;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.78);
+}
+
+.cust-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cust-sliders-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cust-sliders-row label {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: #e2e8f0;
+}
+
+.cust-sliders-row input[type="range"] {
+  flex: 1;
+  min-width: 55px;
+  accent-color: #38bdf8;
+}
+
+.cust-sliders-row b {
+  color: #fde047;
+  min-width: 30px;
+  text-align: right;
 }
 
 .t-btn.customizing {
@@ -1458,7 +1535,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
     <!-- ================= AUTHENTIC MULTI-SCREEN LOBBY ================= -->
     <div id="menuOverlay" class="menu-shell">
 
-      <!-- SCREEN 1: HOME PAGE (Mini Militia MenuLayer Style) -->
+      <!-- SCREEN 1: HOME PAGE -->
       <div id="screenHome" class="screen-view home-view">
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
@@ -1518,10 +1595,10 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             </div>
           </div>
 
-          <!-- Top-Right Tools -->
-          <div class="home-tools">
-            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
-            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Buttons">⚙</button>
+          <!-- Top-Right Unified Glass Tools -->
+          <div class="home-tools home-tools-glass">
+            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -1530,9 +1607,10 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
         </div>
 
         <div class="home-stage">
-          <!-- Left Hero Pedestal with Animated Commando -->
+          <!-- Left Hero Showcase Podium with Live Commando -->
           <div class="hero-pedestal">
             <div id="heroClickArea" class="hero-canvas-box" title="Tap Commando to Customize">
+              <div class="hero-stage-ring"></div>
               <canvas id="homeHeroCanvas" width="230" height="210"></canvas>
               <div class="hero-tag">
                 <span id="heroWpnLabel">Uzi SMG</span> • <span class="tap-dress">Customize ✎</span>
@@ -1540,13 +1618,16 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             </div>
           </div>
 
-          <!-- Right Classic Glossy Pro Menu Stack -->
+          <!-- Right Clean Organized Command Deck -->
           <div class="home-menu-col pro-menu-card">
+            <div class="menu-deck-hdr">
+              <span class="deck-dot"></span> COMBAT COMMAND DECK
+            </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
               <span class="mm-btn-ico">⚡</span>
               <span class="mm-btn-txt">
                 <strong>QUICK PLAY</strong>
-                <small>Jump straight into Battle</small>
+                <small>Jump straight into arena battle</small>
               </span>
               <span class="mm-btn-arrow">▶</span>
             </button>
@@ -1555,7 +1636,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               <span class="mm-btn-ico">🌐</span>
               <span class="mm-btn-txt">
                 <strong>ONLINE / LAN ROOMS</strong>
-                <small>Host &amp; Join Friends (Personal Server / Wi-Fi)</small>
+                <small>Host &amp; Join Friends (Server / Wi-Fi)</small>
               </span>
               <span class="mm-btn-arrow">▶</span>
             </button>
@@ -1565,14 +1646,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
                 <span class="mm-btn-ico">🗺</span>
                 <span class="mm-btn-txt">
                   <strong>SOLO / CUSTOM</strong>
-                  <small>Maps &amp; Bot Match</small>
+                  <small>Maps &amp; AI Bots</small>
                 </span>
               </button>
               <button id="btnSurvivalMode" class="mm-btn mm-green compact">
                 <span class="mm-btn-ico">💀</span>
                 <span class="mm-btn-txt">
                   <strong>SURVIVAL</strong>
-                  <small>Endless Wave Defense</small>
+                  <small>Endless Waves</small>
                 </span>
               </button>
             </div>
@@ -1580,15 +1661,15 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <div class="home-sub-grid">
               <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
                 <span class="mm-btn-ico">🪖</span>
-                <span class="mm-btn-txt"><strong>AVATAR STUDIO</strong><small>Callsign &amp; Gear</small></span>
+                <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Gear</small></span>
               </button>
               <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
                 <span class="mm-btn-ico">🔫</span>
-                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Tactical Guns</small></span>
+                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
               </button>
             </div>
 
-            <div class="lobby-credit-line">Unlimited Ammo &amp; Nitro Edition • Cross-Platform HTML5</div>
+            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
           </div>
         </div>
       </div>
@@ -1860,20 +1941,15 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
-    <!-- Credits & Attribution Modal -->
+    <!-- Credits & Game Info Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
         <h2>CREDITS &amp; GAME INFO</h2>
         <div class="credits-box">
           <div class="credit-item">
-            <div class="credit-role">Creator &amp; Browser Edition</div>
+            <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Unlimited Ammo &amp; Nitro Jetpack Edition, Online &amp; LAN/Wi-Fi PvP Rooms, Full Avatar Studio, Offline Landscape PWA Support &amp; Smooth 120Hz Physics Engine.</div>
-          </div>
-          <div class="credit-item">
-            <div class="credit-role">Original Game Inspiration</div>
-            <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Inspired by classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena battles.</div>
+            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Live WebRTC Voice Chat, and Original Procedural Audio &amp; AI Comic Backdrops.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -1882,15 +1958,16 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
-    <!-- Install App Instructions Modal -->
+    <!-- Install App / Direct APK Modal -->
     <div id="installOverlay" class="overlay hidden">
       <div class="panel small-panel center">
-        <h2>INSTALL AS ANDROID / DESKTOP APP</h2>
+        <h2>GET ANDROID APK OR INSTALL APP</h2>
         <p id="installHelpText" class="sub" style="margin:10px 0 12px;line-height:1.5;">
-          Open this game in <strong>Chrome / Edge</strong> and tap <strong>Browser Menu (⋮) → "Add to Home Screen" / "Install App"</strong> to launch Doodle Arena 2D in full-screen landscape offline mode!
+          Download the standalone signed Android APK directly, OR tap <strong>Browser Menu (⋮) → "Add to Home Screen"</strong> for instant offline landscape mode.
         </p>
         <div class="btn-row">
-          <button id="btnCloseInstall" class="btn primary">GOT IT</button>
+          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/DoodleArena2D.apk" target="_blank" rel="noopener">⬇ DOWNLOAD APK</a>
+          <button id="btnCloseInstall" class="btn secondary">CLOSE</button>
         </div>
       </div>
     </div>
@@ -1902,34 +1979,46 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
         <div class="settings-grid">
           <div class="set-row">
             <span>Touch Button Size</span>
-            <input id="setBtnScale" type="range" min="0.75" max="1.35" step="0.05" value="1" />
+            <input id="setBtnScale" type="range" min="0.7" max="1.45" step="0.05" value="1" />
             <strong id="valBtnScale">1.0x</strong>
+          </div>
+          <div class="set-row">
+            <span>Move Joystick Size</span>
+            <input id="setLeftStickRadius" type="range" min="44" max="92" step="2" value="58" />
+            <strong id="valLeftStickRadius">58px</strong>
+          </div>
+          <div class="set-row">
+            <span>Aim Joystick Size</span>
+            <input id="setRightStickRadius" type="range" min="48" max="96" step="2" value="62" />
+            <strong id="valRightStickRadius">62px</strong>
           </div>
           <div class="set-row">
             <span>HUD / Stick Opacity</span>
             <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
             <strong id="valHudOpacity">100%</strong>
           </div>
-          <div class="set-row">
-            <span>Joystick Size</span>
-            <input id="setStickRadius" type="range" min="48" max="82" step="2" value="62" />
-            <strong id="valStickRadius">62px</strong>
-          </div>
         </div>
         <div class="btn-stack">
-          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE TOUCH BUTTONS LAYOUT</button>
-          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT BUTTON POSITIONS</button>
+          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE BUTTONS &amp; JOYSTICKS LAYOUT</button>
+          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT LAYOUT</button>
           <button id="btnCloseSettings" class="btn secondary">✔ DONE</button>
         </div>
       </div>
     </div>
 
-    <!-- Interactive HUD Button Drag Customizer Bar -->
+    <!-- Interactive HUD Button & Stick Drag/Resize Customizer Bar -->
     <div id="hudCustomizeBar" class="hud-customize-bar hidden">
-      <span>✋ Drag any touch button (or stick) to your preferred spot!</span>
-      <div class="btn-row" style="margin-top:0">
-        <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
-        <button id="btnCustSave" class="btn primary tiny">✔ Save Layout</button>
+      <div class="cust-top-row">
+        <span>✋ Drag Buttons, 🕹 Move &amp; 🎯 Aim Sticks!</span>
+        <div class="btn-row" style="margin-top:0">
+          <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
+          <button id="btnCustSave" class="btn primary tiny">✔ Save</button>
+        </div>
+      </div>
+      <div class="cust-sliders-row">
+        <label>Buttons <input id="custBtnScale" type="range" min="0.7" max="1.45" step="0.05" value="1" /> <b id="custValBtn">1.0x</b></label>
+        <label>Move Stick <input id="custLeftRad" type="range" min="44" max="92" step="2" value="58" /> <b id="custValLeft">58</b></label>
+        <label>Aim Stick <input id="custRightRad" type="range" min="48" max="96" step="2" value="62" /> <b id="custValRight">62</b></label>
       </div>
     </div>
 
@@ -3645,7 +3734,7 @@ function canSoldierStand(map, soldier) {
   const maxH = map.height * ts;
 
   for (const cy of [standY - halfSep, standY + halfSep]) {
-    if (soldier.x - r < 0 || soldier.x + r > maxW || cy - r < 0 || cy + r > maxH) {
+    if (soldier.x - r < 0 || soldier.x + r > maxW) {
       return false;
     }
     const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));
@@ -3678,21 +3767,13 @@ function resolveSoldierMap(map, soldier) {
   let grounded = false;
 
   for (let iter = 0; iter < 3; iter++) {
-    // World boundaries
+    // Horizontal arena walls only — top sky & bottom abyss stay open with Out-of-Bounds drain
     if (soldier.x - r < 0) {
       soldier.x = r;
       if (soldier.vx < 0) soldier.vx = 0;
     } else if (soldier.x + r > maxW) {
       soldier.x = maxW - r;
       if (soldier.vx > 0) soldier.vx = 0;
-    }
-    if (soldier.y - halfSep - r < 0) {
-      soldier.y = halfSep + r;
-      if (soldier.vy < 0) soldier.vy = 0;
-    } else if (soldier.y + halfSep + r > maxH) {
-      soldier.y = maxH - halfSep - r;
-      if (soldier.vy > 0) soldier.vy = 0;
-      grounded = true;
     }
 
     const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));
@@ -4011,10 +4092,13 @@ function updateAIController(bot, dt, game) {
         }
       }
     }
-    // Ceiling avoidance
+    // Ceiling & Sky/Abyss boundary avoidance so bots stay inside combat zone
+    const maxMapH = map.height * map.tileSize;
     const ceil = raycastMap(map, bot.x, bot.y, bot.x, bot.y - 46);
-    if (ceil && bot.vy < 0) {
+    if ((ceil && bot.vy < 0) || bot.y < 24) {
       ai.jet = false;
+    } else if (bot.y > maxMapH - 72 && bot.fuel > 6) {
+      ai.jet = true;
     }
   }
 
@@ -6357,6 +6441,19 @@ class GameRenderer {
 
     ctx.drawImage(this.tileCache, 0, 0);
 
+    // Subtle High-Altitude & Abyss Out-of-Bounds Warning Markers
+    const mapMaxW = map.width * map.tileSize;
+    const mapMaxH = map.height * map.tileSize;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.moveTo(0, -120); ctx.lineTo(mapMaxW, -120);
+    ctx.moveTo(0, mapMaxH + 120); ctx.lineTo(mapMaxW, mapMaxH + 120);
+    ctx.stroke();
+    ctx.restore();
+
     for (const pk of game.pickups) {
       if (!pk.active) continue;
       this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id);
@@ -7512,6 +7609,7 @@ class GameEngine {
     s.fuel = 100;
     s.maxFuel = 100;
     s.alive = true;
+    s.outOfBounds = false;
     s.empTimer = 0;
     s.damageFlash = 0;
     s.recoilAnim = 0;
@@ -7941,6 +8039,25 @@ class GameEngine {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
+
+    // Free Sky & Abyss Zone: going too high above or below the map drains HP & eliminates
+    const mapMaxH = this.map.height * this.map.tileSize;
+    const skyLimit = -120;
+    const abyssLimit = mapMaxH + 120;
+    if (s.y < skyLimit || s.y > abyssLimit) {
+      const excess = s.y < skyLimit ? (skyLimit - s.y) : (s.y - abyssLimit);
+      const drainRate = 28 + Math.min(80, excess * 0.14);
+      s.outOfBounds = true;
+      s.regenDelay = 2.0;
+      s.hp -= drainRate * dt;
+      s.damageFlash = Math.max(s.damageFlash, 0.32);
+      if (s.hp <= 0) {
+        this.killSoldier(s, s.lastHitBy, 'outofbounds');
+        return;
+      }
+    } else {
+      s.outOfBounds = false;
+    }
 
     // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
@@ -8794,8 +8911,10 @@ class GameEngine {
       if (this.mode === 'survival' && !victim.isPlayer) {
         this.waveKills++;
       }
-      const wName = WEAPONS[weaponId]?.name || weaponId || 'Blast';
+      const wName = weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast');
       this.killFeed.unshift({ text: `${killer.name} [${wName}] ${victim.name}`, time: 5.0 });
+    } else if (weaponId === 'outofbounds') {
+      this.killFeed.unshift({ text: `${victim.name} left combat zone`, time: 5.0 });
     } else {
       this.killFeed.unshift({ text: `${victim.name} blew up`, time: 5.0 });
     }
@@ -8918,6 +9037,7 @@ class GameEngine {
       fuel: Math.round(p.fuel),
       maxFuel: p.maxFuel,
       alive: p.alive,
+      outOfBounds: Boolean(p.outOfBounds),
       respawnTimer: Math.ceil(p.respawnTimer),
       weaponId: wpn?.id || 'uzi',
       dualWeaponId: p.dualWeapon?.id || null,
@@ -9176,7 +9296,8 @@ const DEFAULT_PROFILE = {
   hudPrefs: {
     btnScale: 1,
     opacity: 1,
-    stickRadius: 62,
+    leftStickRadius: 58,
+    rightStickRadius: 62,
     buttons: {},
   },
   avatar: {
@@ -9693,6 +9814,9 @@ function updateHud(info) {
 
   if (!info.alive) {
     centerBanner.textContent = `RESPAWNING IN ${info.respawnTimer}...`;
+    centerBanner.classList.remove('hidden');
+  } else if (info.outOfBounds) {
+    centerBanner.textContent = '⚠ OUT OF BOUNDS! RETURN TO ARENA!';
     centerBanner.classList.remove('hidden');
   } else {
     centerBanner.classList.add('hidden');
@@ -10218,9 +10342,10 @@ function applyHudPrefs() {
   const hp = profile.hudPrefs || DEFAULT_PROFILE.hudPrefs;
   const scale = Number(hp.btnScale) || 1;
   const op = Number(hp.opacity) || 1;
-  const stickR = Number(hp.stickRadius) || 62;
-  game.touch.left.maxR = stickR;
-  game.touch.right.maxR = stickR + 6;
+  const leftR = Number(hp.leftStickRadius || hp.stickRadius) || 58;
+  const rightR = Number(hp.rightStickRadius || (hp.stickRadius ? hp.stickRadius + 4 : 62)) || 62;
+  game.touch.left.maxR = leftR;
+  game.touch.right.maxR = rightR;
   game.hudPrefs = {
     opacity: op,
     leftStick: hp.leftStick || null,
@@ -10238,17 +10363,16 @@ function applyHudPrefs() {
   const cLeft = document.getElementById('custLeftStick');
   const cRight = document.getElementById('custRightStick');
   if (cLeft) {
-    cLeft.style.width = `${stickR * 2}px`;
-    cLeft.style.height = `${stickR * 2}px`;
-    cLeft.style.left = `${Math.round(lx - stickR)}px`;
-    cLeft.style.top = `${Math.round(ly - stickR)}px`;
+    cLeft.style.width = `${leftR * 2}px`;
+    cLeft.style.height = `${leftR * 2}px`;
+    cLeft.style.left = `${Math.round(lx - leftR)}px`;
+    cLeft.style.top = `${Math.round(ly - leftR)}px`;
   }
   if (cRight) {
-    const rr = stickR + 6;
-    cRight.style.width = `${rr * 2}px`;
-    cRight.style.height = `${rr * 2}px`;
-    cRight.style.left = `${Math.round(rx - rr)}px`;
-    cRight.style.top = `${Math.round(ry - rr)}px`;
+    cRight.style.width = `${rightR * 2}px`;
+    cRight.style.height = `${rightR * 2}px`;
+    cRight.style.left = `${Math.round(rx - rightR)}px`;
+    cRight.style.top = `${Math.round(ry - rightR)}px`;
   }
 
   document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
@@ -10271,28 +10395,35 @@ function applyHudPrefs() {
 
   const sScale = document.getElementById('setBtnScale');
   const sOp = document.getElementById('setHudOpacity');
-  const sRad = document.getElementById('setStickRadius');
+  const sLeft = document.getElementById('setLeftStickRadius');
+  const sRight = document.getElementById('setRightStickRadius');
+  const cScale = document.getElementById('custBtnScale');
+  const cLeftS = document.getElementById('custLeftRad');
+  const cRightS = document.getElementById('custRightRad');
   if (sScale) { sScale.value = scale; document.getElementById('valBtnScale').textContent = `${scale.toFixed(2)}x`; }
   if (sOp) { sOp.value = op; document.getElementById('valHudOpacity').textContent = `${Math.round(op * 100)}%`; }
-  if (sRad) { sRad.value = stickR; document.getElementById('valStickRadius').textContent = `${stickR}px`; }
+  if (sLeft) { sLeft.value = leftR; document.getElementById('valLeftStickRadius').textContent = `${leftR}px`; }
+  if (sRight) { sRight.value = rightR; document.getElementById('valRightStickRadius').textContent = `${rightR}px`; }
+  if (cScale) { cScale.value = scale; document.getElementById('custValBtn').textContent = `${scale.toFixed(2)}x`; }
+  if (cLeftS) { cLeftS.value = leftR; document.getElementById('custValLeft').textContent = `${leftR}`; }
+  if (cRightS) { cRightS.value = rightR; document.getElementById('custValRight').textContent = `${rightR}`; }
 }
 applyHudPrefs();
 
-document.getElementById('setBtnScale')?.addEventListener('input', (e) => {
-  profile.hudPrefs.btnScale = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
-document.getElementById('setHudOpacity')?.addEventListener('input', (e) => {
-  profile.hudPrefs.opacity = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
-document.getElementById('setStickRadius')?.addEventListener('input', (e) => {
-  profile.hudPrefs.stickRadius = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
+const bindPrefRange = (id, key) => {
+  document.getElementById(id)?.addEventListener('input', (e) => {
+    profile.hudPrefs[key] = Number(e.target.value);
+    saveProfile();
+    applyHudPrefs();
+  });
+};
+bindPrefRange('setBtnScale', 'btnScale');
+bindPrefRange('custBtnScale', 'btnScale');
+bindPrefRange('setHudOpacity', 'opacity');
+bindPrefRange('setLeftStickRadius', 'leftStickRadius');
+bindPrefRange('custLeftRad', 'leftStickRadius');
+bindPrefRange('setRightStickRadius', 'rightStickRadius');
+bindPrefRange('custRightRad', 'rightStickRadius');
 
 const openSettings = (from) => {
   customizeReturnScreen = from;

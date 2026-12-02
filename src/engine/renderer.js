@@ -1695,6 +1695,19 @@ export class GameRenderer {
 
     ctx.drawImage(this.tileCache, 0, 0);
 
+    // Subtle High-Altitude & Abyss Out-of-Bounds Warning Markers
+    const mapMaxW = map.width * map.tileSize;
+    const mapMaxH = map.height * map.tileSize;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath();
+    ctx.moveTo(0, -120); ctx.lineTo(mapMaxW, -120);
+    ctx.moveTo(0, mapMaxH + 120); ctx.lineTo(mapMaxW, mapMaxH + 120);
+    ctx.stroke();
+    ctx.restore();
+
     for (const pk of game.pickups) {
       if (!pk.active) continue;
       this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id);

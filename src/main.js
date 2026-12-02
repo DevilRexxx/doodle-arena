@@ -94,7 +94,8 @@ const DEFAULT_PROFILE = {
   hudPrefs: {
     btnScale: 1,
     opacity: 1,
-    stickRadius: 62,
+    leftStickRadius: 58,
+    rightStickRadius: 62,
     buttons: {},
   },
   avatar: {
@@ -611,6 +612,9 @@ function updateHud(info) {
 
   if (!info.alive) {
     centerBanner.textContent = `RESPAWNING IN ${info.respawnTimer}...`;
+    centerBanner.classList.remove('hidden');
+  } else if (info.outOfBounds) {
+    centerBanner.textContent = '⚠ OUT OF BOUNDS! RETURN TO ARENA!';
     centerBanner.classList.remove('hidden');
   } else {
     centerBanner.classList.add('hidden');
@@ -1136,9 +1140,10 @@ function applyHudPrefs() {
   const hp = profile.hudPrefs || DEFAULT_PROFILE.hudPrefs;
   const scale = Number(hp.btnScale) || 1;
   const op = Number(hp.opacity) || 1;
-  const stickR = Number(hp.stickRadius) || 62;
-  game.touch.left.maxR = stickR;
-  game.touch.right.maxR = stickR + 6;
+  const leftR = Number(hp.leftStickRadius || hp.stickRadius) || 58;
+  const rightR = Number(hp.rightStickRadius || (hp.stickRadius ? hp.stickRadius + 4 : 62)) || 62;
+  game.touch.left.maxR = leftR;
+  game.touch.right.maxR = rightR;
   game.hudPrefs = {
     opacity: op,
     leftStick: hp.leftStick || null,
@@ -1156,17 +1161,16 @@ function applyHudPrefs() {
   const cLeft = document.getElementById('custLeftStick');
   const cRight = document.getElementById('custRightStick');
   if (cLeft) {
-    cLeft.style.width = `${stickR * 2}px`;
-    cLeft.style.height = `${stickR * 2}px`;
-    cLeft.style.left = `${Math.round(lx - stickR)}px`;
-    cLeft.style.top = `${Math.round(ly - stickR)}px`;
+    cLeft.style.width = `${leftR * 2}px`;
+    cLeft.style.height = `${leftR * 2}px`;
+    cLeft.style.left = `${Math.round(lx - leftR)}px`;
+    cLeft.style.top = `${Math.round(ly - leftR)}px`;
   }
   if (cRight) {
-    const rr = stickR + 6;
-    cRight.style.width = `${rr * 2}px`;
-    cRight.style.height = `${rr * 2}px`;
-    cRight.style.left = `${Math.round(rx - rr)}px`;
-    cRight.style.top = `${Math.round(ry - rr)}px`;
+    cRight.style.width = `${rightR * 2}px`;
+    cRight.style.height = `${rightR * 2}px`;
+    cRight.style.left = `${Math.round(rx - rightR)}px`;
+    cRight.style.top = `${Math.round(ry - rightR)}px`;
   }
 
   document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
@@ -1189,28 +1193,35 @@ function applyHudPrefs() {
 
   const sScale = document.getElementById('setBtnScale');
   const sOp = document.getElementById('setHudOpacity');
-  const sRad = document.getElementById('setStickRadius');
+  const sLeft = document.getElementById('setLeftStickRadius');
+  const sRight = document.getElementById('setRightStickRadius');
+  const cScale = document.getElementById('custBtnScale');
+  const cLeftS = document.getElementById('custLeftRad');
+  const cRightS = document.getElementById('custRightRad');
   if (sScale) { sScale.value = scale; document.getElementById('valBtnScale').textContent = `${scale.toFixed(2)}x`; }
   if (sOp) { sOp.value = op; document.getElementById('valHudOpacity').textContent = `${Math.round(op * 100)}%`; }
-  if (sRad) { sRad.value = stickR; document.getElementById('valStickRadius').textContent = `${stickR}px`; }
+  if (sLeft) { sLeft.value = leftR; document.getElementById('valLeftStickRadius').textContent = `${leftR}px`; }
+  if (sRight) { sRight.value = rightR; document.getElementById('valRightStickRadius').textContent = `${rightR}px`; }
+  if (cScale) { cScale.value = scale; document.getElementById('custValBtn').textContent = `${scale.toFixed(2)}x`; }
+  if (cLeftS) { cLeftS.value = leftR; document.getElementById('custValLeft').textContent = `${leftR}`; }
+  if (cRightS) { cRightS.value = rightR; document.getElementById('custValRight').textContent = `${rightR}`; }
 }
 applyHudPrefs();
 
-document.getElementById('setBtnScale')?.addEventListener('input', (e) => {
-  profile.hudPrefs.btnScale = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
-document.getElementById('setHudOpacity')?.addEventListener('input', (e) => {
-  profile.hudPrefs.opacity = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
-document.getElementById('setStickRadius')?.addEventListener('input', (e) => {
-  profile.hudPrefs.stickRadius = Number(e.target.value);
-  saveProfile();
-  applyHudPrefs();
-});
+const bindPrefRange = (id, key) => {
+  document.getElementById(id)?.addEventListener('input', (e) => {
+    profile.hudPrefs[key] = Number(e.target.value);
+    saveProfile();
+    applyHudPrefs();
+  });
+};
+bindPrefRange('setBtnScale', 'btnScale');
+bindPrefRange('custBtnScale', 'btnScale');
+bindPrefRange('setHudOpacity', 'opacity');
+bindPrefRange('setLeftStickRadius', 'leftStickRadius');
+bindPrefRange('custLeftRad', 'leftStickRadius');
+bindPrefRange('setRightStickRadius', 'rightStickRadius');
+bindPrefRange('custRightRad', 'rightStickRadius');
 
 const openSettings = (from) => {
   customizeReturnScreen = from;

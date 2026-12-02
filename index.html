@@ -104,7 +104,7 @@
     <!-- ================= AUTHENTIC MULTI-SCREEN LOBBY ================= -->
     <div id="menuOverlay" class="menu-shell">
 
-      <!-- SCREEN 1: HOME PAGE (Mini Militia MenuLayer Style) -->
+      <!-- SCREEN 1: HOME PAGE -->
       <div id="screenHome" class="screen-view home-view">
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
@@ -164,10 +164,10 @@
             </div>
           </div>
 
-          <!-- Top-Right Tools -->
-          <div class="home-tools">
-            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
-            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Buttons">⚙</button>
+          <!-- Top-Right Unified Glass Tools -->
+          <div class="home-tools home-tools-glass">
+            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -176,9 +176,10 @@
         </div>
 
         <div class="home-stage">
-          <!-- Left Hero Pedestal with Animated Commando -->
+          <!-- Left Hero Showcase Podium with Live Commando -->
           <div class="hero-pedestal">
             <div id="heroClickArea" class="hero-canvas-box" title="Tap Commando to Customize">
+              <div class="hero-stage-ring"></div>
               <canvas id="homeHeroCanvas" width="230" height="210"></canvas>
               <div class="hero-tag">
                 <span id="heroWpnLabel">Uzi SMG</span> • <span class="tap-dress">Customize ✎</span>
@@ -186,13 +187,16 @@
             </div>
           </div>
 
-          <!-- Right Classic Glossy Pro Menu Stack -->
+          <!-- Right Clean Organized Command Deck -->
           <div class="home-menu-col pro-menu-card">
+            <div class="menu-deck-hdr">
+              <span class="deck-dot"></span> COMBAT COMMAND DECK
+            </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
               <span class="mm-btn-ico">⚡</span>
               <span class="mm-btn-txt">
                 <strong>QUICK PLAY</strong>
-                <small>Jump straight into Battle</small>
+                <small>Jump straight into arena battle</small>
               </span>
               <span class="mm-btn-arrow">▶</span>
             </button>
@@ -201,7 +205,7 @@
               <span class="mm-btn-ico">🌐</span>
               <span class="mm-btn-txt">
                 <strong>ONLINE / LAN ROOMS</strong>
-                <small>Host &amp; Join Friends (Personal Server / Wi-Fi)</small>
+                <small>Host &amp; Join Friends (Server / Wi-Fi)</small>
               </span>
               <span class="mm-btn-arrow">▶</span>
             </button>
@@ -211,14 +215,14 @@
                 <span class="mm-btn-ico">🗺</span>
                 <span class="mm-btn-txt">
                   <strong>SOLO / CUSTOM</strong>
-                  <small>Maps &amp; Bot Match</small>
+                  <small>Maps &amp; AI Bots</small>
                 </span>
               </button>
               <button id="btnSurvivalMode" class="mm-btn mm-green compact">
                 <span class="mm-btn-ico">💀</span>
                 <span class="mm-btn-txt">
                   <strong>SURVIVAL</strong>
-                  <small>Endless Wave Defense</small>
+                  <small>Endless Waves</small>
                 </span>
               </button>
             </div>
@@ -226,15 +230,15 @@
             <div class="home-sub-grid">
               <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
                 <span class="mm-btn-ico">🪖</span>
-                <span class="mm-btn-txt"><strong>AVATAR STUDIO</strong><small>Callsign &amp; Gear</small></span>
+                <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Gear</small></span>
               </button>
               <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
                 <span class="mm-btn-ico">🔫</span>
-                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Tactical Guns</small></span>
+                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
               </button>
             </div>
 
-            <div class="lobby-credit-line">Unlimited Ammo &amp; Nitro Edition • Cross-Platform HTML5</div>
+            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
           </div>
         </div>
       </div>
@@ -506,20 +510,15 @@
       </div>
     </div>
 
-    <!-- Credits & Attribution Modal -->
+    <!-- Credits & Game Info Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
         <h2>CREDITS &amp; GAME INFO</h2>
         <div class="credits-box">
           <div class="credit-item">
-            <div class="credit-role">Creator &amp; Browser Edition</div>
+            <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Unlimited Ammo &amp; Nitro Jetpack Edition, Online &amp; LAN/Wi-Fi PvP Rooms, Full Avatar Studio, Offline Landscape PWA Support &amp; Smooth 120Hz Physics Engine.</div>
-          </div>
-          <div class="credit-item">
-            <div class="credit-role">Original Game Inspiration</div>
-            <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Inspired by classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena battles.</div>
+            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Live WebRTC Voice Chat, and Original Procedural Audio &amp; AI Comic Backdrops.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -528,15 +527,16 @@
       </div>
     </div>
 
-    <!-- Install App Instructions Modal -->
+    <!-- Install App / Direct APK Modal -->
     <div id="installOverlay" class="overlay hidden">
       <div class="panel small-panel center">
-        <h2>INSTALL AS ANDROID / DESKTOP APP</h2>
+        <h2>GET ANDROID APK OR INSTALL APP</h2>
         <p id="installHelpText" class="sub" style="margin:10px 0 12px;line-height:1.5;">
-          Open this game in <strong>Chrome / Edge</strong> and tap <strong>Browser Menu (⋮) → "Add to Home Screen" / "Install App"</strong> to launch Doodle Arena 2D in full-screen landscape offline mode!
+          Download the standalone signed Android APK directly, OR tap <strong>Browser Menu (⋮) → "Add to Home Screen"</strong> for instant offline landscape mode.
         </p>
         <div class="btn-row">
-          <button id="btnCloseInstall" class="btn primary">GOT IT</button>
+          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/DoodleArena2D.apk" target="_blank" rel="noopener">⬇ DOWNLOAD APK</a>
+          <button id="btnCloseInstall" class="btn secondary">CLOSE</button>
         </div>
       </div>
     </div>
@@ -548,34 +548,46 @@
         <div class="settings-grid">
           <div class="set-row">
             <span>Touch Button Size</span>
-            <input id="setBtnScale" type="range" min="0.75" max="1.35" step="0.05" value="1" />
+            <input id="setBtnScale" type="range" min="0.7" max="1.45" step="0.05" value="1" />
             <strong id="valBtnScale">1.0x</strong>
+          </div>
+          <div class="set-row">
+            <span>Move Joystick Size</span>
+            <input id="setLeftStickRadius" type="range" min="44" max="92" step="2" value="58" />
+            <strong id="valLeftStickRadius">58px</strong>
+          </div>
+          <div class="set-row">
+            <span>Aim Joystick Size</span>
+            <input id="setRightStickRadius" type="range" min="48" max="96" step="2" value="62" />
+            <strong id="valRightStickRadius">62px</strong>
           </div>
           <div class="set-row">
             <span>HUD / Stick Opacity</span>
             <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
             <strong id="valHudOpacity">100%</strong>
           </div>
-          <div class="set-row">
-            <span>Joystick Size</span>
-            <input id="setStickRadius" type="range" min="48" max="82" step="2" value="62" />
-            <strong id="valStickRadius">62px</strong>
-          </div>
         </div>
         <div class="btn-stack">
-          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE TOUCH BUTTONS LAYOUT</button>
-          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT BUTTON POSITIONS</button>
+          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE BUTTONS &amp; JOYSTICKS LAYOUT</button>
+          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT LAYOUT</button>
           <button id="btnCloseSettings" class="btn secondary">✔ DONE</button>
         </div>
       </div>
     </div>
 
-    <!-- Interactive HUD Button Drag Customizer Bar -->
+    <!-- Interactive HUD Button & Stick Drag/Resize Customizer Bar -->
     <div id="hudCustomizeBar" class="hud-customize-bar hidden">
-      <span>✋ Drag any touch button (or stick) to your preferred spot!</span>
-      <div class="btn-row" style="margin-top:0">
-        <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
-        <button id="btnCustSave" class="btn primary tiny">✔ Save Layout</button>
+      <div class="cust-top-row">
+        <span>✋ Drag Buttons, 🕹 Move &amp; 🎯 Aim Sticks!</span>
+        <div class="btn-row" style="margin-top:0">
+          <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
+          <button id="btnCustSave" class="btn primary tiny">✔ Save</button>
+        </div>
+      </div>
+      <div class="cust-sliders-row">
+        <label>Buttons <input id="custBtnScale" type="range" min="0.7" max="1.45" step="0.05" value="1" /> <b id="custValBtn">1.0x</b></label>
+        <label>Move Stick <input id="custLeftRad" type="range" min="44" max="92" step="2" value="58" /> <b id="custValLeft">58</b></label>
+        <label>Aim Stick <input id="custRightRad" type="range" min="48" max="96" step="2" value="62" /> <b id="custValRight">62</b></label>
       </div>
     </div>
 

@@ -1,0 +1,90 @@
+name: Build Signed Android APK & Release
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node & build bundle
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/bundle.mjs && node tests/physics.test.mjs
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build and sign Android APK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT_DIR=$(ls -d "$SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
+          PLAT_DIR=$(ls -d "$SDK_ROOT"/platforms/android-* | sort -V | tail -n 1)
+          echo "Using build-tools: $BT_DIR | platform: $PLAT_DIR"
+
+          mkdir -p build/res build/gen build/obj build/dex build/apk_assets
+          cp dist/index.html build/apk_assets/index.html
+          cp -r assets build/apk_assets/assets
+
+          "$BT_DIR/aapt2" compile --dir android/res -o build/res/compiled.zip
+          "$BT_DIR/aapt2" link \
+            -I "$PLAT_DIR/android.jar" \
+            --manifest android/AndroidManifest.xml \
+            --java build/gen \
+            -A build/apk_assets \
+            -o build/app-unsigned.apk \
+            build/res/compiled.zip
+
+          javac -source 8 -target 8 -bootclasspath "$PLAT_DIR/android.jar" \
+            -d build/obj \
+            $(find android/src build/gen -name '*.java')
+
+          "$BT_DIR/d8" --min-api 24 --lib "$PLAT_DIR/android.jar" \
+            --output build/dex \
+            $(find build/obj -name '*.class')
+
+          cp build/app-unsigned.apk build/app-dex.apk
+          zip -j build/app-dex.apk build/dex/classes.dex
+
+          "$BT_DIR/zipalign" -f -p 4 build/app-dex.apk build/app-aligned.apk
+
+          keytool -genkeypair -v \
+            -keystore build/release.jks \
+            -alias doodlearena \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass doodle123 -keypass doodle123 \
+            -dname "CN=DevilRexxx, O=DoodleArena2D, C=BD"
+
+          "$BT_DIR/apksigner" sign \
+            --ks build/release.jks \
+            --ks-pass pass:doodle123 \
+            --key-pass pass:doodle123 \
+            --out DoodleArena2D.apk \
+            build/app-aligned.apk
+
+          ls -lh DoodleArena2D.apk
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v2.0 >/dev/null 2>&1; then
+            gh release upload v2.0 DoodleArena2D.apk --clobber
+          else
+            gh release create v2.0 DoodleArena2D.apk \
+              --title "Doodle Arena 2D v2.0 (Android APK)" \
+              --notes "Signed Android APK for Doodle Arena 2D (Landscape WebView + Offline Bundled Assets + Voice Mic Support)."
+          fi

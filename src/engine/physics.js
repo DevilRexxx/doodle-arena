@@ -200,7 +200,7 @@ export function canSoldierStand(map, soldier) {
   const maxH = map.height * ts;
 
   for (const cy of [standY - halfSep, standY + halfSep]) {
-    if (soldier.x - r < 0 || soldier.x + r > maxW || cy - r < 0 || cy + r > maxH) {
+    if (soldier.x - r < 0 || soldier.x + r > maxW) {
       return false;
     }
     const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));
@@ -233,21 +233,13 @@ export function resolveSoldierMap(map, soldier) {
   let grounded = false;
 
   for (let iter = 0; iter < 3; iter++) {
-    // World boundaries
+    // Horizontal arena walls only — top sky & bottom abyss stay open with Out-of-Bounds drain
     if (soldier.x - r < 0) {
       soldier.x = r;
       if (soldier.vx < 0) soldier.vx = 0;
     } else if (soldier.x + r > maxW) {
       soldier.x = maxW - r;
       if (soldier.vx > 0) soldier.vx = 0;
-    }
-    if (soldier.y - halfSep - r < 0) {
-      soldier.y = halfSep + r;
-      if (soldier.vy < 0) soldier.vy = 0;
-    } else if (soldier.y + halfSep + r > maxH) {
-      soldier.y = maxH - halfSep - r;
-      if (soldier.vy > 0) soldier.vy = 0;
-      grounded = true;
     }
 
     const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));

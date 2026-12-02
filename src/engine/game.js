@@ -517,6 +517,7 @@ export class GameEngine {
     s.fuel = 100;
     s.maxFuel = 100;
     s.alive = true;
+    s.outOfBounds = false;
     s.empTimer = 0;
     s.damageFlash = 0;
     s.recoilAnim = 0;
@@ -946,6 +947,25 @@ export class GameEngine {
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
+
+    // Free Sky & Abyss Zone: going too high above or below the map drains HP & eliminates
+    const mapMaxH = this.map.height * this.map.tileSize;
+    const skyLimit = -120;
+    const abyssLimit = mapMaxH + 120;
+    if (s.y < skyLimit || s.y > abyssLimit) {
+      const excess = s.y < skyLimit ? (skyLimit - s.y) : (s.y - abyssLimit);
+      const drainRate = 28 + Math.min(80, excess * 0.14);
+      s.outOfBounds = true;
+      s.regenDelay = 2.0;
+      s.hp -= drainRate * dt;
+      s.damageFlash = Math.max(s.damageFlash, 0.32);
+      if (s.hp <= 0) {
+        this.killSoldier(s, s.lastHitBy, 'outofbounds');
+        return;
+      }
+    } else {
+      s.outOfBounds = false;
+    }
 
     // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
@@ -1799,8 +1819,10 @@ export class GameEngine {
       if (this.mode === 'survival' && !victim.isPlayer) {
         this.waveKills++;
       }
-      const wName = WEAPONS[weaponId]?.name || weaponId || 'Blast';
+      const wName = weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast');
       this.killFeed.unshift({ text: `${killer.name} [${wName}] ${victim.name}`, time: 5.0 });
+    } else if (weaponId === 'outofbounds') {
+      this.killFeed.unshift({ text: `${victim.name} left combat zone`, time: 5.0 });
     } else {
       this.killFeed.unshift({ text: `${victim.name} blew up`, time: 5.0 });
     }
@@ -1923,6 +1945,7 @@ export class GameEngine {
       fuel: Math.round(p.fuel),
       maxFuel: p.maxFuel,
       alive: p.alive,
+      outOfBounds: Boolean(p.outOfBounds),
       respawnTimer: Math.ceil(p.respawnTimer),
       weaponId: wpn?.id || 'uzi',
       dualWeaponId: p.dualWeapon?.id || null,
