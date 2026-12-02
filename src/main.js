@@ -315,10 +315,16 @@ function getTabItems(tab) {
   return [];
 }
 
+// Leaving hero mode must not leave the hero bodysuit colour behind.
+function clearHero(avatar) {
+  avatar.hero = 'none';
+  if (String(avatar.suit || '').startsWith('hero')) avatar.suit = 'olive';
+}
+
 // Apply a full superhero costume (palette + matching gear defaults).
 function applyHeroToAvatar(avatar, heroId) {
   const hero = HERO_PRESETS[heroId];
-  if (!hero) { avatar.hero = 'none'; return avatar; }
+  if (!hero) { clearHero(avatar); return avatar; }
   avatar.hero = heroId;
   avatar.suit = hero.suit;
   avatar.gender = hero.gender || 'male';
@@ -379,7 +385,7 @@ function renderAvatarGrid() {
         applyHeroToAvatar(profile.avatar, item.id);
       } else {
         if (['suit', 'hat', 'hair', 'eyewear', 'beard', 'skin'].includes(activeAvatarTab)) {
-          profile.avatar.hero = 'none';
+          clearHero(profile.avatar);
         }
         profile.avatar[activeAvatarTab] = item.id;
       }
