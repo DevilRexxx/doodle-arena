@@ -1,6 +1,7 @@
 // Phaser 4 GPU WebGL Arena Scene Bridge for Doodle Arena 2D
-// Powers GPU terrain caching, multi-layer parallax, GPU particle emitters,
-// additive dynamic lighting & shockwaves, articulated GPU soldier sprites, and camera shake.
+// Powers GPU chunked terrain caching (<=1024px slices for mobile WebGL safety),
+// multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
+// articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
 
 export class PhaserArenaBridge {
   constructor(canvas, hostRenderer, art) {
@@ -10,11 +11,15 @@ export class PhaserArenaBridge {
     this.game = null;
     this.scene = null;
     this.ready = false;
+    this.failed = false;
     this.latestGame = null;
     this.curW = hostRenderer.viewW || 960;
     this.curH = hostRenderer.viewH || 540;
 
-    if (typeof window === 'undefined' || typeof window.Phaser === 'undefined' || !canvas) return;
+    if (typeof window === 'undefined' || typeof window.Phaser === 'undefined' || !canvas) {
+      this.failed = true;
+      return;
+    }
     const Phaser = window.Phaser;
     const bridge = this;
 
@@ -22,7 +27,8 @@ export class PhaserArenaBridge {
       constructor() {
         super('ArenaScene');
         this.mapKey = null;
-        this.mapSprite = null;
+        this.mapChunkKeys = [];
+        this.mapSprites = [];
         this.bgSprite = null;
         this.bgTheme = null;
         this.oobGfx = null;
@@ -30,7 +36,6 @@ export class PhaserArenaBridge {
         this.soldiersMap = new Map();
         this.pickupPool = [];
         this.grenadePool = [];
-        this.shockwaves = [];
         this.floatTextsPool = [];
         this.bakedParts = new Set();
         this.emitFire = null;
@@ -38,58 +43,65 @@ export class PhaserArenaBridge {
         this.emitSmoke = null;
         this.emitBlood = null;
         this.lastShakeTrigger = 0;
+        this.errCount = 0;
       }
 
       create() {
-        bridge.scene = this;
-        bridge.ready = true;
-        this.cameras.main.setBackgroundColor('#0d131d');
-        this.bakeParticleTextures();
-        this.bakeAllWeaponAndNadeTextures();
+        try {
+          bridge.scene = this;
+          this.cameras.main.setBackgroundColor('#0d131d');
+          this.bakeParticleTextures();
+          this.bakeAllWeaponAndNadeTextures();
 
-        this.oobGfx = this.add.graphics().setDepth(4);
-        this.worldGfx = this.add.graphics().setDepth(18);
+          this.oobGfx = this.add.graphics().setDepth(4);
+          this.worldGfx = this.add.graphics().setDepth(18);
 
-        // GPU Additive & Alpha Particle Emitters
-        this.emitSmoke = this.add.particles(0, 0, 'fx_smoke', {
-          lifespan: { min: 260, max: 620 },
-          speed: { min: 18, max: 110 },
-          scale: { start: 0.35, end: 1.45 },
-          alpha: { start: 0.62, end: 0 },
-          gravityY: -45,
-          emitting: false,
-        }).setDepth(21);
+          this.emitSmoke = this.add.particles(0, 0, 'fx_smoke', {
+            lifespan: { min: 260, max: 620 },
+            speed: { min: 18, max: 110 },
+            scale: { start: 0.35, end: 1.45 },
+            alpha: { start: 0.62, end: 0 },
+            gravityY: -45,
+            emitting: false,
+          }).setDepth(21);
 
-        this.emitFire = this.add.particles(0, 0, 'fx_glow', {
-          lifespan: { min: 140, max: 360 },
-          speed: { min: 30, max: 210 },
-          scale: { start: 0.72, end: 0.08 },
-          alpha: { start: 0.95, end: 0 },
-          tint: [0xfff08a, 0xff8c1a, 0xff3b1f],
-          blendMode: Phaser.BlendModes.ADD,
-          gravityY: -90,
-          emitting: false,
-        }).setDepth(24);
+          this.emitFire = this.add.particles(0, 0, 'fx_glow', {
+            lifespan: { min: 140, max: 360 },
+            speed: { min: 30, max: 210 },
+            scale: { start: 0.72, end: 0.08 },
+            alpha: { start: 0.95, end: 0 },
+            tint: [0xfff08a, 0xff8c1a, 0xff3b1f],
+            blendMode: Phaser.BlendModes.ADD,
+            gravityY: -90,
+            emitting: false,
+          }).setDepth(24);
 
-        this.emitSpark = this.add.particles(0, 0, 'fx_spark', {
-          lifespan: { min: 120, max: 290 },
-          speed: { min: 90, max: 360 },
-          scale: { start: 0.9, end: 0.15 },
-          alpha: { start: 1, end: 0 },
-          tint: [0xffffff, 0xfde047, 0xf97316],
-          blendMode: Phaser.BlendModes.ADD,
-          gravityY: 260,
-          emitting: false,
-        }).setDepth(25);
+          this.emitSpark = this.add.particles(0, 0, 'fx_spark', {
+            lifespan: { min: 120, max: 290 },
+            speed: { min: 90, max: 360 },
+            scale: { start: 0.9, end: 0.15 },
+            alpha: { start: 1, end: 0 },
+            tint: [0xffffff, 0xfde047, 0xf97316],
+            blendMode: Phaser.BlendModes.ADD,
+            gravityY: 260,
+            emitting: false,
+          }).setDepth(25);
 
-        this.emitBlood = this.add.particles(0, 0, 'fx_blood', {
-          lifespan: { min: 220, max: 460 },
-          speed: { min: 45, max: 195 },
-          scale: { start: 0.75, end: 0.25 },
-          alpha: { start: 0.9, end: 0 },
-          gravityY: 520,
-          emitting: false,
-        }).setDepth(22);
+          this.emitBlood = this.add.particles(0, 0, 'fx_blood', {
+            lifespan: { min: 220, max: 460 },
+            speed: { min: 45, max: 195 },
+            scale: { start: 0.75, end: 0.25 },
+            alpha: { start: 0.9, end: 0 },
+            gravityY: 520,
+            emitting: false,
+          }).setDepth(22);
+
+          bridge.ready = true;
+        } catch (err) {
+          console.error('Phaser create fallback:', err);
+          bridge.ready = false;
+          bridge.failed = true;
+        }
       }
 
       makeCanvasTex(key, w, h, drawFn) {
@@ -172,14 +184,12 @@ export class PhaserArenaBridge {
       bakeAllWeaponAndNadeTextures() {
         const { WEAPONS, drawDetailedWeapon, drawDetailedGrenade } = bridge.art;
         for (const id of Object.keys(WEAPONS || {})) {
-          const key = `wpn_${id}`;
-          this.makeCanvasTex(key, 112, 48, (g) => {
+          this.makeCanvasTex(`wpn_${id}`, 112, 48, (g) => {
             drawDetailedWeapon(g, id, 46, 24, 1, false);
           });
         }
         for (const nade of ['fragnade', 'gasnade', 'proxynade', 'empnade']) {
-          const key = `nade_${nade}`;
-          this.makeCanvasTex(key, 40, 40, (g) => {
+          this.makeCanvasTex(`nade_${nade}`, 40, 40, (g) => {
             drawDetailedGrenade(g, nade, 20, 20, 0, 0, 0, 1);
           });
         }
@@ -197,9 +207,11 @@ export class PhaserArenaBridge {
           if (this.textures.exists(bgKey)) this.textures.remove(bgKey);
           const c = document.createElement('canvas');
           if (hasLoaded) {
-            c.width = img.naturalWidth;
-            c.height = img.naturalHeight;
-            c.getContext('2d').drawImage(img, 0, 0);
+            const maxDim = 1024;
+            const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+            c.width = Math.max(256, Math.round(img.naturalWidth * scale));
+            c.height = Math.max(256, Math.round(img.naturalHeight * scale));
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           } else {
             const th = bridge.art.THEMES[theme] || bridge.art.THEMES.jungle;
             c.width = 512;
@@ -236,23 +248,40 @@ export class PhaserArenaBridge {
         const map = game.map;
         if (!map) return;
         const mKey = `${map.id}_${map.width}`;
-        if (this.mapKey === mKey && this.mapSprite) return;
+        if (this.mapKey === mKey && this.mapSprites.length > 0) return;
 
         if (!bridge.host.tileCache || bridge.host.cachedMapId !== mKey) {
           bridge.host.buildMapCache(map);
         }
-        const texKey = `map_${mKey}`;
-        if (this.mapKey && this.textures.exists(`map_${this.mapKey}`)) {
-          this.textures.remove(`map_${this.mapKey}`);
-        }
-        if (this.textures.exists(texKey)) this.textures.remove(texKey);
-        this.textures.addCanvas(texKey, bridge.host.tileCache);
 
-        if (this.mapSprite) this.mapSprite.destroy();
-        this.mapSprite = this.add.image(0, 0, texKey).setOrigin(0, 0).setDepth(2);
+        for (const sp of this.mapSprites) sp.destroy();
+        this.mapSprites = [];
+        for (const ck of this.mapChunkKeys) {
+          if (this.textures.exists(ck)) this.textures.remove(ck);
+        }
+        this.mapChunkKeys = [];
+
+        // Slice wide maps into <=1024px chunks so every mobile GPU WebGL MAX_TEXTURE_SIZE works cleanly
+        const src = bridge.host.tileCache;
+        const chunkW = 1024;
+        const chunkH = 1024;
+        for (let cy = 0; cy < src.height; cy += chunkH) {
+          const ch = Math.min(chunkH, src.height - cy);
+          for (let cx = 0; cx < src.width; cx += chunkW) {
+            const cw = Math.min(chunkW, src.width - cx);
+            const sliceKey = `map_${mKey}_${cx}_${cy}`;
+            const sliceCanvas = document.createElement('canvas');
+            sliceCanvas.width = cw;
+            sliceCanvas.height = ch;
+            sliceCanvas.getContext('2d').drawImage(src, cx, cy, cw, ch, 0, 0, cw, ch);
+            this.textures.addCanvas(sliceKey, sliceCanvas);
+            this.mapChunkKeys.push(sliceKey);
+            const sp = this.add.image(cx, cy, sliceKey).setOrigin(0, 0).setDepth(2);
+            this.mapSprites.push(sp);
+          }
+        }
         this.mapKey = mKey;
 
-        // Draw Out-of-Bounds tactical danger lines once per map load
         const mapMaxW = map.width * map.tileSize;
         const mapMaxH = map.height * map.tileSize;
         this.oobGfx.clear();
@@ -305,7 +334,7 @@ export class PhaserArenaBridge {
         let node = this.soldiersMap.get(idx);
         if (!node) {
           const cont = this.add.container(s.x, s.y).setDepth(12);
-          const shadow = this.add.image(0, 26, 'fx_shadow').setDepth(0);
+          const shadow = this.add.image(0, 26, 'fx_shadow');
           const jetGlow = this.add.image(-12, 16, 'fx_glow')
             .setBlendMode(Phaser.BlendModes.ADD)
             .setScale(0.55, 0.85)
@@ -397,7 +426,6 @@ export class PhaserArenaBridge {
           node.torso.setFlipX(facing < 0);
           node.head.setFlipX(facing < 0);
 
-          // Articulated legs stride / crouch / hover angle
           if (s.crouching) {
             node.legBack.setRotation(-facing * 0.45);
             node.legFront.setRotation(facing * 0.45);
@@ -413,7 +441,6 @@ export class PhaserArenaBridge {
             node.legFront.setRotation(-0.06);
           }
 
-          // Weapon sprite transform + recoil kickback
           const wpnId = s.weapons?.[s.activeSlot]?.id || 'uzi';
           const wpnKey = this.textures.exists(`wpn_${wpnId}`) ? `wpn_${wpnId}` : 'wpn_uzi';
           if (node.wpn.texture.key !== wpnKey) node.wpn.setTexture(wpnKey);
@@ -434,7 +461,6 @@ export class PhaserArenaBridge {
             node.dualWpn.setVisible(false);
           }
 
-          // Additive Jetpack glow + GPU exhaust trail
           const jetOn = Boolean(s.jetActive && s.fuel > 0 && !s.empTimer);
           node.jetGlow.setVisible(jetOn);
           if (jetOn) {
@@ -447,7 +473,6 @@ export class PhaserArenaBridge {
             }
           }
 
-          // Additive Muzzle Flash & GPU Sparks
           const flashing = (s.muzzleFlash || 0) > 0.15;
           node.muzzleOrb.setVisible(flashing);
           if (flashing) {
@@ -464,7 +489,6 @@ export class PhaserArenaBridge {
             s._gpuFlashed = false;
           }
 
-          // Name & HP bar
           node.nameTxt.setText(s.name || 'Commando');
           node.nameTxt.setColor(s.isPlayer ? '#86efac' : '#f8fafc');
           node.hpGfx.clear();
@@ -476,7 +500,6 @@ export class PhaserArenaBridge {
             node.hpGfx.fillRect(-18, -38, 36 * pct, 4);
           }
 
-          // Chat Bubble
           if (s.chatText && s.chatTimer > 0) {
             node.chatTxt.setVisible(true);
             node.chatTxt.setText(s.chatText);
@@ -485,7 +508,6 @@ export class PhaserArenaBridge {
           }
         }
 
-        // Hide extra nodes if soldier count shrinks between matches
         for (const [idx, node] of this.soldiersMap.entries()) {
           if (idx >= game.soldiers.length) node.cont.setVisible(false);
         }
@@ -552,7 +574,6 @@ export class PhaserArenaBridge {
         g.clear();
         const lerp = (a, b) => a + (b - a) * alpha;
 
-        // Toxic gas clouds
         for (const cloud of game.gasClouds || []) {
           const a = Math.min(1, cloud.life / 1.5) * 0.36;
           g.fillStyle(0x65d630, a);
@@ -561,13 +582,11 @@ export class PhaserArenaBridge {
           g.fillCircle(cloud.x - 10, cloud.y - 6, cloud.radius * 0.65);
         }
 
-        // Brass shell casings
         for (const sh of game.shells || []) {
           g.fillStyle(0xe5b94c, 1);
           g.fillRect(sh.x - 3, sh.y - 1.5, 6, 3);
         }
 
-        // Projectiles & tracer beams
         for (const p of game.projectiles || []) {
           if (p.kind === 'saw') {
             g.fillStyle(0xdbe2ea, 1);
@@ -598,7 +617,6 @@ export class PhaserArenaBridge {
           }
         }
 
-        // GPU Explosion Bursts & Particle Sync
         for (const pt of game.particles || []) {
           if (pt.starburst) {
             if (!pt._gpuFired) {
@@ -639,7 +657,6 @@ export class PhaserArenaBridge {
           }
         }
 
-        // Sniper / PHASR Laser Sight
         const player = game.player;
         if (player && player.alive) {
           const wpn = player.weapons?.[player.activeSlot];
@@ -654,7 +671,6 @@ export class PhaserArenaBridge {
           }
         }
 
-        // Hidden Mod: X-Ray Wall Hack Boxes
         if (game.mods?.wallHack && player) {
           const px0 = lerp(player.prevX ?? player.x, player.x);
           const py0 = lerp(player.prevY ?? player.y, player.y);
@@ -669,7 +685,6 @@ export class PhaserArenaBridge {
           }
         }
 
-        // Floating Damage / Kill Text
         const floats = game.floatTexts || [];
         while (this.floatTextsPool.length < floats.length) {
           const tObj = this.add.text(0, 0, '', {
@@ -701,7 +716,7 @@ export class PhaserArenaBridge {
         const viewW = bridge.host.viewW || 960;
         const viewH = bridge.host.viewH || 540;
         if (game.state === 'menu') {
-          if (this.mapSprite) this.mapSprite.setVisible(false);
+          for (const sp of this.mapSprites) sp.setVisible(false);
           if (this.bgSprite) this.bgSprite.setVisible(false);
           if (this.worldGfx) this.worldGfx.clear();
           if (this.oobGfx) this.oobGfx.clear();
@@ -720,7 +735,7 @@ export class PhaserArenaBridge {
 
         this.ensureBackdrop(game, viewW, viewH, camZ);
         this.ensureMapTexture(game);
-        if (this.mapSprite) this.mapSprite.setVisible(true);
+        for (const sp of this.mapSprites) sp.setVisible(true);
         if (this.bgSprite) this.bgSprite.setVisible(true);
 
         this.cameras.main.setZoom(Math.max(0.2, camZ));
@@ -732,32 +747,54 @@ export class PhaserArenaBridge {
       }
 
       update() {
-        if (bridge.latestGame) {
+        if (!bridge.latestGame || bridge.failed) return;
+        try {
           this.syncFrame(bridge.latestGame);
+        } catch (err) {
+          this.errCount++;
+          console.error('Phaser syncFrame error:', err);
+          if (this.errCount > 2) {
+            bridge.ready = false;
+            bridge.failed = true;
+          }
         }
       }
     }
 
-    this.game = new Phaser.Game({
-      type: Phaser.AUTO,
-      canvas,
-      width: this.curW,
-      height: this.curH,
-      backgroundColor: '#0d131d',
-      antialias: true,
-      powerPreference: 'high-performance',
-      banner: false,
-      audio: { noAudio: true },
-      scene: [ArenaScene],
-    });
+    try {
+      this.game = new Phaser.Game({
+        type: Phaser.AUTO,
+        canvas,
+        width: this.curW,
+        height: this.curH,
+        scale: {
+          mode: Phaser.Scale.NONE,
+          autoCenter: Phaser.Scale.NO_CENTER,
+        },
+        input: false,
+        disableContextMenu: false,
+        backgroundColor: '#0d131d',
+        antialias: true,
+        powerPreference: 'high-performance',
+        banner: false,
+        audio: { noAudio: true },
+        scene: [ArenaScene],
+      });
+    } catch (err) {
+      console.error('Phaser init failed, falling back to 2D:', err);
+      this.failed = true;
+      this.ready = false;
+    }
   }
 
   resize(w, h) {
-    if (!this.game || !this.game.scale) return;
+    if (this.failed || !this.game || !this.game.scale) return;
     if (this.curW !== w || this.curH !== h) {
       this.curW = w;
       this.curH = h;
-      this.game.scale.resize(w, h);
+      try {
+        this.game.scale.resize(w, h);
+      } catch { /* ignore */ }
     }
   }
 

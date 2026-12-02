@@ -1625,7 +1625,7 @@ export class GameRenderer {
     const w = this.viewW;
     const h = this.viewH;
 
-    if (this.phaser) {
+    if (this.phaser && !this.phaser.failed) {
       this.phaser.resize(w, h);
       this.phaser.sync(game);
       if (this.uiCanvas && this.uiCtx) {
@@ -1661,6 +1661,8 @@ export class GameRenderer {
       targetCanvas.height = Math.floor(h * dpr);
     }
 
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
     ctx.save();
     ctx.scale(dpr, dpr);
 

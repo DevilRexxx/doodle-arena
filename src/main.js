@@ -546,6 +546,10 @@ function toStageCoords(clientX, clientY) {
 }
 
 async function enterLandscapeFullscreen() {
+  if (typeof location !== 'undefined' && location.hostname === 'doodlearena.local') {
+    syncLandscapeStage();
+    return;
+  }
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       await document.documentElement.requestFullscreen();
@@ -1124,7 +1128,12 @@ document.getElementById('btnInstallApp').addEventListener('click', async () => {
 });
 document.getElementById('btnCloseInstall').addEventListener('click', () => installOverlay.classList.add('hidden'));
 
-if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
+const isApkOrigin = typeof location !== 'undefined' && location.hostname === 'doodlearena.local';
+if (isApkOrigin) {
+  document.getElementById('btnInstallApp')?.classList.add('hidden');
+}
+
+if (!isApkOrigin && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
     reg.update().catch(() => {});
   }).catch(() => {});

@@ -3,11 +3,8 @@ package com.devilrexxx.doodlearena;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -16,15 +13,20 @@ import android.view.WindowManager;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
 public class MainActivity extends Activity {
-    private static final String LIVE_URL = "https://devilrexxx.github.io/doodle-arena/";
-    private static final String OFFLINE_URL = "file:///android_asset/index.html";
+    private static final String APP_HOST = "doodlearena.local";
+    private static final String START_URL = "https://" + APP_HOST + "/index.html";
     private WebView webView;
     private PermissionRequest pendingMicRequest;
     private ValueCallback<Uri[]> fileUploadCallback;
@@ -51,10 +53,27 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame() && !OFFLINE_URL.equals(view.getUrl())) {
-                    view.loadUrl(OFFLINE_URL);
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri != null && APP_HOST.equalsIgnoreCase(uri.getHost())) {
+                    String path = uri.getPath();
+                    if (path == null || path.isEmpty() || "/".equals(path)) {
+                        path = "index.html";
+                    } else if (path.startsWith("/")) {
+                        path = path.substring(1);
+                    }
+                    try {
+                        InputStream is = getAssets().open(path);
+                        String mime = guessMime(path);
+                        Map<String, String> headers = new HashMap<>();
+                        headers.put("Access-Control-Allow-Origin", "*");
+                        headers.put("Cache-Control", "no-store");
+                        return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, is);
+                    } catch (IOException ignored) {
+                        return null;
+                    }
                 }
+                return super.shouldInterceptRequest(view, request);
             }
         });
 
@@ -74,6 +93,7 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
                 if (fileUploadCallback != null) {
@@ -95,11 +115,21 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (isNetworkConnected()) {
-            webView.loadUrl(LIVE_URL);
-        } else {
-            webView.loadUrl(OFFLINE_URL);
-        }
+        webView.loadUrl(START_URL);
+    }
+
+    private static String guessMime(String path) {
+        String lower = path.toLowerCase();
+        if (lower.endsWith(".html")) return "text/html";
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "application/javascript";
+        if (lower.endsWith(".css")) return "text/css";
+        if (lower.endsWith(".json") || lower.endsWith(".webmanifest")) return "application/json";
+        if (lower.endsWith(".mp3")) return "audio/mpeg";
+        if (lower.endsWith(".wav")) return "audio/wav";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        return "application/octet-stream";
     }
 
     @Override
@@ -112,16 +142,6 @@ public class MainActivity extends Activity {
             }
             fileUploadCallback.onReceiveValue(result);
             fileUploadCallback = null;
-        }
-    }
-
-    private boolean isNetworkConnected() {
-        try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            NetworkInfo active = cm != null ? cm.getActiveNetworkInfo() : null;
-            return active != null && active.isConnected();
-        } catch (Exception e) {
-            return false;
         }
     }
 
