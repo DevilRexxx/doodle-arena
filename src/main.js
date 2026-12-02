@@ -523,35 +523,7 @@ function renderLobbyPreviews(elapsed) {
   const starterId = starterSelect.value;
 
   if (activeScreen === 'home') {
-    drawHiDpi(homeHeroCanvas, 230, 210, (hc) => {
-      // Sandbag bunker pedestal underneath feet
-      hc.fillStyle = '#6f5c3e';
-      hc.strokeStyle = '#111';
-      hc.lineWidth = 2.4;
-      for (let sx = -1; sx <= 1; sx++) {
-        hc.beginPath();
-        hc.roundRect(115 + sx * 36 - 20, 166, 40, 18, 7);
-        hc.fill();
-        hc.stroke();
-      }
-      hc.beginPath();
-      hc.roundRect(72, 152, 42, 18, 7);
-      hc.roundRect(116, 152, 42, 18, 7);
-      hc.fill();
-      hc.stroke();
-
-      hc.translate(115, 118);
-      hc.scale(2.1, 2.1);
-      drawCommandoFigure(hc, {
-        x: 0,
-        y: 0,
-        aimAngle: Math.sin(elapsed * 1.9) * 0.14 - 0.08,
-        grounded: true,
-        elapsed,
-        avatar: profile.avatar,
-        weaponId: starterId,
-      });
-    });
+    // Home hero canvas removed to keep background fully visible.
   } else if (activeScreen === 'avatar') {
     drawHiDpi(avatarStudioCanvas, 230, 175, (sc) => {
       sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
@@ -943,7 +915,6 @@ document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMi
 
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
-document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
 document.getElementById('btnOpenMulti').addEventListener('click', () => {
   if (multiNameInput) multiNameInput.value = profile.name || 'Commando';

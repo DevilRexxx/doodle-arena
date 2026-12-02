@@ -793,18 +793,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
-#homeHeroCanvas { opacity: 1; }
-
-.hero-stage-ring {
-  position: absolute;
-  bottom: 36px;
-  width: 150px;
-  height: 36px;
-  border-radius: 50%;
-  border: 2px solid rgba(251, 191, 36, 0.45);
-  background: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.22), transparent 72%);
-  pointer-events: none;
-}
+/* Home hero canvas removed — background stays fully visible. */
 
 .menu-deck-hdr {
   display: flex;
