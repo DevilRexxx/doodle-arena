@@ -1,5 +1,80 @@
-// Procedural Studio Web Audio SFX & Tactical Beat Engine for Doodle Arena 2D
-// Inspired by measured acoustic cue timings without redistributing proprietary binary assets
+// Real CC0 Acoustic Firearm, Foley & EDM/Rock Audio Engine for Doodle Arena 2D
+// Supports per-weapon authentic CC0 MP3 samples, WebAudio synth fallback, and local Custom Music Picker (IndexedDB)
+
+const WEAPON_AUDIO_MAP = {
+  deagle: { buf: 'gun_deagle', rate: 1.0, vol: 0.92 },
+  gdeagle: { buf: 'gun_gdeagle', rate: 1.04, vol: 0.92 },
+  magnum: { buf: 'gun_magnum', rate: 0.98, vol: 1.0 },
+  huntingpistol: { buf: 'gun_pistol', rate: 0.88, vol: 0.96 },
+  uzi: { buf: 'gun_uzi', rate: 1.04, vol: 0.82 },
+  mp5: { buf: 'gun_mg', rate: 1.18, vol: 0.80 },
+  tec9: { buf: 'gun_uzi', rate: 0.90, vol: 0.85 },
+  ak47: { buf: 'gun_ak47', rate: 1.0, vol: 0.94 },
+  m16: { buf: 'gun_m16', rate: 1.0, vol: 0.90 },
+  tavor: { buf: 'gun_m16', rate: 0.89, vol: 0.92 },
+  xm8: { buf: 'gun_m16', rate: 1.12, vol: 0.88 },
+  m14: { buf: 'gun_dmr', rate: 1.0, vol: 0.98 },
+  m93ba: { buf: 'gun_sniper', rate: 0.96, vol: 1.06 },
+  shotgun: { buf: 'gun_shotgun', rate: 1.0, vol: 1.02 },
+  aa12: { buf: 'gun_aa12', rate: 0.96, vol: 0.96 },
+  minigun: { buf: 'gun_minigun', rate: 1.04, vol: 0.84 },
+  smaw: { buf: 'gun_smaw', rate: 1.0, vol: 1.02 },
+  rg6: { buf: 'gun_rg6', rate: 1.0, vol: 0.96 },
+  flame: { buf: 'gun_flame', rate: 1.0, vol: 0.85 },
+  sawgun: { buf: 'gun_rg6', rate: 1.14, vol: 0.88 },
+  emp: { buf: 'gun_emp', rate: 1.0, vol: 0.95 },
+  phasr: { buf: 'gun_phasr', rate: 1.0, vol: 0.86 },
+  machete: { buf: 'gun_machete', rate: 1.05, vol: 0.82 },
+};
+
+const AUDIO_ASSET_URLS = {
+  menu: './assets/audio/menu_theme.mp3',
+  battle: './assets/audio/battle_theme.mp3',
+  explosion: './assets/audio/fx_explosion.mp3',
+  reload: './assets/audio/fx_reload.mp3',
+  jetpack: './assets/audio/fx_jetpack.mp3',
+  victory: './assets/audio/victory.wav',
+  gun_deagle: './assets/audio/gun_deagle.mp3',
+  gun_gdeagle: './assets/audio/gun_gdeagle.mp3',
+  gun_magnum: './assets/audio/gun_magnum.mp3',
+  gun_pistol: './assets/audio/gun_pistol.mp3',
+  gun_uzi: './assets/audio/gun_uzi.mp3',
+  gun_mg: './assets/audio/gun_mg.mp3',
+  gun_ak47: './assets/audio/gun_ak47.mp3',
+  gun_m16: './assets/audio/gun_m16.mp3',
+  gun_dmr: './assets/audio/gun_dmr.mp3',
+  gun_sniper: './assets/audio/gun_sniper.mp3',
+  gun_shotgun: './assets/audio/gun_shotgun.mp3',
+  gun_aa12: './assets/audio/gun_aa12.mp3',
+  gun_minigun: './assets/audio/gun_minigun.mp3',
+  gun_smaw: './assets/audio/gun_smaw.mp3',
+  gun_rg6: './assets/audio/gun_rg6.mp3',
+  gun_flame: './assets/audio/gun_flame.mp3',
+  gun_emp: './assets/audio/gun_emp.mp3',
+  gun_phasr: './assets/audio/gun_phasr.mp3',
+  gun_machete: './assets/audio/gun_machete.mp3',
+};
+
+const CUSTOM_DB_NAME = 'da_custom_audio_db';
+const CUSTOM_STORE = 'tracks';
+
+function openAudioDb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(CUSTOM_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(CUSTOM_STORE)) {
+          req.result.createObjectStore(CUSTOM_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
 
 class SoundEngine {
   constructor() {
@@ -16,30 +91,157 @@ class SoundEngine {
 
     this.jetLowGain = null;
     this.jetHiGain = null;
+    this.jetBufGain = null;
+    this.jetBufSource = null;
     this.jetRunning = false;
 
     this.musicTimer = null;
     this.musicStep = 0;
     this.menuMusicWant = false;
     this.battleMusicWant = false;
+
     this.buffers = {};
+    this.customBuffers = { menu: null, battle: null };
+    this.customNames = { menu: '', battle: '' };
+    this.pendingCustomRaw = { menu: null, battle: null };
     this.loadingBuffers = false;
     this.menuMusicSource = null;
     this.battleMusicSource = null;
+    this.flameThrottleAt = 0;
+
+    try {
+      this.customNames.menu = localStorage.getItem('da_custom_bgm_menu_name') || '';
+      this.customNames.battle = localStorage.getItem('da_custom_bgm_battle_name') || '';
+    } catch {
+      // ignore storage availability errors
+    }
+  }
+
+  getCustomTrackNames() {
+    return { ...this.customNames };
+  }
+
+  async loadSavedCustomMusic() {
+    const db = await openAudioDb();
+    if (!db) return;
+    for (const kind of ['menu', 'battle']) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(CUSTOM_STORE, 'readonly');
+          const req = tx.objectStore(CUSTOM_STORE).get(kind);
+          req.onsuccess = () => {
+            const rec = req.result;
+            if (rec && rec.data) {
+              this.customNames[kind] = rec.name || 'Custom Audio';
+              if (this.ctx) {
+                this.decodeCustomBuffer(kind, rec.data);
+              } else {
+                this.pendingCustomRaw[kind] = rec.data;
+              }
+            }
+            resolve();
+          };
+          req.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+  }
+
+  decodeCustomBuffer(kind, arrayBuffer) {
+    if (!this.ctx || !arrayBuffer) return Promise.resolve(false);
+    const copy = arrayBuffer.slice(0);
+    return this.ctx.decodeAudioData(copy).then((decoded) => {
+      if (!decoded) return false;
+      this.customBuffers[kind] = decoded;
+      this.restartActiveMusic(kind);
+      return true;
+    }).catch(() => false);
+  }
+
+  async setCustomMusicFile(kind, file) {
+    if (kind !== 'menu' && kind !== 'battle') return false;
+    if (!file) return this.clearCustomMusic(kind);
+    const ctx = this.ensureContext();
+    const raw = await file.arrayBuffer();
+    const name = String(file.name || 'Custom Track').slice(0, 40);
+    this.customNames[kind] = name;
+    try { localStorage.setItem(`da_custom_bgm_${kind}_name`, name); } catch { /* ignore */ }
+    const db = await openAudioDb();
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(CUSTOM_STORE, 'readwrite');
+          tx.objectStore(CUSTOM_STORE).put({ name, data: raw }, kind);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+    if (!ctx) {
+      this.pendingCustomRaw[kind] = raw;
+      return true;
+    }
+    return this.decodeCustomBuffer(kind, raw);
+  }
+
+  async clearCustomMusic(kind) {
+    if (kind !== 'menu' && kind !== 'battle') return;
+    this.customBuffers[kind] = null;
+    this.customNames[kind] = '';
+    this.pendingCustomRaw[kind] = null;
+    try { localStorage.removeItem(`da_custom_bgm_${kind}_name`); } catch { /* ignore */ }
+    const db = await openAudioDb();
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(CUSTOM_STORE, 'readwrite');
+          tx.objectStore(CUSTOM_STORE).delete(kind);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch {
+          resolve();
+        }
+      });
+    }
+    this.restartActiveMusic(kind);
+  }
+
+  restartActiveMusic(kind) {
+    if (kind === 'menu') {
+      if (this.menuMusicSource) {
+        try { this.menuMusicSource.stop(); } catch { /* ignore */ }
+        this.menuMusicSource = null;
+      }
+      if (this.menuMusicWant && this.musicEnabled && !this.muted) {
+        this.startTrackLoop('menu', 0.28);
+      }
+    } else if (kind === 'battle') {
+      if (this.battleMusicSource) {
+        try { this.battleMusicSource.stop(); } catch { /* ignore */ }
+        this.battleMusicSource = null;
+      }
+      if (this.battleMusicWant && this.musicEnabled && !this.muted) {
+        this.startTrackLoop('battle', 0.20);
+      }
+    }
   }
 
   preloadAudioAssets() {
     if (this.loadingBuffers || !this.ctx || typeof fetch !== 'function') return;
-    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:' && !String(location.href).includes('android_asset')) return;
     this.loadingBuffers = true;
-    const files = {
-      menu: './assets/audio/menu_theme.wav',
-      battle: './assets/audio/battle_theme.wav',
-      explosion: './assets/audio/explosion.wav',
-      gun: './assets/audio/gun_punch.wav',
-      victory: './assets/audio/victory.wav',
-    };
-    for (const [key, url] of Object.entries(files)) {
+    for (const kind of ['menu', 'battle']) {
+      if (this.pendingCustomRaw[kind]) {
+        const raw = this.pendingCustomRaw[kind];
+        this.pendingCustomRaw[kind] = null;
+        this.decodeCustomBuffer(kind, raw);
+      }
+    }
+    for (const [key, url] of Object.entries(AUDIO_ASSET_URLS)) {
       fetch(url)
         .then((res) => (res.ok ? res.arrayBuffer() : null))
         .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
@@ -47,18 +249,18 @@ class SoundEngine {
           if (!decoded) return;
           this.buffers[key] = decoded;
           if (key === 'menu' && this.menuMusicWant && this.musicEnabled && !this.muted && !this.menuMusicSource) {
-            this.startWavLoop('menu', 0.28);
+            this.startTrackLoop('menu', 0.28);
           }
           if (key === 'battle' && this.battleMusicWant && this.musicEnabled && !this.muted && !this.battleMusicSource) {
-            this.startWavLoop('battle', 0.17);
+            this.startTrackLoop('battle', 0.20);
           }
         })
         .catch(() => {});
     }
   }
 
-  startWavLoop(kind, volume) {
-    const buf = this.buffers[kind];
+  startTrackLoop(kind, volume) {
+    const buf = this.customBuffers[kind] || this.buffers[kind];
     if (!this.ctx || !buf || this.muted || !this.musicEnabled) return;
     if (kind === 'menu' && this.menuMusicSource) return;
     if (kind === 'battle' && this.battleMusicSource) return;
@@ -125,9 +327,8 @@ class SoundEngine {
     this.dryGain.gain.value = 0.92;
 
     this.wetGain = ctx.createGain();
-    this.wetGain.gain.value = 0.28;
+    this.wetGain.gain.value = 0.24;
 
-    // Warm soft-clip waveshaper for punchy firearm/explosion body
     this.shaper = ctx.createWaveShaper();
     const curve = new Float32Array(256);
     for (let i = 0; i < 256; i++) {
@@ -136,12 +337,11 @@ class SoundEngine {
     }
     this.shaper.curve = curve;
 
-    // Algorithmic canyon / arena impulse response (0.55s)
-    const irLen = Math.floor(ctx.sampleRate * 0.55);
+    const irLen = Math.floor(ctx.sampleRate * 0.45);
     const irBuf = ctx.createBuffer(1, irLen, ctx.sampleRate);
     const ch = irBuf.getChannelData(0);
     for (let i = 0; i < irLen; i++) {
-      const decay = Math.pow(1 - i / irLen, 2.8);
+      const decay = Math.pow(1 - i / irLen, 3.0);
       ch[i] = (Math.random() * 2 - 1) * decay;
     }
     this.reverbNode = ctx.createConvolver();
@@ -168,10 +368,7 @@ class SoundEngine {
   setMuted(m) {
     this.muted = m;
     if (m) {
-      if (this.jetLowGain && this.ctx) {
-        this.jetLowGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
-        this.jetHiGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
-      }
+      this.setJetpack(false);
       this.stopMusicLoop();
     } else if (this.musicEnabled) {
       if (this.menuMusicWant) this.setMenuMusic(true);
@@ -203,8 +400,8 @@ class SoundEngine {
       }
       return;
     }
-    if (this.buffers.menu && this.ctx) {
-      this.startWavLoop('menu', 0.28);
+    if ((this.customBuffers.menu || this.buffers.menu) && this.ctx) {
+      this.startTrackLoop('menu', 0.28);
       return;
     }
     if (this.musicTimer) return;
@@ -212,7 +409,6 @@ class SoundEngine {
       if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.menuMusicWant) return;
       const step = this.musicStep % 16;
       const now = this.ctx.currentTime;
-      // Tactical military bass + kick/snare pulse
       if (step === 0 || step === 6 || step === 8 || step === 14) {
         this.playTone(92, 36, 0.14, 'sine', 0.11, now, false);
       }
@@ -223,10 +419,6 @@ class SoundEngine {
         const bassNotes = [55, 55, 65.4, 55, 73.4, 65.4, 55, 49];
         const f = bassNotes[(step / 2) % bassNotes.length];
         this.playTone(f, f * 0.96, 0.19, 'triangle', 0.05, now, true);
-      }
-      if (step === 0 || step === 10) {
-        const lead = step === 0 ? 220 : 261.6;
-        this.playTone(lead, lead, 0.24, 'sawtooth', 0.018, now, true);
       }
       this.musicStep++;
     }, 145);
@@ -241,8 +433,8 @@ class SoundEngine {
       }
       return;
     }
-    if (this.buffers.battle && this.ctx) {
-      this.startWavLoop('battle', 0.17);
+    if ((this.customBuffers.battle || this.buffers.battle) && this.ctx) {
+      this.startTrackLoop('battle', 0.20);
     }
   }
 
@@ -264,126 +456,56 @@ class SoundEngine {
   playChatChime() {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    this.playTone(660, 880, 0.05, 'triangle', 0.11, now, false);
+    this.playTone(660, 880, 0.05, 'triangle', 0.11, ctx.currentTime, false);
   }
 
   playShot(weaponId, distanceFactor = 1.0) {
     const ctx = this.ensureContext();
     if (!ctx || distanceFactor <= 0.04) return;
-    const now = ctx.currentTime;
-    const vol = Math.min(1, distanceFactor) * 0.36;
-    if (weaponId !== 'phasr' && weaponId !== 'flame' && weaponId !== 'emp') {
-      const pitch = weaponId === 'uzi' || weaponId === 'tec9' ? 1.24 : weaponId === 'm93ba' ? 0.78 : 0.94 + Math.random() * 0.12;
-      this.playBufferCue('gun', vol * 0.55, pitch, false);
-    }
+    const vol = Math.min(1, distanceFactor) * 0.44;
+    const spec = WEAPON_AUDIO_MAP[weaponId] || { buf: 'gun_ak47', rate: 1.0, vol: 0.9 };
+    const humanJitter = 0.97 + Math.random() * 0.06;
 
-    if (weaponId === 'phasr') {
-      this.playTone(1480, 190, 0.16, 'sawtooth', vol * 0.65, now, true);
-      this.playTone(740, 140, 0.18, 'triangle', vol * 0.5, now, true);
-      this.playNoise(0.07, 3200, 'highpass', vol * 0.25, now, true);
-      return;
-    }
-
-    if (weaponId === 'emp') {
-      this.playTone(720, 82, 0.28, 'sawtooth', vol * 0.8, now, true);
-      this.playNoise(0.22, 2100, 'bandpass', vol * 0.5, now, true);
-      return;
-    }
-
+    // Throttle sustained flamethrower overlap slightly
     if (weaponId === 'flame') {
-      this.playNoise(0.14, 480, 'bandpass', vol * 0.55, now, true);
-      this.playNoise(0.1, 1200, 'lowpass', vol * 0.25, now, false);
-      return;
+      const nowMs = Date.now();
+      if (nowMs - this.flameThrottleAt < 180) return;
+      this.flameThrottleAt = nowMs;
     }
 
-    if (weaponId === 'sawgun') {
-      this.playTone(360, 820, 0.09, 'sawtooth', vol * 0.65, now, true);
-      this.playTone(820, 220, 0.14, 'sawtooth', vol * 0.5, now + 0.08, true);
-      this.playNoise(0.08, 1900, 'bandpass', vol * 0.35, now, false);
-      return;
-    }
-
-    if (weaponId === 'smaw' || weaponId === 'rg6') {
-      this.playTone(155, 42, 0.22, 'sine', vol * 0.95, now, true);
-      this.playNoise(0.32, 620, 'lowpass', vol * 0.95, now, true);
-      if (weaponId === 'smaw') {
-        this.playNoise(0.36, 1300, 'bandpass', vol * 0.48, now + 0.05, true);
+    if (this.playBufferCue(spec.buf, vol * spec.vol, spec.rate * humanJitter, false)) {
+      if (weaponId === 'sawgun') {
+        const now = ctx.currentTime;
+        this.playTone(540, 960, 0.09, 'sawtooth', vol * 0.32, now, false);
       }
       return;
     }
 
-    if (weaponId === 'm93ba' || weaponId === 'm14') {
-      const isHeavy = weaponId === 'm93ba';
-      this.playTone(190, 40, isHeavy ? 0.24 : 0.16, 'sine', vol * 1.1, now, true);
-      this.playNoise(isHeavy ? 0.42 : 0.26, 2200, 'lowpass', vol * 1.05, now, true);
-      this.playNoise(0.09, 3400, 'highpass', vol * 0.7, now, false);
-      if (isHeavy) {
-        this.playTone(980, 1420, 0.045, 'triangle', vol * 0.22, now + 0.28, false);
-      }
-      return;
-    }
-
-    if (weaponId === 'shotgun' || weaponId === 'aa12') {
-      this.playTone(160, 36, 0.18, 'sine', vol * 1.15, now, true);
-      this.playNoise(0.28, 1400, 'lowpass', vol * 1.15, now, true);
-      this.playNoise(0.11, 2800, 'bandpass', vol * 0.65, now, false);
-      if (weaponId === 'shotgun') {
-        this.playNoise(0.06, 2400, 'bandpass', vol * 0.25, now + 0.22, false);
-      }
-      return;
-    }
-
-    if (weaponId === 'uzi' || weaponId === 'tec9' || weaponId === 'mp5') {
-      const smgFreq = weaponId === 'mp5' ? 2100 : 2650;
-      this.playTone(290, 88, 0.055, 'triangle', vol * 0.62, now, false);
-      this.playNoise(0.085, smgFreq, 'bandpass', vol * 0.85, now, true);
-      this.playNoise(0.04, 4200, 'highpass', vol * 0.35, now, false);
-      return;
-    }
-
-    if (weaponId === 'minigun') {
-      this.playTone(230, 58, 0.07, 'sawtooth', vol * 0.68, now, true);
-      this.playNoise(0.09, 1750, 'bandpass', vol * 0.82, now, true);
-      this.playTone(460, 420, 0.06, 'triangle', vol * 0.18, now, false);
-      return;
-    }
-
-    if (weaponId === 'magnum' || weaponId === 'huntingpistol' || weaponId === 'deagle' || weaponId === 'gdeagle') {
-      const heavy = weaponId === 'magnum' || weaponId === 'huntingpistol';
-      this.playTone(heavy ? 185 : 225, 48, heavy ? 0.15 : 0.11, 'sine', vol * 1.0, now, true);
-      this.playNoise(heavy ? 0.22 : 0.16, 1950, 'bandpass', vol * 0.95, now, true);
-      this.playNoise(0.06, 3600, 'highpass', vol * 0.45, now, false);
-      return;
-    }
-
-    // Assault rifles (ak47, m16, xm8, tavor)
-    const deep = weaponId === 'ak47';
-    this.playTone(deep ? 195 : 245, 58, 0.095, 'sawtooth', vol * 0.72, now, true);
-    this.playNoise(0.16, deep ? 1550 : 2100, 'bandpass', vol * 0.92, now, true);
-    this.playNoise(0.055, 3800, 'highpass', vol * 0.42, now, false);
+    // Fallback WebAudio synth while buffers finish loading on cold boot
+    const now = ctx.currentTime;
+    this.playTone(190, 52, 0.12, 'triangle', vol * 0.7, now, true);
+    this.playNoise(0.14, 1850, 'bandpass', vol * 0.8, now, true);
   }
 
   playExplosion(distanceFactor = 1.0) {
     const ctx = this.ensureContext();
     if (!ctx || distanceFactor <= 0.04) return;
+    const vol = Math.min(1, distanceFactor) * 0.65;
+    if (this.playBufferCue('explosion', vol, 0.95 + Math.random() * 0.10, false)) {
+      this.playTone(82, 24, 0.35, 'sine', vol * 0.35, ctx.currentTime, false);
+      return;
+    }
     const now = ctx.currentTime;
-    const vol = Math.min(1, distanceFactor) * 0.58;
-    this.playBufferCue('explosion', vol * 0.95, 0.92 + Math.random() * 0.16, true);
-    // Deep sub bass slam + heavy lowpassed crack + debris scatter tail
-    this.playTone(108, 24, 0.52, 'sine', vol * 1.05, now, true);
-    this.playTone(74, 28, 0.36, 'triangle', vol * 0.7, now, true);
-    this.playNoise(0.75, 560, 'lowpass', vol, now, true);
-    this.playNoise(0.45, 1900, 'bandpass', vol * 0.42, now + 0.04, true);
+    this.playTone(108, 24, 0.52, 'sine', vol, now, true);
+    this.playNoise(0.65, 560, 'lowpass', vol, now, true);
   }
 
   playRicochet(distanceFactor = 1.0) {
     const ctx = this.ensureContext();
     if (!ctx || distanceFactor <= 0.05) return;
-    const now = ctx.currentTime;
     const v = Math.min(1, distanceFactor) * 0.09;
     const base = 1850 + Math.random() * 900;
-    this.playTone(base, base * 0.55, 0.16, 'sine', v, now, true);
+    this.playTone(base, base * 0.55, 0.16, 'sine', v, ctx.currentTime, true);
   }
 
   playGrenadeBounce(distanceFactor = 1.0) {
@@ -406,6 +528,7 @@ class SoundEngine {
   playMelee() {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    if (this.playBufferCue('gun_machete', 0.48, 0.96 + Math.random() * 0.08, false)) return;
     const now = ctx.currentTime;
     this.playNoise(0.11, 1650, 'bandpass', 0.24, now, false);
     this.playTone(340, 110, 0.1, 'triangle', 0.18, now, false);
@@ -414,6 +537,7 @@ class SoundEngine {
   playReload() {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    if (this.playBufferCue('reload', 0.44, 0.97 + Math.random() * 0.06, false)) return;
     const now = ctx.currentTime;
     this.playTone(540, 760, 0.045, 'square', 0.1, now, false);
     this.playNoise(0.035, 2200, 'bandpass', 0.1, now + 0.09, false);
@@ -429,8 +553,7 @@ class SoundEngine {
   playZoom() {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    this.playTone(1250, 1650, 0.03, 'sine', 0.08, now, false);
+    this.playTone(1250, 1650, 0.03, 'sine', 0.08, ctx.currentTime, false);
   }
 
   playDryFire() {
@@ -456,6 +579,7 @@ class SoundEngine {
   playEmp() {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    if (this.playBufferCue('gun_emp', 0.45, 0.9, true)) return;
     const now = ctx.currentTime;
     this.playTone(1040, 120, 0.42, 'sawtooth', 0.28, now, true);
     this.playNoise(0.32, 2600, 'highpass', 0.22, now, true);
@@ -464,8 +588,7 @@ class SoundEngine {
   playDeath() {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    const now = ctx.currentTime;
-    this.playTone(210, 62, 0.28, 'sawtooth', 0.16, now, true);
+    this.playTone(210, 62, 0.28, 'sawtooth', 0.16, ctx.currentTime, true);
   }
 
   playVictory() {
@@ -486,6 +609,9 @@ class SoundEngine {
 
   setJetpack(active) {
     if (this.muted || !active) {
+      if (this.jetBufGain && this.ctx) {
+        this.jetBufGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
+      }
       if (this.jetLowGain && this.ctx) {
         this.jetLowGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
         this.jetHiGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.04);
@@ -494,6 +620,25 @@ class SoundEngine {
     }
     const ctx = this.ensureContext();
     if (!ctx || !this.dryGain) return;
+    if (this.buffers.jetpack) {
+      if (!this.jetBufSource) {
+        const src = ctx.createBufferSource();
+        src.buffer = this.buffers.jetpack;
+        src.loop = true;
+        const f = ctx.createBiquadFilter();
+        f.type = 'lowpass';
+        f.frequency.value = 1800;
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        src.connect(f).connect(g).connect(this.dryGain);
+        src.start();
+        this.jetBufSource = src;
+        this.jetBufGain = g;
+      }
+      this.jetBufGain.gain.setTargetAtTime(0.14, ctx.currentTime, 0.035);
+      return;
+    }
+
     if (!this.jetRunning) {
       const src1 = ctx.createBufferSource();
       src1.buffer = this.noiseBuffer;

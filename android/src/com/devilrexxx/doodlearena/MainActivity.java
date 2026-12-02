@@ -4,14 +4,17 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -24,6 +27,7 @@ public class MainActivity extends Activity {
     private static final String OFFLINE_URL = "file:///android_asset/index.html";
     private WebView webView;
     private PermissionRequest pendingMicRequest;
+    private ValueCallback<Uri[]> fileUploadCallback;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -70,12 +74,44 @@ public class MainActivity extends Activity {
                     }
                 });
             }
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                if (fileUploadCallback != null) {
+                    fileUploadCallback.onReceiveValue(null);
+                }
+                fileUploadCallback = filePathCallback;
+                try {
+                    Intent intent = fileChooserParams != null ? fileChooserParams.createIntent() : new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    if (intent.getType() == null || intent.getType().isEmpty()) {
+                        intent.setType("audio/*");
+                    }
+                    startActivityForResult(Intent.createChooser(intent, "Select Music Track"), 102);
+                    return true;
+                } catch (Exception e) {
+                    fileUploadCallback = null;
+                    return false;
+                }
+            }
         });
 
         if (isNetworkConnected()) {
             webView.loadUrl(LIVE_URL);
         } else {
             webView.loadUrl(OFFLINE_URL);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 102 && fileUploadCallback != null) {
+            Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            if (result == null && resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                result = new Uri[]{data.getData()};
+            }
+            fileUploadCallback.onReceiveValue(result);
+            fileUploadCallback = null;
         }
     }
 

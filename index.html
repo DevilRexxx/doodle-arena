@@ -141,44 +141,49 @@
             </div>
           </button>
 
-          <!-- Cool Combat Fighting Emblem Logo (5x tap opens private vault) -->
+          <!-- New Cyber-Spartan Tactical Hexagon Emblem Logo (5x tap opens private vault) -->
           <div id="secretLogoTrigger" class="mm-logo-wrap" title="Doodle Arena 2D Combat">
-            <svg class="mm-emblem fighting-crest" viewBox="0 0 130 68" width="102" height="54" aria-hidden="true">
+            <svg class="mm-emblem fighting-crest" viewBox="0 0 120 72" width="104" height="62" aria-hidden="true">
               <defs>
-                <linearGradient id="shieldMetal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#475569"/>
-                  <stop offset="50%" stop-color="#1e293b"/>
+                <linearGradient id="hexArmor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#273549"/>
                   <stop offset="100%" stop-color="#0f172a"/>
                 </linearGradient>
-                <linearGradient id="fireTrim" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="amberEdge" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#fde047"/>
-                  <stop offset="50%" stop-color="#f97316"/>
-                  <stop offset="100%" stop-color="#dc2626"/>
+                  <stop offset="55%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#ea580c"/>
                 </linearGradient>
               </defs>
-              <g stroke="#090b0f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
-                <!-- Combat Wings & Fire Aura -->
-                <path d="M12,26 L38,20 L34,34 L16,38 Z" fill="url(#fireTrim)"/>
-                <path d="M118,26 L92,20 L96,34 L114,38 Z" fill="url(#fireTrim)"/>
+              <!-- Outer Tactical Hexagon Plate -->
+              <polygon points="60,4 96,20 96,52 60,68 24,52 24,20" fill="url(#hexArmor)" stroke="url(#amberEdge)" stroke-width="2.6"/>
+              <polygon points="60,8 92,22 92,50 60,64 28,50 28,22" fill="none" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.75"/>
+              <!-- Swept Jetpack Steel Wings -->
+              <g stroke="#090d16" stroke-width="1.8" stroke-linejoin="round">
+                <polygon points="6,26 32,20 30,33 10,37" fill="#f97316"/>
+                <polygon points="11,39 30,35 28,44 15,47" fill="#ea580c"/>
+                <polygon points="114,26 88,20 90,33 110,37" fill="#f97316"/>
+                <polygon points="109,39 90,35 92,44 105,47" fill="#ea580c"/>
                 <!-- Crossed Tactical Rifles -->
-                <path d="M18,58 L108,10 L113,16 L23,63 Z" fill="#64748b"/>
-                <path d="M112,58 L22,10 L17,16 L107,63 Z" fill="#64748b"/>
-                <!-- Armored Tactical Shield -->
-                <polygon points="36,12 94,12 100,32 65,60 30,32" fill="url(#shieldMetal)" stroke="#f59e0b" stroke-width="2.2"/>
-                <!-- Armored War-Skull + Red Tactical Visor -->
-                <circle cx="65" cy="34" r="14.5" fill="#e2e8f0"/>
-                <path d="M49,24 Q65,12 81,24 L78,16 Q65,9 52,16 Z" fill="#b91c1c"/>
-                <polygon points="54,30 76,30 73,37 57,37" fill="#0f172a"/>
-                <rect x="57" y="32" width="16" height="3" fill="#ef4444" stroke="none"/>
-                <path d="M58,43 L62,48 L68,48 L72,43" fill="#cbd5e1"/>
-                <line x1="62" y1="43" x2="62" y2="48"/>
-                <line x1="65" y1="43" x2="65" y2="48"/>
-                <line x1="68" y1="43" x2="68" y2="48"/>
+                <polygon points="24,58 90,14 94,18 28,62" fill="#94a3b8"/>
+                <polygon points="96,58 30,14 26,18 92,62" fill="#94a3b8"/>
+                <!-- Armored Cyber-Spartan Helmet -->
+                <polygon points="44,21 60,13 76,21 81,38 71,56 60,61 49,56 39,38" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
+                <!-- Crimson Fin -->
+                <polygon points="56,12 64,12 62.5,28 57.5,28" fill="#ef4444"/>
+                <!-- Split Electric Cyan Visor -->
+                <polygon points="43,32 58,36 56,42 44,39" fill="#67e8f9"/>
+                <polygon points="77,32 62,36 64,42 76,39" fill="#67e8f9"/>
+                <!-- Titanium Respirator Grille -->
+                <polygon points="48,46 72,46 68,57 60,60 52,57" fill="#334155"/>
+                <rect x="54.5" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
+                <rect x="58.7" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
+                <rect x="62.9" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
               </g>
             </svg>
             <div class="mm-title-stack">
               <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
-              <div class="mm-subtitle">TACTICAL COMBAT ARENA</div>
+              <div class="mm-subtitle">CYBER TACTICAL COMBAT</div>
             </div>
           </div>
 
@@ -584,6 +589,21 @@
             <span>HUD / Stick Opacity</span>
             <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
             <strong id="valHudOpacity">100%</strong>
+          </div>
+          <div class="custom-music-box">
+            <div class="music-box-hdr">🎵 CUSTOM MUSIC FROM PHONE (.MP3 / .WAV / .M4A)</div>
+            <div class="music-pick-row">
+              <span class="mp-label">Menu BGM</span>
+              <span id="customMenuMusicName" class="mp-name">Default (CC0 EDM)</span>
+              <label class="btn secondary tiny mp-btn">📂 Pick<input id="customMenuMusicInput" type="file" accept="audio/*" hidden /></label>
+              <button id="btnClearMenuMusic" type="button" class="btn secondary tiny" title="Reset Default">↺</button>
+            </div>
+            <div class="music-pick-row">
+              <span class="mp-label">Match BGM</span>
+              <span id="customBattleMusicName" class="mp-name">Default (CC0 Combat)</span>
+              <label class="btn secondary tiny mp-btn">📂 Pick<input id="customBattleMusicInput" type="file" accept="audio/*" hidden /></label>
+              <button id="btnClearBattleMusic" type="button" class="btn secondary tiny" title="Reset Default">↺</button>
+            </div>
           </div>
         </div>
         <div class="btn-stack">

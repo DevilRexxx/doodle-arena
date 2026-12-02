@@ -1232,8 +1232,44 @@ bindPrefRange('custRightRad', 'rightStickRadius');
 const openSettings = (from) => {
   customizeReturnScreen = from;
   applyHudPrefs();
+  syncCustomMusicLabels();
   settingsOverlay.classList.remove('hidden');
 };
+
+function syncCustomMusicLabels() {
+  const names = sfx.getCustomTrackNames();
+  const menuLbl = document.getElementById('customMenuMusicName');
+  const battleLbl = document.getElementById('customBattleMusicName');
+  if (menuLbl) menuLbl.textContent = names.menu || 'Default (CC0 EDM)';
+  if (battleLbl) battleLbl.textContent = names.battle || 'Default (CC0 Combat)';
+}
+
+sfx.loadSavedCustomMusic().then(syncCustomMusicLabels).catch(() => {});
+
+document.getElementById('customMenuMusicInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    await sfx.setCustomMusicFile('menu', file);
+    syncCustomMusicLabels();
+  }
+  e.target.value = '';
+});
+document.getElementById('customBattleMusicInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (file) {
+    await sfx.setCustomMusicFile('battle', file);
+    syncCustomMusicLabels();
+  }
+  e.target.value = '';
+});
+document.getElementById('btnClearMenuMusic')?.addEventListener('click', async () => {
+  await sfx.clearCustomMusic('menu');
+  syncCustomMusicLabels();
+});
+document.getElementById('btnClearBattleMusic')?.addEventListener('click', async () => {
+  await sfx.clearCustomMusic('battle');
+  syncCustomMusicLabels();
+});
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');

@@ -1507,3 +1507,51 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   color: #fff;
   font-size: 12px;
 }
+
+/* Custom Phone BGM Picker in Settings */
+.custom-music-box {
+  margin-top: 4px;
+  background: #131b24;
+  border: 1.5px solid #2b3c52;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.music-box-hdr {
+  font-size: 10px;
+  font-weight: 900;
+  color: #38bdf8;
+  letter-spacing: 0.5px;
+}
+
+.music-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mp-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fbbf24;
+  min-width: 72px;
+}
+
+.mp-name {
+  flex: 1;
+  font-size: 11px;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
