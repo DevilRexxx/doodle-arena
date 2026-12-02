@@ -110,7 +110,7 @@ for (const m of MAPS) {
   assert.ok(lastHud !== null, `${m.id} should emit HUD`);
 }
 
-// 5b. Verify Unlimited Ammo / Nitro / Bombs ON by default and toggleable OFF
+// 5b. Verify Default Mod = ONLY Unlimited Ammo & Nitro ON (Bombs/God/etc OFF unless enabled in Private Mod Vault)
 sim.startMatch({
   mapId: 'outpost',
   mode: 'deathmatch',
@@ -119,22 +119,26 @@ sim.startMatch({
   starterWeapon: 'uzi',
   playerName: 'ModTest',
 });
+assert.equal(sim.mods.unlimitedAmmo, true);
+assert.equal(sim.mods.unlimitedNitro, true);
+assert.equal(sim.mods.unlimitedBombs, false);
 const startAmmo = sim.player.weapons[0].ammo;
 const startNades = sim.player.grenades.fragnade;
 sim.input.mouseDown = true;
 sim.input.keys.add('KeyW');
 sim.input.wantGrenade = true;
 for (let f = 0; f < 45; f++) sim.step(1 / 60);
-assert.equal(sim.player.weapons[0].ammo, startAmmo, 'Unlimited Ammo should keep clip full');
-assert.equal(sim.player.fuel, sim.player.maxFuel, 'Unlimited Nitro should keep fuel full');
-assert.equal(sim.player.grenades.fragnade, startNades, 'Unlimited Bombs should keep bomb count full');
+assert.equal(sim.player.weapons[0].ammo, startAmmo, 'Default Unlimited Ammo keeps clip full');
+assert.equal(sim.player.fuel, sim.player.maxFuel, 'Default Unlimited Nitro keeps fuel full');
+assert.ok(sim.player.grenades.fragnade < startNades, 'Default Bombs are limited unless hidden Unlimited Bombs enabled');
 
-sim.setMods({ unlimitedAmmo: false, unlimitedNitro: false, unlimitedBombs: false });
+sim.setMods({ unlimitedAmmo: false, unlimitedNitro: false, unlimitedBombs: true });
 sim.input.wantGrenade = true;
 for (let f = 0; f < 25; f++) sim.step(1 / 60);
-assert.ok(sim.player.weapons[0].ammo < startAmmo, 'Classic Ammo should decrement when mod is OFF');
-assert.ok(sim.player.fuel < sim.player.maxFuel, 'Classic Nitro should consume fuel when mod is OFF');
-assert.ok(sim.player.grenades.fragnade < startNades, 'Classic Bombs should decrement count when mod is OFF');
+assert.ok(sim.player.weapons[0].ammo < startAmmo, 'Classic Ammo decrements when mod is OFF');
+assert.ok(sim.player.fuel < sim.player.maxFuel, 'Classic Nitro consumes fuel when mod is OFF');
+assert.equal(sim.player.grenades.fragnade, startNades - 1, 'Hidden Unlimited Bombs preserves bomb count when ON');
+sim.setMods({ unlimitedAmmo: true, unlimitedNitro: true, unlimitedBombs: false });
 
 // 5c. Verify 120Hz fixed-timestep accumulator, renderAlpha, flight lean, and starburst explosion
 sim.input.keys.add('KeyD');
@@ -143,11 +147,28 @@ assert.ok(sim.renderAlpha >= 0 && sim.renderAlpha <= 1, 'renderAlpha stays in [0
 sim.explode(sim.player.x + 80, sim.player.y, 120, 60, sim.player, 'fragnade');
 assert.ok(sim.particles.some((pt) => pt.starburst), 'Explosion emits HDR starburst flare');
 
-// 5d. Verify God HP, Rapid Fire, Super Speed & PWA manifest/service worker
-sim.setMods({ godMode: true, rapidFire: true, superSpeed: true });
+// 5d. Verify Hidden Mods (God HP, WallHack penetrate, LongRange, MagicBullet, AutoAim, Equip, Spoof, Zoom)
+sim.setMods({ godMode: true, rapidFire: true, superSpeed: true, wallHack: true, longRange: true, magicBullet: true, autoAim: true, zoomBoost: 2 });
 sim.player.hp = sim.player.maxHp;
 sim.damageSoldier(sim.player, 80, sim.soldiers[1], 'ak47', 0);
 assert.equal(sim.player.hp, sim.player.maxHp, 'God Mode prevents damage');
+sim.equipCustomWeapon('m93ba');
+assert.equal(sim.player.weapons[sim.player.activeSlot].id, 'm93ba', 'Hidden Mod weapon spawn works');
+sim.impersonateSoldier('CloneGhost', { hat: 'ghost' });
+assert.equal(sim.player.name, 'CloneGhost', 'Hidden Mod name & avatar spoof works');
+// Verify AutoAim locks & WallHack beam shoots through tiles
+const targetEnemy = sim.soldiers[1];
+for (const other of sim.soldiers) if (!other.isPlayer && other !== targetEnemy) other.alive = false;
+sim.player.alive = true;
+sim.player.x = 300; sim.player.y = 200;
+targetEnemy.alive = true;
+targetEnemy.hp = 100;
+targetEnemy.x = 580; targetEnemy.y = 200;
+sim.input.mouseDown = true;
+sim.step(1 / 60);
+assert.ok(targetEnemy.hp < 100, 'Hidden AutoAim + WallHack M93BA hits enemy');
+sim.input.mouseDown = false;
+sim.setMods({ godMode: false, rapidFire: false, superSpeed: false, wallHack: false, longRange: false, magicBullet: false, autoAim: false, zoomBoost: 1 });
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 assert.equal(manifest.display, 'fullscreen');
 assert.ok(fs.existsSync(path.join(root, 'icon-192.png')) && fs.existsSync(path.join(root, 'icon-512.png')));

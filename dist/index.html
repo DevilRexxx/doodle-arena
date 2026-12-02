@@ -1227,6 +1227,120 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   font-size: 11px;
 }
 
+/* ==================== FIGHTING CREST, SETTINGS & SECRET VAULT ==================== */
+.fighting-crest {
+  filter: drop-shadow(0 4px 10px rgba(249, 115, 22, 0.42)) drop-shadow(0 2px 4px #000);
+  cursor: pointer;
+}
+
+.mic-btn.live {
+  background: linear-gradient(180deg, #22c55e, #15803d) !important;
+  border-color: #86efac !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.65);
+}
+
+.settings-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px 0 14px;
+  background: #141915;
+  border: 2px solid #0e1116;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.set-row span { min-width: 130px; color: #e2e8f0; }
+.set-row input[type="range"] { flex: 1; accent-color: #fbbf24; }
+.set-row strong { min-width: 44px; text-align: right; color: #fde047; }
+
+.hud-customize-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(14, 18, 24, 0.94);
+  border: 2px solid #fde047;
+  border-radius: 12px;
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #fef08a;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+
+.t-btn.customizing {
+  outline: 2.5px dashed #fde047;
+  cursor: grab;
+  animation: pulseCust 1.1s infinite alternate;
+}
+
+@keyframes pulseCust {
+  from { box-shadow: 0 0 6px rgba(253, 224, 71, 0.45); }
+  to { box-shadow: 0 0 16px rgba(253, 224, 71, 0.95); }
+}
+
+.secret-panel {
+  width: min(560px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, rgba(22, 26, 36, 0.97), rgba(10, 13, 18, 0.98)) !important;
+  border: 2.5px solid #f59e0b !important;
+  box-shadow: 0 0 28px rgba(245, 158, 11, 0.35), 0 16px 40px rgba(0, 0, 0, 0.85) !important;
+}
+
+.secret-tools {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #0e121a;
+  border: 1.5px solid #283244;
+  border-radius: 10px;
+  padding: 10px;
+}
+
+.secret-tool-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.secret-tool-row label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #fde047;
+  min-width: 112px;
+}
+
+.secret-tool-row select,
+.secret-tool-row input {
+  flex: 1;
+  background: #161d29;
+  border: 1.5px solid #334155;
+  border-radius: 6px;
+  padding: 5px 8px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 0;
+}
+
 </style>
 </head>
 <body>
@@ -1281,7 +1395,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
-            <button id="btnHudMods" class="icon-btn mod-pill-hud" title="Open Mod Menu">MOD ∞</button>
+            <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
@@ -1338,29 +1452,51 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             </div>
           </button>
 
-          <!-- Central Emblem Logo -->
-          <div class="mm-logo-wrap">
-            <svg class="mm-emblem" viewBox="0 0 110 56" width="84" height="44" aria-hidden="true">
-              <g stroke="#111" stroke-width="2.5" stroke-linejoin="round">
-                <line x1="16" y1="48" x2="88" y2="8" stroke="#1c2026" stroke-width="6"/>
-                <line x1="94" y1="48" x2="22" y2="8" stroke="#1c2026" stroke-width="6"/>
-                <polygon points="18,16 92,16 80,40 30,40" fill="#2b313a"/>
-                <circle cx="55" cy="28" r="14" fill="#e5e7eb"/>
-                <ellipse cx="55" cy="14" rx="16" ry="7" transform="rotate(-14 55 14)" fill="#4d733d"/>
-                <circle cx="50" cy="28" r="3" fill="#111"/>
-                <circle cx="60" cy="28" r="3" fill="#111"/>
-                <rect x="49" y="36" width="12" height="5" fill="#d1d5db"/>
+          <!-- Cool Combat Fighting Emblem Logo (5x tap opens private vault) -->
+          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Doodle Arena 2D Combat">
+            <svg class="mm-emblem fighting-crest" viewBox="0 0 130 68" width="102" height="54" aria-hidden="true">
+              <defs>
+                <linearGradient id="shieldMetal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#475569"/>
+                  <stop offset="50%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="fireTrim" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="50%" stop-color="#f97316"/>
+                  <stop offset="100%" stop-color="#dc2626"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#090b0f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+                <!-- Combat Wings & Fire Aura -->
+                <path d="M12,26 L38,20 L34,34 L16,38 Z" fill="url(#fireTrim)"/>
+                <path d="M118,26 L92,20 L96,34 L114,38 Z" fill="url(#fireTrim)"/>
+                <!-- Crossed Tactical Rifles -->
+                <path d="M18,58 L108,10 L113,16 L23,63 Z" fill="#64748b"/>
+                <path d="M112,58 L22,10 L17,16 L107,63 Z" fill="#64748b"/>
+                <!-- Armored Tactical Shield -->
+                <polygon points="36,12 94,12 100,32 65,60 30,32" fill="url(#shieldMetal)" stroke="#f59e0b" stroke-width="2.2"/>
+                <!-- Armored War-Skull + Red Tactical Visor -->
+                <circle cx="65" cy="34" r="14.5" fill="#e2e8f0"/>
+                <path d="M49,24 Q65,12 81,24 L78,16 Q65,9 52,16 Z" fill="#b91c1c"/>
+                <polygon points="54,30 76,30 73,37 57,37" fill="#0f172a"/>
+                <rect x="57" y="32" width="16" height="3" fill="#ef4444" stroke="none"/>
+                <path d="M58,43 L62,48 L68,48 L72,43" fill="#cbd5e1"/>
+                <line x1="62" y1="43" x2="62" y2="48"/>
+                <line x1="65" y1="43" x2="65" y2="48"/>
+                <line x1="68" y1="43" x2="68" y2="48"/>
               </g>
             </svg>
             <div class="mm-title-stack">
-              <div class="mm-title">MINI MILITIA <span class="mm-subver">ARENA 2D</span></div>
-              <div class="mm-subtitle">DOODLE ARMY FAN EDITION</div>
+              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
+              <div class="mm-subtitle">TACTICAL COMBAT ARENA</div>
             </div>
           </div>
 
           <!-- Top-Right Tools -->
           <div class="home-tools">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Buttons">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -1427,7 +1563,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               </button>
             </div>
 
-            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) • DevilRexxx</div>
+            <div class="lobby-credit-line">Unlimited Ammo &amp; Nitro Edition • Cross-Platform HTML5</div>
           </div>
         </div>
       </div>
@@ -1523,16 +1659,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               <option value="machete">Machete (100 DMG)</option>
             </select>
           </div>
-          <div class="setup-pill mod-pill">
-            <span>Mods</span>
-            <div class="mod-row" id="setupModsRow">
-              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
-              <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
-              <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
-              <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
-              <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
-              <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Speed</button>
-            </div>
+          <div class="setup-pill">
+            <span>Ammo &amp; Nitro</span>
+            <strong style="color:#4ade80;font-size:11px;">∞ Unlimited ON</strong>
           </div>
         </div>
 
@@ -1636,6 +1765,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <!-- Right: Live Room Roster & Match Launch -->
           <div class="multi-right">
             <div class="multi-card">
+              <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
+              <div class="mc-row">
+                <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
+                <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
+              </div>
+            </div>
+
+            <div class="multi-card">
               <div class="mc-title">🗺 PVP ARENA SETTINGS (NO BOTS)</div>
               <div class="mc-row">
                 <select id="multiMapSelect"></select>
@@ -1701,17 +1838,17 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
     <!-- Credits & Attribution Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
-        <h2>CREDITS &amp; MOD INFO</h2>
+        <h2>CREDITS &amp; GAME INFO</h2>
         <div class="credits-box">
           <div class="credit-item">
-            <div class="credit-role">Mod Edition Creator &amp; Browser Build</div>
+            <div class="credit-role">Creator &amp; Browser Edition</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Clean-Room Mod Menu (<strong>Unlimited Ammo</strong>, <strong>No Reload</strong>, <strong>Unlimited Nitro Jetpack</strong>, <strong>Unlimited Bombs</strong>, <strong>God Mode</strong>, <strong>2x Rapid Fire</strong>, <strong>Super Speed</strong>), Offline Landscape PWA Support, Procedural HDR Canvas Graphics &amp; Web Audio SFX.</div>
+            <div class="credit-desc">Unlimited Ammo &amp; Nitro Jetpack Edition, Online &amp; LAN/Wi-Fi PvP Rooms, Full Avatar Studio, Offline Landscape PWA Support &amp; Smooth 120Hz Physics Engine.</div>
           </div>
           <div class="credit-item">
-            <div class="credit-role">Original Game Reference &amp; Inspiration</div>
+            <div class="credit-role">Original Game Inspiration</div>
             <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser tribute.</div>
+            <div class="credit-desc">Inspired by classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena battles.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -1733,23 +1870,95 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
-    <!-- Pause & Mod Menu Overlay -->
-    <div id="pauseOverlay" class="overlay hidden">
-      <div class="panel small-panel center">
-        <h2>MOD MENU &amp; PAUSE</h2>
-        <div class="pause-mods">
-          <div class="pause-mods-lbl">DEVILREXXX MOD TOGGLES</div>
-          <div class="mod-row" id="pauseModsRow">
-            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
-            <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
-            <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
-            <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
-            <button type="button" class="mod-btn" data-mod="rapidFire">⚡ 2x Rapid Fire</button>
-            <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Super Speed</button>
+    <!-- Settings & Customize Controls Overlay -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2>⚙ SETTINGS &amp; CUSTOMIZE CONTROLS</h2>
+        <div class="settings-grid">
+          <div class="set-row">
+            <span>Touch Button Size</span>
+            <input id="setBtnScale" type="range" min="0.75" max="1.35" step="0.05" value="1" />
+            <strong id="valBtnScale">1.0x</strong>
+          </div>
+          <div class="set-row">
+            <span>HUD / Stick Opacity</span>
+            <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
+            <strong id="valHudOpacity">100%</strong>
+          </div>
+          <div class="set-row">
+            <span>Joystick Size</span>
+            <input id="setStickRadius" type="range" min="48" max="82" step="2" value="62" />
+            <strong id="valStickRadius">62px</strong>
           </div>
         </div>
         <div class="btn-stack">
+          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE TOUCH BUTTONS LAYOUT</button>
+          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT BUTTON POSITIONS</button>
+          <button id="btnCloseSettings" class="btn secondary">✔ DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive HUD Button Drag Customizer Bar -->
+    <div id="hudCustomizeBar" class="hud-customize-bar hidden">
+      <span>✋ Drag any touch button (or stick) to your preferred spot!</span>
+      <div class="btn-row" style="margin-top:0">
+        <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
+        <button id="btnCustSave" class="btn primary tiny">✔ Save Layout</button>
+      </div>
+    </div>
+
+    <!-- Secret Hidden Mod Menu Vault (No visible button opens this!) -->
+    <div id="secretModOverlay" class="overlay hidden">
+      <div class="panel secret-panel">
+        <div class="sub-header" style="border:none;background:transparent;padding:0 0 6px;">
+          <h2 style="color:#fde047;">🕶 PRIVATE MOD VAULT</h2>
+          <button id="btnCloseSecretMod" class="btn secondary tiny">✖ CLOSE</button>
+        </div>
+        <div class="mod-row" id="secretModsRow">
+          <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+          <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
+          <button type="button" class="mod-btn" data-mod="unlimitedBombs">💣 ∞ Bombs</button>
+          <button type="button" class="mod-btn" data-mod="godMode">🛡 ∞ Health</button>
+          <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Fast Move</button>
+          <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
+          <button type="button" class="mod-btn" data-mod="wallHack">👁 Wall Hack</button>
+          <button type="button" class="mod-btn" data-mod="longRange">📏 Long Range</button>
+          <button type="button" class="mod-btn" data-mod="magicBullet">🔮 Magic Bullet</button>
+          <button type="button" class="mod-btn" data-mod="autoAim">🎯 Auto Aim</button>
+        </div>
+        <div class="secret-tools">
+          <div class="secret-tool-row">
+            <label>🔭 Zoom:</label>
+            <div class="seg" id="secretZoomSeg">
+              <button data-zoom="1" class="active">1x</button>
+              <button data-zoom="1.5">1.5x</button>
+              <button data-zoom="2">2x</button>
+              <button data-zoom="3">3x</button>
+            </div>
+          </div>
+          <div class="secret-tool-row">
+            <label>🔫 Spawn Weapon:</label>
+            <select id="secretWeaponSelect"></select>
+            <button id="btnSecretEquipWpn" class="btn primary tiny">EQUIP</button>
+          </div>
+          <div class="secret-tool-row">
+            <label>🎭 Copy / Spoof:</label>
+            <select id="secretTargetSelect"><option value="">Custom Name Only</option></select>
+            <input id="secretSpoofName" type="text" maxlength="14" placeholder="Spoof Name..." style="max-width:118px" />
+            <button id="btnSecretApplySpoof" class="btn primary tiny">APPLY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay (Clean Public Menu) -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel small-panel center">
+        <h2>GAME PAUSED</h2>
+        <div class="btn-stack">
           <button id="btnResume" class="btn primary">RESUME BATTLE</button>
+          <button id="btnPauseSettings" class="btn secondary">⚙ SETTINGS &amp; BUTTONS</button>
           <button id="btnRestart" class="btn secondary">RESTART MATCH</button>
           <button id="btnQuit" class="btn danger">EXIT TO HOME MENU</button>
         </div>
@@ -5251,11 +5460,12 @@ function drawCommandoFigure(ctx, opts) {
 
   // Articulated 2-segment legs + tactical knee pads + Pro-Pack cleated boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
+  const stridePhase = grounded && walkPhase !== null ? walkPhase : (speedRatio > 0.1 ? elapsed * 18 : 0);
   const runAng = grounded
-    ? (walkPhase !== null ? Math.sin(walkPhase) * 0.68 * Math.min(1, 0.35 + speedRatio) : (speedRatio > 0.1 ? Math.sin(elapsed * 18) * 0.65 * speedRatio : 0))
+    ? Math.sin(stridePhase) * 0.68 * Math.min(1, 0.35 + speedRatio)
     : 0;
 
-  const drawLeg = (hipX, hipY, swing, shade) => {
+  const drawLeg = (hipX, hipY, swing, shade, phaseOff) => {
     ctx.save();
     ctx.translate(hipX, hipY);
     if (crouching) {
@@ -5277,6 +5487,7 @@ function drawCommandoFigure(ctx, opts) {
       ctx.strokeStyle = '#12151b';
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(facing * 4, 8);
@@ -5286,19 +5497,55 @@ function drawCommandoFigure(ctx, opts) {
       ctx.lineWidth = 4.6;
       ctx.stroke();
     } else {
-      ctx.rotate(swing);
+      // Articulated hip -> knee bend -> shin for natural lifelike running stride
+      const ph = stridePhase + phaseOff;
+      const hipAng = Math.sin(ph) * 0.56 * speedRatio;
+      const lift = Math.max(0, -Math.cos(ph)) * speedRatio;
+      const kneeX = Math.sin(hipAng) * 8.5;
+      const kneeY = Math.cos(hipAng) * 8.5 - lift * 1.8;
+      const footX = kneeX + Math.sin(hipAng - lift * 0.85 * facing) * 8.2;
+      const footY = kneeY + Math.cos(hipAng - lift * 0.85 * facing) * 8.2;
+
       ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 8.5;
+      ctx.lineWidth = 8.6;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, 16);
+      ctx.lineTo(kneeX, kneeY);
+      ctx.lineTo(footX, footY);
       ctx.stroke();
       ctx.strokeStyle = shade;
-      ctx.lineWidth = 4.6;
+      ctx.lineWidth = 4.8;
       ctx.stroke();
+      // Hard-shell tactical knee pad
       ctx.fillStyle = '#252a33';
-      ctx.fillRect(-3.2, 6, 6.4, 4);
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(kneeX - 3, kneeY - 2.2, 6, 4.4, 1.5);
+      ctx.fill();
+      ctx.stroke();
+
+      const fx = footX - (facing > 0 ? 4 : 8.5);
+      const by = footY;
+      ctx.fillStyle = '#242932';
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx + (facing > 0 ? 1 : 2.5), by - 2.5);
+      ctx.lineTo(fx + (facing > 0 ? 8.5 : 10), by - 2.5);
+      ctx.lineTo(fx + 12.5, by + 3.2);
+      ctx.lineTo(fx, by + 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillRect(fx + 1, by + 3.2, 3, 2);
+      ctx.fillRect(fx + 5.2, by + 3.2, 2.5, 2);
+      ctx.fillRect(fx + 8.8, by + 3.2, 3, 2);
+      ctx.restore();
+      return;
     }
 
     const bx = crouching ? facing * 1.5 : (!grounded ? -facing * 2 : 0);
@@ -5324,8 +5571,8 @@ function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   };
 
-  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark);
-  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants);
+  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark, Math.PI);
+  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants, 0);
 
   drawCommandoTorso(ctx, facing, breathe, suit);
 
@@ -6147,8 +6394,8 @@ class GameRenderer {
         walkPhase: sWalk,
       });
 
-      // Name & Health Bar
-      if (!s.isPlayer || s.hp < s.maxHp) {
+      // Name & Health Bar (show player callsign visibly to everyone)
+      if (s.name) {
         const barW = 44;
         const bx = sx - barW / 2;
         const by = s.crouching ? sy - 38 : sy - 49;
@@ -6160,11 +6407,13 @@ class GameRenderer {
         ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
         ctx.fillText(s.name, sx, by - 5);
 
-        ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
-        ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
-        const pct = Math.max(0, s.hp / s.maxHp);
-        ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
-        ctx.fillRect(bx, by, barW * pct, 4);
+        if (!s.isPlayer || s.hp < s.maxHp) {
+          ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
+          ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
+          const pct = Math.max(0, s.hp / s.maxHp);
+          ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
+          ctx.fillRect(bx, by, barW * pct, 4);
+        }
       }
     }
 
@@ -6253,6 +6502,36 @@ class GameRenderer {
       }
     }
 
+    // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
+    if (game.mods?.wallHack && player) {
+      const px0 = lerpVal(player.prevX ?? player.x, player.x, alpha);
+      const py0 = lerpVal(player.prevY ?? player.y, player.y, alpha);
+      ctx.save();
+      for (const s of game.soldiers) {
+        if (!s.alive || s.isPlayer) continue;
+        const ex = lerpVal(s.prevX ?? s.x, s.x, alpha);
+        const ey = lerpVal(s.prevY ?? s.y, s.y, alpha);
+        const distM = Math.round(Math.hypot(ex - px0, ey - py0) / 32);
+        ctx.strokeStyle = 'rgba(255, 48, 79, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(px0, py0 - 6);
+        ctx.lineTo(ex, ey - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#ff2a55';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(ex - 16, ey - 32, 32, 54);
+        ctx.fillStyle = '#ff2a55';
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${s.name} [${distM}m] ♥${Math.ceil(s.hp)}`, ex, ey - 37);
+      }
+      ctx.restore();
+    }
+
     ctx.restore(); // end world transform
 
     if (map.theme === 'snow') {
@@ -6284,7 +6563,7 @@ class GameRenderer {
     }
 
     if (game.useTouchControls && game.state === 'playing') {
-      this.drawTouchSticks(ctx, game.touch, w, h);
+      this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
     }
 
     ctx.restore();
@@ -6593,11 +6872,12 @@ class GameRenderer {
     ctx.restore();
   }
 
-  drawTouchSticks(ctx, touch, w, h) {
-    const restLeftX = 96;
-    const restLeftY = h - 88;
-    const restRightX = w - 96;
-    const restRightY = h - 88;
+  drawTouchSticks(ctx, touch, w, h, hudPrefs = null) {
+    const restLeftX = hudPrefs?.leftStick?.x !== undefined ? hudPrefs.leftStick.x * w : 96;
+    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 88;
+    const restRightX = hudPrefs?.rightStick?.x !== undefined ? hudPrefs.rightStick.x * w : w - 96;
+    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 88;
+    const padAlpha = hudPrefs?.opacity ?? 1;
 
     const drawPad = (st, rx, ry, isRight) => {
       const bx = st.active ? st.baseX : rx;
@@ -6607,6 +6887,7 @@ class GameRenderer {
       const maxR = st.maxR;
 
       ctx.save();
+      ctx.globalAlpha = padAlpha;
       // Frosted tactical outer bezel
       ctx.fillStyle = 'rgba(12, 18, 28, 0.44)';
       ctx.strokeStyle = isRight
@@ -6760,10 +7041,15 @@ class GameEngine {
     this.mods = {
       unlimitedAmmo: true,
       unlimitedNitro: true,
-      unlimitedBombs: true,
+      unlimitedBombs: false,
       godMode: false,
       rapidFire: false,
       superSpeed: false,
+      wallHack: false,
+      longRange: false,
+      magicBullet: false,
+      autoAim: false,
+      zoomBoost: 1,
     };
 
     this.accumulator = 0;
@@ -6829,6 +7115,51 @@ class GameEngine {
       }
     }
     this.emitHud();
+  }
+
+  equipCustomWeapon(weaponId) {
+    if (!WEAPONS[weaponId] || !this.player) return;
+    const stats = WEAPONS[weaponId];
+    if (stats.category === 'nade') {
+      this.player.activeGrenade = weaponId;
+      this.player.grenades[weaponId] = Math.max(5, this.player.grenades[weaponId] || 5);
+    } else {
+      this.player.weapons[this.player.activeSlot] = makeWeaponInstance(weaponId);
+      this.player.dualWeapon = null;
+      this.camera.zoomIdx = 0;
+    }
+    sfx.playPickup();
+    this.emitHud();
+  }
+
+  impersonateSoldier(name, avatar) {
+    const cleanName = (name || this.playerName || 'Commando').trim().slice(0, 14) || 'Commando';
+    this.playerName = cleanName;
+    if (avatar) this.playerAvatar = { ...this.playerAvatar, ...avatar };
+    if (this.player) {
+      this.player.name = cleanName;
+      if (avatar) this.player.avatar = { ...this.player.avatar, ...avatar };
+    }
+    if (this.net) {
+      this.net.updateProfile({ name: cleanName, avatar: this.playerAvatar });
+    }
+    this.emitHud();
+  }
+
+  findAutoAimTarget(s) {
+    if (!s || !s.alive) return null;
+    const maxRange = this.mods.longRange ? 2600 : 1200;
+    let best = null;
+    let bestDist = maxRange;
+    for (const other of this.soldiers) {
+      if (!other.alive || other.id === s.id) continue;
+      const d = Math.hypot(other.x - s.x, other.y - s.y);
+      if (d > bestDist) continue;
+      if (!this.mods.wallHack && !hasLineOfSight(this.map, s.x, s.y - 6, other.x, other.y - 6)) continue;
+      bestDist = d;
+      best = other;
+    }
+    return best;
   }
 
   startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName, mods }) {
@@ -7418,6 +7749,16 @@ class GameEngine {
       shoot = this.input.mouseDown;
     }
 
+    // Hidden Mod: Smart Auto-Aim lock onto nearest target
+    if (this.mods.autoAim && this.player) {
+      const target = this.findAutoAimTarget(this.player);
+      if (target) {
+        const tx = target.x + target.vx * 0.04;
+        const ty = target.y - 6 + target.vy * 0.04;
+        aimAngle = Math.atan2(ty - (this.player.y - 6), tx - this.player.x);
+      }
+    }
+
     if (this.input.wantPickup) {
       this.pickupBufferTimer = 0.28;
     }
@@ -7573,9 +7914,21 @@ class GameEngine {
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
 
-    // Smooth flight tilt & walk stride phase
+    // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
       s.walkPhase += Math.abs(s.vx) * dt * 0.085;
+      if (Math.abs(s.vx) > 135 && Math.random() < 0.22) {
+        this.particles.push({
+          x: s.x - Math.sign(s.vx) * 6 + (Math.random() - 0.5) * 6,
+          y: s.y + (s.crouching ? 14 : 23),
+          vx: -s.vx * 0.16 + (Math.random() - 0.5) * 20,
+          vy: -14 - Math.random() * 20,
+          size: 2.5 + Math.random() * 2.5,
+          color: 'rgba(185, 175, 155, 0.45)',
+          life: 0.24,
+          maxLife: 0.24,
+        });
+      }
     } else if (s.grounded) {
       s.walkPhase *= Math.max(0, 1 - dt * 12);
     }
@@ -7799,7 +8152,7 @@ class GameEngine {
     const muzzleX = s.x + Math.cos(s.aimAngle) * 22;
     const muzzleY = s.y - 4 + Math.sin(s.aimAngle) * 22 + (isDual ? -5 : 0);
 
-    // Muzzle flash particle
+    // Muzzle flash particle + gunsmoke wisp
     this.particles.push({
       x: muzzleX,
       y: muzzleY,
@@ -7810,9 +8163,26 @@ class GameEngine {
       life: 0.06,
       maxLife: 0.06,
     });
+    if (wpn.id !== 'phasr' && wpn.id !== 'flame') {
+      this.particles.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: Math.cos(s.aimAngle) * 55 + (Math.random() - 0.5) * 18,
+        vy: -16 + Math.sin(s.aimAngle) * 35,
+        size: 3 + Math.random() * 2.5,
+        color: 'rgba(215, 222, 232, 0.35)',
+        life: 0.22,
+        maxLife: 0.22,
+      });
+    }
 
     const pellets = st.pellets || 1;
     const spreadRad = ((st.spread || 0) * Math.PI) / 180;
+    const isWallHack = s.isPlayer && Boolean(this.mods.wallHack);
+    const isLongRange = s.isPlayer && Boolean(this.mods.longRange);
+    const isMagic = s.isPlayer && Boolean(this.mods.magicBullet);
+    const rangeMult = isLongRange ? 3.2 : 1.0;
+    const speedMult = isLongRange ? 1.45 : 1.0;
 
     for (let i = 0; i < pellets; i++) {
       const ang = s.aimAngle + (Math.random() - 0.5) * spreadRad;
@@ -7821,74 +8191,88 @@ class GameEngine {
           kind: 'rocket',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * (wpn.id === 'rg6' ? 680 : 760),
-          vy: Math.sin(ang) * (wpn.id === 'rg6' ? 680 : 760),
+          vx: Math.cos(ang) * (wpn.id === 'rg6' ? 680 : 760) * speedMult,
+          vy: Math.sin(ang) * (wpn.id === 'rg6' ? 680 : 760) * speedMult,
           gravity: wpn.id === 'rg6' ? 540 : 0,
           damage: wpn.id === 'rg6' ? 75 : 92,
           blastRadius: wpn.id === 'rg6' ? 110 : 130,
-          life: 3.5,
-          maxLife: 3.5,
+          life: 3.5 * rangeMult,
+          maxLife: 3.5 * rangeMult,
         });
       } else if (wpn.id === 'flame') {
         this.projectiles.push({
           kind: 'flame',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * st.bulletSpeed + s.vx * 0.2,
-          vy: Math.sin(ang) * st.bulletSpeed + s.vy * 0.2,
+          vx: Math.cos(ang) * st.bulletSpeed * speedMult + s.vx * 0.2,
+          vy: Math.sin(ang) * st.bulletSpeed * speedMult + s.vy * 0.2,
           damage: st.damage,
-          life: 0.36,
-          maxLife: 0.36,
+          life: 0.36 * rangeMult,
+          maxLife: 0.36 * rangeMult,
         });
       } else if (wpn.id === 'sawgun') {
         this.projectiles.push({
           kind: 'saw',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * 720,
-          vy: Math.sin(ang) * 720,
+          vx: Math.cos(ang) * 720 * speedMult,
+          vy: Math.sin(ang) * 720 * speedMult,
           damage: 45,
           bounces: 4,
           spin: 0,
-          life: 2.6,
-          maxLife: 2.6,
+          life: 2.6 * rangeMult,
+          maxLife: 2.6 * rangeMult,
         });
       } else if (wpn.id === 'emp') {
         this.projectiles.push({
           kind: 'emp',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * 780,
-          vy: Math.sin(ang) * 780,
+          vx: Math.cos(ang) * 780 * speedMult,
+          vy: Math.sin(ang) * 780 * speedMult,
           damage: 38,
-          life: 1.8,
-          maxLife: 1.8,
+          life: 1.8 * rangeMult,
+          maxLife: 1.8 * rangeMult,
         });
       } else if (wpn.id === 'm93ba' || wpn.id === 'phasr') {
-        // High-velocity raycast beam
-        const maxDist = st.range || 1400;
-        const endX = muzzleX + Math.cos(ang) * maxDist;
-        const endY = muzzleY + Math.sin(ang) * maxDist;
-        const wallHit = raycastMap(this.map, muzzleX, muzzleY, endX, endY);
+        // High-velocity raycast beam (supports WallHack + LongRange + MagicBullet)
+        const maxDist = (st.range || 1400) * rangeMult;
+        let endX = muzzleX + Math.cos(ang) * maxDist;
+        let endY = muzzleY + Math.sin(ang) * maxDist;
+        if (isMagic) {
+          const mgTarget = this.findAutoAimTarget(s);
+          if (mgTarget && Math.hypot(mgTarget.x - muzzleX, mgTarget.y - muzzleY) <= maxDist) {
+            endX = mgTarget.x;
+            endY = mgTarget.y - 4;
+          }
+        }
+        const wallHit = isWallHack ? null : raycastMap(this.map, muzzleX, muzzleY, endX, endY);
         let hitX = wallHit ? wallHit.x : endX;
         let hitY = wallHit ? wallHit.y : endY;
-        const soldierHit = this.raycastSoldiers(muzzleX, muzzleY, hitX, hitY, s.id);
+        const soldierHit = this.raycastSoldiers(muzzleX, muzzleY, hitX, hitY, s.id, isMagic ? 34 : 19);
         if (soldierHit) {
           hitX = soldierHit.x;
           hitY = soldierHit.y;
@@ -7910,12 +8294,14 @@ class GameEngine {
           maxLife: 0.09,
         });
       } else {
-        const speed = st.bulletSpeed || 1300;
-        const range = st.range || 700;
+        const speed = (st.bulletSpeed || 1300) * speedMult;
+        const range = (st.range || 700) * rangeMult;
         this.projectiles.push({
           kind: 'bullet',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
@@ -7994,7 +8380,7 @@ class GameEngine {
     }
   }
 
-  raycastSoldiers(x1, y1, x2, y2, ignoreId) {
+  raycastSoldiers(x1, y1, x2, y2, ignoreId, hitRadius = 19) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const lenSq = dx * dx + dy * dy;
@@ -8005,11 +8391,10 @@ class GameEngine {
     for (const s of this.soldiers) {
       if (!s.alive || s.id === ignoreId) continue;
       if (this.mode === 'survival' && ignoreId !== 0 && !s.isPlayer) continue;
-      const r = 19;
       const t = Math.max(0, Math.min(1, ((s.x - x1) * dx + (s.y - 4 - y1) * dy) / lenSq));
       const px = x1 + dx * t;
       const py = y1 + dy * t;
-      if (Math.hypot(px - s.x, py - (s.y - 4)) <= r && t < bestT) {
+      if (Math.hypot(px - s.x, py - (s.y - 4)) <= hitRadius && t < bestT) {
         bestT = t;
         bestSoldier = { soldier: s, x: px, y: py };
       }
@@ -8030,6 +8415,26 @@ class GameEngine {
       p.prevX = p.x;
       p.prevY = p.y;
       if (p.gravity) p.vy += p.gravity * dt;
+
+      // Magic Bullet: gently steers projectile directly toward nearest enemy in flight
+      if (p.magic) {
+        let bestTgt = null;
+        let bestD = 560;
+        for (const s of this.soldiers) {
+          if (!s.alive || s.id === p.ownerId) continue;
+          const d = Math.hypot(s.x - p.x, (s.y - 6) - p.y);
+          if (d < bestD) { bestD = d; bestTgt = s; }
+        }
+        if (bestTgt) {
+          const spd = Math.hypot(p.vx, p.vy) || 900;
+          const desAng = Math.atan2((bestTgt.y - 6) - p.y, bestTgt.x - p.x);
+          const curAng = Math.atan2(p.vy, p.vx);
+          const diff = Math.atan2(Math.sin(desAng - curAng), Math.cos(desAng - curAng));
+          const nextAng = curAng + diff * Math.min(1, dt * 11);
+          p.vx = Math.cos(nextAng) * spd;
+          p.vy = Math.sin(nextAng) * spd;
+        }
+      }
 
       const nx = p.x + p.vx * dt;
       const ny = p.y + p.vy * dt;
@@ -8070,13 +8475,13 @@ class GameEngine {
         continue;
       }
 
-      // Wall raycast
-      const wallHit = raycastMap(this.map, p.prevX, p.prevY, nx, ny);
+      // Wall raycast (bypassed when WallHack bullet penetration is active!)
+      const wallHit = p.wallHack ? null : raycastMap(this.map, p.prevX, p.prevY, nx, ny);
       const endX = wallHit ? wallHit.x : nx;
       const endY = wallHit ? wallHit.y : ny;
 
       // Soldier hit check
-      const sHit = this.raycastSoldiers(p.prevX, p.prevY, endX, endY, p.ownerId);
+      const sHit = this.raycastSoldiers(p.prevX, p.prevY, endX, endY, p.ownerId, p.magic ? 25 : 19);
       if (sHit) {
         const owner = this.soldiers.find((s) => s.id === p.ownerId);
         if (p.kind === 'rocket') {
@@ -8441,7 +8846,7 @@ class GameEngine {
     const scales = st.zoomScales || [1];
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
     // Notice in weapons.json zoom_scales are <= 1.0 (e.g. 0.4 for 7x sniper = wider field of view!)
-    const baseScale = scales[idx] || 1;
+    const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
     const vw = this.renderer.viewW || 960;
@@ -8523,6 +8928,8 @@ class GameEngine {
       s: this.soldiers.map((s) => ({
         id: s.id,
         pid: s.peerId,
+        nm: s.name,
+        av: s.avatar,
         x: Math.round(s.x),
         y: Math.round(s.y),
         vx: Math.round(s.vx),
@@ -8585,6 +8992,8 @@ class GameEngine {
       for (const sd of snap.s) {
         let s = this.soldiers.find((x) => (sd.pid && x.peerId === sd.pid) || x.id === sd.id);
         if (!s) continue;
+        if (sd.nm) s.name = sd.nm;
+        if (sd.av) s.avatar = sd.av;
         s.targetX = sd.x;
         s.targetY = sd.y;
         s.targetVx = sd.vx;
@@ -8726,10 +9135,21 @@ const DEFAULT_PROFILE = {
   mods: {
     unlimitedAmmo: true,
     unlimitedNitro: true,
-    unlimitedBombs: true,
+    unlimitedBombs: false,
     godMode: false,
     rapidFire: false,
     superSpeed: false,
+    wallHack: false,
+    longRange: false,
+    magicBullet: false,
+    autoAim: false,
+    zoomBoost: 1,
+  },
+  hudPrefs: {
+    btnScale: 1,
+    opacity: 1,
+    stickRadius: 62,
+    buttons: {},
   },
   avatar: {
     skin: 'peach',
@@ -8752,6 +9172,7 @@ function loadProfile() {
       ...DEFAULT_PROFILE,
       ...parsed,
       mods: { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) },
+      hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
     };
   } catch {
@@ -8837,7 +9258,10 @@ avatarStudioCanvas.addEventListener('mousemove', (e) => {
 
 avatarNameInput.addEventListener('input', () => {
   profile.name = avatarNameInput.value.slice(0, 14) || 'Commando';
+  if (multiNameInput) multiNameInput.value = profile.name;
+  saveProfile();
   syncHomeRankCard();
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
 });
 
 // Quick Presets Strip
@@ -9423,11 +9847,50 @@ document.getElementById('btnSurvivalMode').addEventListener('click', () => {
   selectedMapId = 'survival';
   launchGame();
 });
+const multiNameInput = document.getElementById('multiNameInput');
+if (multiNameInput) {
+  multiNameInput.value = profile.name || 'Commando';
+  multiNameInput.addEventListener('input', () => {
+    profile.name = multiNameInput.value.slice(0, 14) || 'Commando';
+    avatarNameInput.value = profile.name;
+    saveProfile();
+    syncHomeRankCard();
+    roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+  });
+}
+
+const syncMicButtons = (isLive) => {
+  const bHud = document.getElementById('btnMic');
+  const bMul = document.getElementById('btnMultiMic');
+  if (bHud) {
+    bHud.classList.toggle('live', isLive);
+    bHud.textContent = isLive ? '🎙' : '🎤';
+  }
+  if (bMul) {
+    bMul.classList.toggle('live', isLive);
+    bMul.textContent = isLive ? '🎙 Mic LIVE' : '🎤 Mic OFF';
+  }
+};
+
+const handleToggleMic = async () => {
+  try {
+    const active = await roomNet.toggleMic();
+    syncMicButtons(active);
+  } catch (err) {
+    setMultiStatus(err.message || 'Allow Microphone access to use Voice Chat', 'err');
+  }
+};
+document.getElementById('btnMic')?.addEventListener('click', handleToggleMic);
+document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMic);
+
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
-document.getElementById('btnOpenMulti').addEventListener('click', () => showScreen('multi'));
+document.getElementById('btnOpenMulti').addEventListener('click', () => {
+  if (multiNameInput) multiNameInput.value = profile.name || 'Commando';
+  showScreen('multi');
+});
 document.getElementById('btnPlayBack').addEventListener('click', () => showScreen('home'));
 document.getElementById('btnArsenalBack').addEventListener('click', () => showScreen('home'));
 document.getElementById('btnMultiBack').addEventListener('click', () => showScreen('home'));
@@ -9690,15 +10153,249 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof l
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-const openPauseMods = () => {
+const settingsOverlay = document.getElementById('settingsOverlay');
+const hudCustomizeBar = document.getElementById('hudCustomizeBar');
+const secretModOverlay = document.getElementById('secretModOverlay');
+let isCustomizingHud = false;
+let customizeReturnScreen = 'menu';
+
+function applyHudPrefs() {
+  const hp = profile.hudPrefs || DEFAULT_PROFILE.hudPrefs;
+  const scale = Number(hp.btnScale) || 1;
+  const op = Number(hp.opacity) || 1;
+  const stickR = Number(hp.stickRadius) || 62;
+  game.touch.left.maxR = stickR;
+  game.touch.right.maxR = stickR + 6;
+  game.hudPrefs = { opacity: op };
+
+  document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
+    btn.style.opacity = String(op);
+    btn.style.transform = btn.id === 'tPickup' ? `translateX(-50%) scale(${scale})` : `scale(${scale})`;
+    const saved = hp.buttons && hp.buttons[btn.id];
+    if (saved) {
+      btn.style.left = `${saved.x}px`;
+      btn.style.top = `${saved.y}px`;
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      if (btn.id === 'tPickup') btn.style.transform = `scale(${scale})`;
+    } else {
+      btn.style.left = '';
+      btn.style.top = '';
+      btn.style.right = '';
+      btn.style.bottom = '';
+    }
+  });
+
+  const sScale = document.getElementById('setBtnScale');
+  const sOp = document.getElementById('setHudOpacity');
+  const sRad = document.getElementById('setStickRadius');
+  if (sScale) { sScale.value = scale; document.getElementById('valBtnScale').textContent = `${scale.toFixed(2)}x`; }
+  if (sOp) { sOp.value = op; document.getElementById('valHudOpacity').textContent = `${Math.round(op * 100)}%`; }
+  if (sRad) { sRad.value = stickR; document.getElementById('valStickRadius').textContent = `${stickR}px`; }
+}
+applyHudPrefs();
+
+document.getElementById('setBtnScale')?.addEventListener('input', (e) => {
+  profile.hudPrefs.btnScale = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setHudOpacity')?.addEventListener('input', (e) => {
+  profile.hudPrefs.opacity = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setStickRadius')?.addEventListener('input', (e) => {
+  profile.hudPrefs.stickRadius = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+
+const openSettings = (from) => {
+  customizeReturnScreen = from;
+  applyHudPrefs();
+  settingsOverlay.classList.remove('hidden');
+};
+document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
+document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
+  pauseOverlay.classList.add('hidden');
+  openSettings('playing');
+});
+document.getElementById('btnCloseSettings')?.addEventListener('click', () => {
+  settingsOverlay.classList.add('hidden');
+  if (customizeReturnScreen === 'playing' && game.state === 'paused') {
+    pauseOverlay.classList.remove('hidden');
+  }
+});
+document.getElementById('btnResetHudLayout')?.addEventListener('click', () => {
+  profile.hudPrefs.buttons = {};
+  saveProfile();
+  applyHudPrefs();
+});
+
+function setCustomizeHudMode(active) {
+  isCustomizingHud = active;
+  hudCustomizeBar.classList.toggle('hidden', !active);
+  if (active) {
+    settingsOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    touchActions.classList.remove('hidden');
+    tPickup.classList.remove('hidden');
+    document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.add('customizing'));
+  } else {
+    document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.remove('customizing'));
+    if (game.state === 'menu') {
+      hud.classList.add('hidden');
+      menuOverlay.classList.remove('hidden');
+    } else {
+      syncTouchVisibility();
+      if (game.state === 'paused') pauseOverlay.classList.remove('hidden');
+    }
+  }
+}
+
+document.getElementById('btnStartCustomizeHud')?.addEventListener('click', () => setCustomizeHudMode(true));
+document.getElementById('btnCustSave')?.addEventListener('click', () => {
+  saveProfile();
+  setCustomizeHudMode(false);
+});
+document.getElementById('btnCustReset')?.addEventListener('click', () => {
+  profile.hudPrefs.buttons = {};
+  saveProfile();
+  applyHudPrefs();
+});
+
+// Drag & drop HUD touch buttons when Customizing
+let dragBtn = null;
+let dragOffX = 0;
+let dragOffY = 0;
+document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
+    if (!isCustomizingHud) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragBtn = btn;
+    const pt = toStageCoords(e.clientX, e.clientY);
+    const curLeft = btn.offsetLeft;
+    const curTop = btn.offsetTop;
+    dragOffX = pt.x - curLeft;
+    dragOffY = pt.y - curTop;
+  });
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isCustomizingHud || !dragBtn) return;
+  const pt = toStageCoords(e.clientX, e.clientY);
+  const nx = Math.max(8, Math.min(renderer.viewW - 56, Math.round(pt.x - dragOffX)));
+  const ny = Math.max(48, Math.min(renderer.viewH - 52, Math.round(pt.y - dragOffY)));
+  profile.hudPrefs.buttons[dragBtn.id] = { x: nx, y: ny };
+  applyHudPrefs();
+});
+window.addEventListener('pointerup', () => {
+  dragBtn = null;
+});
+
+// ================= SECRET HIDDEN MOD VAULT (5x Tap Logo or Timer) =================
+const secretWpnSel = document.getElementById('secretWeaponSelect');
+if (secretWpnSel) {
+  Object.values(WEAPONS).forEach((w) => {
+    const opt = document.createElement('option');
+    opt.value = w.id;
+    opt.textContent = `${w.name} (${w.category})`;
+    secretWpnSel.appendChild(opt);
+  });
+}
+
+function openSecretModVault() {
+  syncModButtons();
+  const zBoost = String(profile.mods.zoomBoost || 1);
+  document.querySelectorAll('#secretZoomSeg button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.zoom === zBoost);
+  });
+  const tgtSel = document.getElementById('secretTargetSelect');
+  if (tgtSel) {
+    tgtSel.innerHTML = '<option value="">Custom Name Only</option>';
+    for (const s of game.soldiers || []) {
+      if (s.isPlayer) continue;
+      const opt = document.createElement('option');
+      opt.value = String(s.id);
+      opt.textContent = `Copy: ${s.name}`;
+      tgtSel.appendChild(opt);
+    }
+  }
+  if (game.state === 'playing') game.state = 'paused';
+  secretModOverlay.classList.remove('hidden');
+}
+
+function bindSecretFiveTap(el) {
+  if (!el) return;
+  let taps = 0;
+  let resetTimer = null;
+  el.addEventListener('click', () => {
+    taps++;
+    if (resetTimer) clearTimeout(resetTimer);
+    if (taps >= 5) {
+      taps = 0;
+      openSecretModVault();
+      return;
+    }
+    resetTimer = setTimeout(() => { taps = 0; }, 2000);
+  });
+}
+bindSecretFiveTap(document.getElementById('secretLogoTrigger'));
+bindSecretFiveTap(document.getElementById('modeBadge'));
+
+document.getElementById('btnCloseSecretMod')?.addEventListener('click', () => {
+  secretModOverlay.classList.add('hidden');
+  if (game.state === 'paused' && pauseOverlay.classList.contains('hidden')) {
+    game.state = 'playing';
+  }
+});
+
+document.querySelectorAll('#secretZoomSeg button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#secretZoomSeg button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    profile.mods.zoomBoost = Number(btn.dataset.zoom) || 1;
+    saveProfile();
+    game.setMods(profile.mods);
+  });
+});
+
+document.getElementById('btnSecretEquipWpn')?.addEventListener('click', () => {
+  const id = secretWpnSel.value;
+  if (game.player) {
+    game.equipCustomWeapon(id);
+  } else {
+    profile.starter = id;
+    saveProfile();
+    syncHomeRankCard();
+  }
+});
+
+document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => {
+  const tgtId = document.getElementById('secretTargetSelect').value;
+  const customNm = document.getElementById('secretSpoofName').value.trim();
+  const targetSoldier = tgtId ? game.soldiers.find((s) => String(s.id) === tgtId) : null;
+  const nextName = customNm || targetSoldier?.name || profile.name;
+  const nextAvatar = targetSoldier?.avatar ? { ...targetSoldier.avatar } : null;
+  profile.name = nextName.slice(0, 14);
+  if (nextAvatar) profile.avatar = nextAvatar;
+  avatarNameInput.value = profile.name;
+  if (multiNameInput) multiNameInput.value = profile.name;
+  saveProfile();
+  syncHomeRankCard();
+  game.impersonateSoldier(profile.name, nextAvatar);
+});
+
+const openPauseMenu = () => {
   if (game.state === 'playing') {
     game.state = 'paused';
-    syncModButtons();
     pauseOverlay.classList.remove('hidden');
   }
 };
-document.getElementById('btnPause').addEventListener('click', openPauseMods);
-document.getElementById('btnHudMods').addEventListener('click', openPauseMods);
+document.getElementById('btnPause').addEventListener('click', openPauseMenu);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';
@@ -9707,7 +10404,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') roomNet.disconnect();
+  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -9715,7 +10412,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') roomNet.disconnect();
+  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -9746,8 +10443,22 @@ pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
 
 const bindTouchBtn = (id, fn) => {
   const el = document.getElementById(id);
-  el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
-  el.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  if (!el) return;
+  let lastTouchTs = 0;
+  el.addEventListener('touchstart', (e) => {
+    if (isCustomizingHud) return;
+    lastTouchTs = Date.now();
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.ensureContext();
+    fn();
+  }, { passive: false });
+  el.addEventListener('click', (e) => {
+    if (isCustomizingHud) return;
+    if (Date.now() - lastTouchTs < 480) return;
+    e.stopPropagation();
+    fn();
+  });
 };
 bindTouchBtn('tPickup', () => { game.input.wantPickup = true; });
 bindTouchBtn('tZoom', () => { game.input.wantZoom = true; });
@@ -9758,17 +10469,30 @@ bindTouchBtn('tNade', () => { game.input.wantGrenade = true; });
 bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
 const tCrouchBtn = document.getElementById('tCrouch');
 if (tCrouchBtn) {
+  let lastCrouchTs = 0;
   const toggleTouchCrouch = () => {
     game.input.touchCrouch = !game.input.touchCrouch;
     tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
   };
-  tCrouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleTouchCrouch(); }, { passive: false });
-  tCrouchBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTouchCrouch(); });
+  tCrouchBtn.addEventListener('touchstart', (e) => {
+    if (isCustomizingHud) return;
+    lastCrouchTs = Date.now();
+    e.preventDefault();
+    e.stopPropagation();
+    toggleTouchCrouch();
+  }, { passive: false });
+  tCrouchBtn.addEventListener('click', (e) => {
+    if (isCustomizingHud) return;
+    if (Date.now() - lastCrouchTs < 480) return;
+    e.stopPropagation();
+    toggleTouchCrouch();
+  });
 }
 
 // Keyboard & Mouse
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement === avatarNameInput) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -9889,8 +10613,8 @@ const endTouch = (e) => {
     }
   }
 };
-canvas.addEventListener('touchend', endTouch);
-canvas.addEventListener('touchcancel', endTouch);
+window.addEventListener('touchend', endTouch);
+window.addEventListener('touchcancel', endTouch);
 
 // Main 60fps loop
 let lastTime = performance.now();

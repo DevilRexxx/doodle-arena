@@ -821,11 +821,12 @@ export function drawCommandoFigure(ctx, opts) {
 
   // Articulated 2-segment legs + tactical knee pads + Pro-Pack cleated boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
+  const stridePhase = grounded && walkPhase !== null ? walkPhase : (speedRatio > 0.1 ? elapsed * 18 : 0);
   const runAng = grounded
-    ? (walkPhase !== null ? Math.sin(walkPhase) * 0.68 * Math.min(1, 0.35 + speedRatio) : (speedRatio > 0.1 ? Math.sin(elapsed * 18) * 0.65 * speedRatio : 0))
+    ? Math.sin(stridePhase) * 0.68 * Math.min(1, 0.35 + speedRatio)
     : 0;
 
-  const drawLeg = (hipX, hipY, swing, shade) => {
+  const drawLeg = (hipX, hipY, swing, shade, phaseOff) => {
     ctx.save();
     ctx.translate(hipX, hipY);
     if (crouching) {
@@ -847,6 +848,7 @@ export function drawCommandoFigure(ctx, opts) {
       ctx.strokeStyle = '#12151b';
       ctx.lineWidth = 8.5;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.lineTo(facing * 4, 8);
@@ -856,19 +858,55 @@ export function drawCommandoFigure(ctx, opts) {
       ctx.lineWidth = 4.6;
       ctx.stroke();
     } else {
-      ctx.rotate(swing);
+      // Articulated hip -> knee bend -> shin for natural lifelike running stride
+      const ph = stridePhase + phaseOff;
+      const hipAng = Math.sin(ph) * 0.56 * speedRatio;
+      const lift = Math.max(0, -Math.cos(ph)) * speedRatio;
+      const kneeX = Math.sin(hipAng) * 8.5;
+      const kneeY = Math.cos(hipAng) * 8.5 - lift * 1.8;
+      const footX = kneeX + Math.sin(hipAng - lift * 0.85 * facing) * 8.2;
+      const footY = kneeY + Math.cos(hipAng - lift * 0.85 * facing) * 8.2;
+
       ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 8.5;
+      ctx.lineWidth = 8.6;
       ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(0, 16);
+      ctx.lineTo(kneeX, kneeY);
+      ctx.lineTo(footX, footY);
       ctx.stroke();
       ctx.strokeStyle = shade;
-      ctx.lineWidth = 4.6;
+      ctx.lineWidth = 4.8;
       ctx.stroke();
+      // Hard-shell tactical knee pad
       ctx.fillStyle = '#252a33';
-      ctx.fillRect(-3.2, 6, 6.4, 4);
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.roundRect(kneeX - 3, kneeY - 2.2, 6, 4.4, 1.5);
+      ctx.fill();
+      ctx.stroke();
+
+      const fx = footX - (facing > 0 ? 4 : 8.5);
+      const by = footY;
+      ctx.fillStyle = '#242932';
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(fx + (facing > 0 ? 1 : 2.5), by - 2.5);
+      ctx.lineTo(fx + (facing > 0 ? 8.5 : 10), by - 2.5);
+      ctx.lineTo(fx + 12.5, by + 3.2);
+      ctx.lineTo(fx, by + 3.2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillRect(fx + 1, by + 3.2, 3, 2);
+      ctx.fillRect(fx + 5.2, by + 3.2, 2.5, 2);
+      ctx.fillRect(fx + 8.8, by + 3.2, 3, 2);
+      ctx.restore();
+      return;
     }
 
     const bx = crouching ? facing * 1.5 : (!grounded ? -facing * 2 : 0);
@@ -894,8 +932,8 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   };
 
-  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark);
-  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants);
+  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark, Math.PI);
+  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants, 0);
 
   drawCommandoTorso(ctx, facing, breathe, suit);
 
@@ -1720,8 +1758,8 @@ export class GameRenderer {
         walkPhase: sWalk,
       });
 
-      // Name & Health Bar
-      if (!s.isPlayer || s.hp < s.maxHp) {
+      // Name & Health Bar (show player callsign visibly to everyone)
+      if (s.name) {
         const barW = 44;
         const bx = sx - barW / 2;
         const by = s.crouching ? sy - 38 : sy - 49;
@@ -1733,11 +1771,13 @@ export class GameRenderer {
         ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
         ctx.fillText(s.name, sx, by - 5);
 
-        ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
-        ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
-        const pct = Math.max(0, s.hp / s.maxHp);
-        ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
-        ctx.fillRect(bx, by, barW * pct, 4);
+        if (!s.isPlayer || s.hp < s.maxHp) {
+          ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
+          ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
+          const pct = Math.max(0, s.hp / s.maxHp);
+          ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
+          ctx.fillRect(bx, by, barW * pct, 4);
+        }
       }
     }
 
@@ -1826,6 +1866,36 @@ export class GameRenderer {
       }
     }
 
+    // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
+    if (game.mods?.wallHack && player) {
+      const px0 = lerpVal(player.prevX ?? player.x, player.x, alpha);
+      const py0 = lerpVal(player.prevY ?? player.y, player.y, alpha);
+      ctx.save();
+      for (const s of game.soldiers) {
+        if (!s.alive || s.isPlayer) continue;
+        const ex = lerpVal(s.prevX ?? s.x, s.x, alpha);
+        const ey = lerpVal(s.prevY ?? s.y, s.y, alpha);
+        const distM = Math.round(Math.hypot(ex - px0, ey - py0) / 32);
+        ctx.strokeStyle = 'rgba(255, 48, 79, 0.55)';
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(px0, py0 - 6);
+        ctx.lineTo(ex, ey - 6);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#ff2a55';
+        ctx.lineWidth = 2.2;
+        ctx.strokeRect(ex - 16, ey - 32, 32, 54);
+        ctx.fillStyle = '#ff2a55';
+        ctx.font = '900 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${s.name} [${distM}m] ♥${Math.ceil(s.hp)}`, ex, ey - 37);
+      }
+      ctx.restore();
+    }
+
     ctx.restore(); // end world transform
 
     if (map.theme === 'snow') {
@@ -1857,7 +1927,7 @@ export class GameRenderer {
     }
 
     if (game.useTouchControls && game.state === 'playing') {
-      this.drawTouchSticks(ctx, game.touch, w, h);
+      this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
     }
 
     ctx.restore();
@@ -2166,11 +2236,12 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawTouchSticks(ctx, touch, w, h) {
-    const restLeftX = 96;
-    const restLeftY = h - 88;
-    const restRightX = w - 96;
-    const restRightY = h - 88;
+  drawTouchSticks(ctx, touch, w, h, hudPrefs = null) {
+    const restLeftX = hudPrefs?.leftStick?.x !== undefined ? hudPrefs.leftStick.x * w : 96;
+    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 88;
+    const restRightX = hudPrefs?.rightStick?.x !== undefined ? hudPrefs.rightStick.x * w : w - 96;
+    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 88;
+    const padAlpha = hudPrefs?.opacity ?? 1;
 
     const drawPad = (st, rx, ry, isRight) => {
       const bx = st.active ? st.baseX : rx;
@@ -2180,6 +2251,7 @@ export class GameRenderer {
       const maxR = st.maxR;
 
       ctx.save();
+      ctx.globalAlpha = padAlpha;
       // Frosted tactical outer bezel
       ctx.fillStyle = 'rgba(12, 18, 28, 0.44)';
       ctx.strokeStyle = isRight

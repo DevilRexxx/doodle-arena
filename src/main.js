@@ -81,10 +81,21 @@ const DEFAULT_PROFILE = {
   mods: {
     unlimitedAmmo: true,
     unlimitedNitro: true,
-    unlimitedBombs: true,
+    unlimitedBombs: false,
     godMode: false,
     rapidFire: false,
     superSpeed: false,
+    wallHack: false,
+    longRange: false,
+    magicBullet: false,
+    autoAim: false,
+    zoomBoost: 1,
+  },
+  hudPrefs: {
+    btnScale: 1,
+    opacity: 1,
+    stickRadius: 62,
+    buttons: {},
   },
   avatar: {
     skin: 'peach',
@@ -107,6 +118,7 @@ function loadProfile() {
       ...DEFAULT_PROFILE,
       ...parsed,
       mods: { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) },
+      hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
     };
   } catch {
@@ -192,7 +204,10 @@ avatarStudioCanvas.addEventListener('mousemove', (e) => {
 
 avatarNameInput.addEventListener('input', () => {
   profile.name = avatarNameInput.value.slice(0, 14) || 'Commando';
+  if (multiNameInput) multiNameInput.value = profile.name;
+  saveProfile();
   syncHomeRankCard();
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
 });
 
 // Quick Presets Strip
@@ -778,11 +793,50 @@ document.getElementById('btnSurvivalMode').addEventListener('click', () => {
   selectedMapId = 'survival';
   launchGame();
 });
+const multiNameInput = document.getElementById('multiNameInput');
+if (multiNameInput) {
+  multiNameInput.value = profile.name || 'Commando';
+  multiNameInput.addEventListener('input', () => {
+    profile.name = multiNameInput.value.slice(0, 14) || 'Commando';
+    avatarNameInput.value = profile.name;
+    saveProfile();
+    syncHomeRankCard();
+    roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+  });
+}
+
+const syncMicButtons = (isLive) => {
+  const bHud = document.getElementById('btnMic');
+  const bMul = document.getElementById('btnMultiMic');
+  if (bHud) {
+    bHud.classList.toggle('live', isLive);
+    bHud.textContent = isLive ? '🎙' : '🎤';
+  }
+  if (bMul) {
+    bMul.classList.toggle('live', isLive);
+    bMul.textContent = isLive ? '🎙 Mic LIVE' : '🎤 Mic OFF';
+  }
+};
+
+const handleToggleMic = async () => {
+  try {
+    const active = await roomNet.toggleMic();
+    syncMicButtons(active);
+  } catch (err) {
+    setMultiStatus(err.message || 'Allow Microphone access to use Voice Chat', 'err');
+  }
+};
+document.getElementById('btnMic')?.addEventListener('click', handleToggleMic);
+document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMic);
+
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
-document.getElementById('btnOpenMulti').addEventListener('click', () => showScreen('multi'));
+document.getElementById('btnOpenMulti').addEventListener('click', () => {
+  if (multiNameInput) multiNameInput.value = profile.name || 'Commando';
+  showScreen('multi');
+});
 document.getElementById('btnPlayBack').addEventListener('click', () => showScreen('home'));
 document.getElementById('btnArsenalBack').addEventListener('click', () => showScreen('home'));
 document.getElementById('btnMultiBack').addEventListener('click', () => showScreen('home'));
@@ -1045,15 +1099,249 @@ if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof l
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
-const openPauseMods = () => {
+const settingsOverlay = document.getElementById('settingsOverlay');
+const hudCustomizeBar = document.getElementById('hudCustomizeBar');
+const secretModOverlay = document.getElementById('secretModOverlay');
+let isCustomizingHud = false;
+let customizeReturnScreen = 'menu';
+
+function applyHudPrefs() {
+  const hp = profile.hudPrefs || DEFAULT_PROFILE.hudPrefs;
+  const scale = Number(hp.btnScale) || 1;
+  const op = Number(hp.opacity) || 1;
+  const stickR = Number(hp.stickRadius) || 62;
+  game.touch.left.maxR = stickR;
+  game.touch.right.maxR = stickR + 6;
+  game.hudPrefs = { opacity: op };
+
+  document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
+    btn.style.opacity = String(op);
+    btn.style.transform = btn.id === 'tPickup' ? `translateX(-50%) scale(${scale})` : `scale(${scale})`;
+    const saved = hp.buttons && hp.buttons[btn.id];
+    if (saved) {
+      btn.style.left = `${saved.x}px`;
+      btn.style.top = `${saved.y}px`;
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+      if (btn.id === 'tPickup') btn.style.transform = `scale(${scale})`;
+    } else {
+      btn.style.left = '';
+      btn.style.top = '';
+      btn.style.right = '';
+      btn.style.bottom = '';
+    }
+  });
+
+  const sScale = document.getElementById('setBtnScale');
+  const sOp = document.getElementById('setHudOpacity');
+  const sRad = document.getElementById('setStickRadius');
+  if (sScale) { sScale.value = scale; document.getElementById('valBtnScale').textContent = `${scale.toFixed(2)}x`; }
+  if (sOp) { sOp.value = op; document.getElementById('valHudOpacity').textContent = `${Math.round(op * 100)}%`; }
+  if (sRad) { sRad.value = stickR; document.getElementById('valStickRadius').textContent = `${stickR}px`; }
+}
+applyHudPrefs();
+
+document.getElementById('setBtnScale')?.addEventListener('input', (e) => {
+  profile.hudPrefs.btnScale = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setHudOpacity')?.addEventListener('input', (e) => {
+  profile.hudPrefs.opacity = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setStickRadius')?.addEventListener('input', (e) => {
+  profile.hudPrefs.stickRadius = Number(e.target.value);
+  saveProfile();
+  applyHudPrefs();
+});
+
+const openSettings = (from) => {
+  customizeReturnScreen = from;
+  applyHudPrefs();
+  settingsOverlay.classList.remove('hidden');
+};
+document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
+document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
+  pauseOverlay.classList.add('hidden');
+  openSettings('playing');
+});
+document.getElementById('btnCloseSettings')?.addEventListener('click', () => {
+  settingsOverlay.classList.add('hidden');
+  if (customizeReturnScreen === 'playing' && game.state === 'paused') {
+    pauseOverlay.classList.remove('hidden');
+  }
+});
+document.getElementById('btnResetHudLayout')?.addEventListener('click', () => {
+  profile.hudPrefs.buttons = {};
+  saveProfile();
+  applyHudPrefs();
+});
+
+function setCustomizeHudMode(active) {
+  isCustomizingHud = active;
+  hudCustomizeBar.classList.toggle('hidden', !active);
+  if (active) {
+    settingsOverlay.classList.add('hidden');
+    pauseOverlay.classList.add('hidden');
+    menuOverlay.classList.add('hidden');
+    hud.classList.remove('hidden');
+    touchActions.classList.remove('hidden');
+    tPickup.classList.remove('hidden');
+    document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.add('customizing'));
+  } else {
+    document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.remove('customizing'));
+    if (game.state === 'menu') {
+      hud.classList.add('hidden');
+      menuOverlay.classList.remove('hidden');
+    } else {
+      syncTouchVisibility();
+      if (game.state === 'paused') pauseOverlay.classList.remove('hidden');
+    }
+  }
+}
+
+document.getElementById('btnStartCustomizeHud')?.addEventListener('click', () => setCustomizeHudMode(true));
+document.getElementById('btnCustSave')?.addEventListener('click', () => {
+  saveProfile();
+  setCustomizeHudMode(false);
+});
+document.getElementById('btnCustReset')?.addEventListener('click', () => {
+  profile.hudPrefs.buttons = {};
+  saveProfile();
+  applyHudPrefs();
+});
+
+// Drag & drop HUD touch buttons when Customizing
+let dragBtn = null;
+let dragOffX = 0;
+let dragOffY = 0;
+document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
+  btn.addEventListener('pointerdown', (e) => {
+    if (!isCustomizingHud) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragBtn = btn;
+    const pt = toStageCoords(e.clientX, e.clientY);
+    const curLeft = btn.offsetLeft;
+    const curTop = btn.offsetTop;
+    dragOffX = pt.x - curLeft;
+    dragOffY = pt.y - curTop;
+  });
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isCustomizingHud || !dragBtn) return;
+  const pt = toStageCoords(e.clientX, e.clientY);
+  const nx = Math.max(8, Math.min(renderer.viewW - 56, Math.round(pt.x - dragOffX)));
+  const ny = Math.max(48, Math.min(renderer.viewH - 52, Math.round(pt.y - dragOffY)));
+  profile.hudPrefs.buttons[dragBtn.id] = { x: nx, y: ny };
+  applyHudPrefs();
+});
+window.addEventListener('pointerup', () => {
+  dragBtn = null;
+});
+
+// ================= SECRET HIDDEN MOD VAULT (5x Tap Logo or Timer) =================
+const secretWpnSel = document.getElementById('secretWeaponSelect');
+if (secretWpnSel) {
+  Object.values(WEAPONS).forEach((w) => {
+    const opt = document.createElement('option');
+    opt.value = w.id;
+    opt.textContent = `${w.name} (${w.category})`;
+    secretWpnSel.appendChild(opt);
+  });
+}
+
+function openSecretModVault() {
+  syncModButtons();
+  const zBoost = String(profile.mods.zoomBoost || 1);
+  document.querySelectorAll('#secretZoomSeg button').forEach((b) => {
+    b.classList.toggle('active', b.dataset.zoom === zBoost);
+  });
+  const tgtSel = document.getElementById('secretTargetSelect');
+  if (tgtSel) {
+    tgtSel.innerHTML = '<option value="">Custom Name Only</option>';
+    for (const s of game.soldiers || []) {
+      if (s.isPlayer) continue;
+      const opt = document.createElement('option');
+      opt.value = String(s.id);
+      opt.textContent = `Copy: ${s.name}`;
+      tgtSel.appendChild(opt);
+    }
+  }
+  if (game.state === 'playing') game.state = 'paused';
+  secretModOverlay.classList.remove('hidden');
+}
+
+function bindSecretFiveTap(el) {
+  if (!el) return;
+  let taps = 0;
+  let resetTimer = null;
+  el.addEventListener('click', () => {
+    taps++;
+    if (resetTimer) clearTimeout(resetTimer);
+    if (taps >= 5) {
+      taps = 0;
+      openSecretModVault();
+      return;
+    }
+    resetTimer = setTimeout(() => { taps = 0; }, 2000);
+  });
+}
+bindSecretFiveTap(document.getElementById('secretLogoTrigger'));
+bindSecretFiveTap(document.getElementById('modeBadge'));
+
+document.getElementById('btnCloseSecretMod')?.addEventListener('click', () => {
+  secretModOverlay.classList.add('hidden');
+  if (game.state === 'paused' && pauseOverlay.classList.contains('hidden')) {
+    game.state = 'playing';
+  }
+});
+
+document.querySelectorAll('#secretZoomSeg button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#secretZoomSeg button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    profile.mods.zoomBoost = Number(btn.dataset.zoom) || 1;
+    saveProfile();
+    game.setMods(profile.mods);
+  });
+});
+
+document.getElementById('btnSecretEquipWpn')?.addEventListener('click', () => {
+  const id = secretWpnSel.value;
+  if (game.player) {
+    game.equipCustomWeapon(id);
+  } else {
+    profile.starter = id;
+    saveProfile();
+    syncHomeRankCard();
+  }
+});
+
+document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => {
+  const tgtId = document.getElementById('secretTargetSelect').value;
+  const customNm = document.getElementById('secretSpoofName').value.trim();
+  const targetSoldier = tgtId ? game.soldiers.find((s) => String(s.id) === tgtId) : null;
+  const nextName = customNm || targetSoldier?.name || profile.name;
+  const nextAvatar = targetSoldier?.avatar ? { ...targetSoldier.avatar } : null;
+  profile.name = nextName.slice(0, 14);
+  if (nextAvatar) profile.avatar = nextAvatar;
+  avatarNameInput.value = profile.name;
+  if (multiNameInput) multiNameInput.value = profile.name;
+  saveProfile();
+  syncHomeRankCard();
+  game.impersonateSoldier(profile.name, nextAvatar);
+});
+
+const openPauseMenu = () => {
   if (game.state === 'playing') {
     game.state = 'paused';
-    syncModButtons();
     pauseOverlay.classList.remove('hidden');
   }
 };
-document.getElementById('btnPause').addEventListener('click', openPauseMods);
-document.getElementById('btnHudMods').addEventListener('click', openPauseMods);
+document.getElementById('btnPause').addEventListener('click', openPauseMenu);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';
@@ -1062,7 +1350,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') roomNet.disconnect();
+  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -1070,7 +1358,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') roomNet.disconnect();
+  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -1101,8 +1389,22 @@ pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
 
 const bindTouchBtn = (id, fn) => {
   const el = document.getElementById(id);
-  el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
-  el.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+  if (!el) return;
+  let lastTouchTs = 0;
+  el.addEventListener('touchstart', (e) => {
+    if (isCustomizingHud) return;
+    lastTouchTs = Date.now();
+    e.preventDefault();
+    e.stopPropagation();
+    sfx.ensureContext();
+    fn();
+  }, { passive: false });
+  el.addEventListener('click', (e) => {
+    if (isCustomizingHud) return;
+    if (Date.now() - lastTouchTs < 480) return;
+    e.stopPropagation();
+    fn();
+  });
 };
 bindTouchBtn('tPickup', () => { game.input.wantPickup = true; });
 bindTouchBtn('tZoom', () => { game.input.wantZoom = true; });
@@ -1113,17 +1415,30 @@ bindTouchBtn('tNade', () => { game.input.wantGrenade = true; });
 bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
 const tCrouchBtn = document.getElementById('tCrouch');
 if (tCrouchBtn) {
+  let lastCrouchTs = 0;
   const toggleTouchCrouch = () => {
     game.input.touchCrouch = !game.input.touchCrouch;
     tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
   };
-  tCrouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleTouchCrouch(); }, { passive: false });
-  tCrouchBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTouchCrouch(); });
+  tCrouchBtn.addEventListener('touchstart', (e) => {
+    if (isCustomizingHud) return;
+    lastCrouchTs = Date.now();
+    e.preventDefault();
+    e.stopPropagation();
+    toggleTouchCrouch();
+  }, { passive: false });
+  tCrouchBtn.addEventListener('click', (e) => {
+    if (isCustomizingHud) return;
+    if (Date.now() - lastCrouchTs < 480) return;
+    e.stopPropagation();
+    toggleTouchCrouch();
+  });
 }
 
 // Keyboard & Mouse
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement === avatarNameInput) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -1244,8 +1559,8 @@ const endTouch = (e) => {
     }
   }
 };
-canvas.addEventListener('touchend', endTouch);
-canvas.addEventListener('touchcancel', endTouch);
+window.addEventListener('touchend', endTouch);
+window.addEventListener('touchcancel', endTouch);
 
 // Main 60fps loop
 let lastTime = performance.now();

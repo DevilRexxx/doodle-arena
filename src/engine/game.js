@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx.js';
 import {
   canSoldierStand,
   findClearPoint,
+  hasLineOfSight,
   raycastMap,
   resolveMapCircle,
   resolveSoldierMap,
@@ -73,10 +74,15 @@ export class GameEngine {
     this.mods = {
       unlimitedAmmo: true,
       unlimitedNitro: true,
-      unlimitedBombs: true,
+      unlimitedBombs: false,
       godMode: false,
       rapidFire: false,
       superSpeed: false,
+      wallHack: false,
+      longRange: false,
+      magicBullet: false,
+      autoAim: false,
+      zoomBoost: 1,
     };
 
     this.accumulator = 0;
@@ -142,6 +148,51 @@ export class GameEngine {
       }
     }
     this.emitHud();
+  }
+
+  equipCustomWeapon(weaponId) {
+    if (!WEAPONS[weaponId] || !this.player) return;
+    const stats = WEAPONS[weaponId];
+    if (stats.category === 'nade') {
+      this.player.activeGrenade = weaponId;
+      this.player.grenades[weaponId] = Math.max(5, this.player.grenades[weaponId] || 5);
+    } else {
+      this.player.weapons[this.player.activeSlot] = makeWeaponInstance(weaponId);
+      this.player.dualWeapon = null;
+      this.camera.zoomIdx = 0;
+    }
+    sfx.playPickup();
+    this.emitHud();
+  }
+
+  impersonateSoldier(name, avatar) {
+    const cleanName = (name || this.playerName || 'Commando').trim().slice(0, 14) || 'Commando';
+    this.playerName = cleanName;
+    if (avatar) this.playerAvatar = { ...this.playerAvatar, ...avatar };
+    if (this.player) {
+      this.player.name = cleanName;
+      if (avatar) this.player.avatar = { ...this.player.avatar, ...avatar };
+    }
+    if (this.net) {
+      this.net.updateProfile({ name: cleanName, avatar: this.playerAvatar });
+    }
+    this.emitHud();
+  }
+
+  findAutoAimTarget(s) {
+    if (!s || !s.alive) return null;
+    const maxRange = this.mods.longRange ? 2600 : 1200;
+    let best = null;
+    let bestDist = maxRange;
+    for (const other of this.soldiers) {
+      if (!other.alive || other.id === s.id) continue;
+      const d = Math.hypot(other.x - s.x, other.y - s.y);
+      if (d > bestDist) continue;
+      if (!this.mods.wallHack && !hasLineOfSight(this.map, s.x, s.y - 6, other.x, other.y - 6)) continue;
+      bestDist = d;
+      best = other;
+    }
+    return best;
   }
 
   startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName, mods }) {
@@ -731,6 +782,16 @@ export class GameEngine {
       shoot = this.input.mouseDown;
     }
 
+    // Hidden Mod: Smart Auto-Aim lock onto nearest target
+    if (this.mods.autoAim && this.player) {
+      const target = this.findAutoAimTarget(this.player);
+      if (target) {
+        const tx = target.x + target.vx * 0.04;
+        const ty = target.y - 6 + target.vy * 0.04;
+        aimAngle = Math.atan2(ty - (this.player.y - 6), tx - this.player.x);
+      }
+    }
+
     if (this.input.wantPickup) {
       this.pickupBufferTimer = 0.28;
     }
@@ -886,9 +947,21 @@ export class GameEngine {
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
 
-    // Smooth flight tilt & walk stride phase
+    // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
       s.walkPhase += Math.abs(s.vx) * dt * 0.085;
+      if (Math.abs(s.vx) > 135 && Math.random() < 0.22) {
+        this.particles.push({
+          x: s.x - Math.sign(s.vx) * 6 + (Math.random() - 0.5) * 6,
+          y: s.y + (s.crouching ? 14 : 23),
+          vx: -s.vx * 0.16 + (Math.random() - 0.5) * 20,
+          vy: -14 - Math.random() * 20,
+          size: 2.5 + Math.random() * 2.5,
+          color: 'rgba(185, 175, 155, 0.45)',
+          life: 0.24,
+          maxLife: 0.24,
+        });
+      }
     } else if (s.grounded) {
       s.walkPhase *= Math.max(0, 1 - dt * 12);
     }
@@ -1112,7 +1185,7 @@ export class GameEngine {
     const muzzleX = s.x + Math.cos(s.aimAngle) * 22;
     const muzzleY = s.y - 4 + Math.sin(s.aimAngle) * 22 + (isDual ? -5 : 0);
 
-    // Muzzle flash particle
+    // Muzzle flash particle + gunsmoke wisp
     this.particles.push({
       x: muzzleX,
       y: muzzleY,
@@ -1123,9 +1196,26 @@ export class GameEngine {
       life: 0.06,
       maxLife: 0.06,
     });
+    if (wpn.id !== 'phasr' && wpn.id !== 'flame') {
+      this.particles.push({
+        x: muzzleX,
+        y: muzzleY,
+        vx: Math.cos(s.aimAngle) * 55 + (Math.random() - 0.5) * 18,
+        vy: -16 + Math.sin(s.aimAngle) * 35,
+        size: 3 + Math.random() * 2.5,
+        color: 'rgba(215, 222, 232, 0.35)',
+        life: 0.22,
+        maxLife: 0.22,
+      });
+    }
 
     const pellets = st.pellets || 1;
     const spreadRad = ((st.spread || 0) * Math.PI) / 180;
+    const isWallHack = s.isPlayer && Boolean(this.mods.wallHack);
+    const isLongRange = s.isPlayer && Boolean(this.mods.longRange);
+    const isMagic = s.isPlayer && Boolean(this.mods.magicBullet);
+    const rangeMult = isLongRange ? 3.2 : 1.0;
+    const speedMult = isLongRange ? 1.45 : 1.0;
 
     for (let i = 0; i < pellets; i++) {
       const ang = s.aimAngle + (Math.random() - 0.5) * spreadRad;
@@ -1134,74 +1224,88 @@ export class GameEngine {
           kind: 'rocket',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * (wpn.id === 'rg6' ? 680 : 760),
-          vy: Math.sin(ang) * (wpn.id === 'rg6' ? 680 : 760),
+          vx: Math.cos(ang) * (wpn.id === 'rg6' ? 680 : 760) * speedMult,
+          vy: Math.sin(ang) * (wpn.id === 'rg6' ? 680 : 760) * speedMult,
           gravity: wpn.id === 'rg6' ? 540 : 0,
           damage: wpn.id === 'rg6' ? 75 : 92,
           blastRadius: wpn.id === 'rg6' ? 110 : 130,
-          life: 3.5,
-          maxLife: 3.5,
+          life: 3.5 * rangeMult,
+          maxLife: 3.5 * rangeMult,
         });
       } else if (wpn.id === 'flame') {
         this.projectiles.push({
           kind: 'flame',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * st.bulletSpeed + s.vx * 0.2,
-          vy: Math.sin(ang) * st.bulletSpeed + s.vy * 0.2,
+          vx: Math.cos(ang) * st.bulletSpeed * speedMult + s.vx * 0.2,
+          vy: Math.sin(ang) * st.bulletSpeed * speedMult + s.vy * 0.2,
           damage: st.damage,
-          life: 0.36,
-          maxLife: 0.36,
+          life: 0.36 * rangeMult,
+          maxLife: 0.36 * rangeMult,
         });
       } else if (wpn.id === 'sawgun') {
         this.projectiles.push({
           kind: 'saw',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * 720,
-          vy: Math.sin(ang) * 720,
+          vx: Math.cos(ang) * 720 * speedMult,
+          vy: Math.sin(ang) * 720 * speedMult,
           damage: 45,
           bounces: 4,
           spin: 0,
-          life: 2.6,
-          maxLife: 2.6,
+          life: 2.6 * rangeMult,
+          maxLife: 2.6 * rangeMult,
         });
       } else if (wpn.id === 'emp') {
         this.projectiles.push({
           kind: 'emp',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
           prevY: muzzleY,
-          vx: Math.cos(ang) * 780,
-          vy: Math.sin(ang) * 780,
+          vx: Math.cos(ang) * 780 * speedMult,
+          vy: Math.sin(ang) * 780 * speedMult,
           damage: 38,
-          life: 1.8,
-          maxLife: 1.8,
+          life: 1.8 * rangeMult,
+          maxLife: 1.8 * rangeMult,
         });
       } else if (wpn.id === 'm93ba' || wpn.id === 'phasr') {
-        // High-velocity raycast beam
-        const maxDist = st.range || 1400;
-        const endX = muzzleX + Math.cos(ang) * maxDist;
-        const endY = muzzleY + Math.sin(ang) * maxDist;
-        const wallHit = raycastMap(this.map, muzzleX, muzzleY, endX, endY);
+        // High-velocity raycast beam (supports WallHack + LongRange + MagicBullet)
+        const maxDist = (st.range || 1400) * rangeMult;
+        let endX = muzzleX + Math.cos(ang) * maxDist;
+        let endY = muzzleY + Math.sin(ang) * maxDist;
+        if (isMagic) {
+          const mgTarget = this.findAutoAimTarget(s);
+          if (mgTarget && Math.hypot(mgTarget.x - muzzleX, mgTarget.y - muzzleY) <= maxDist) {
+            endX = mgTarget.x;
+            endY = mgTarget.y - 4;
+          }
+        }
+        const wallHit = isWallHack ? null : raycastMap(this.map, muzzleX, muzzleY, endX, endY);
         let hitX = wallHit ? wallHit.x : endX;
         let hitY = wallHit ? wallHit.y : endY;
-        const soldierHit = this.raycastSoldiers(muzzleX, muzzleY, hitX, hitY, s.id);
+        const soldierHit = this.raycastSoldiers(muzzleX, muzzleY, hitX, hitY, s.id, isMagic ? 34 : 19);
         if (soldierHit) {
           hitX = soldierHit.x;
           hitY = soldierHit.y;
@@ -1223,12 +1327,14 @@ export class GameEngine {
           maxLife: 0.09,
         });
       } else {
-        const speed = st.bulletSpeed || 1300;
-        const range = st.range || 700;
+        const speed = (st.bulletSpeed || 1300) * speedMult;
+        const range = (st.range || 700) * rangeMult;
         this.projectiles.push({
           kind: 'bullet',
           weaponId: wpn.id,
           ownerId: s.id,
+          wallHack: isWallHack,
+          magic: isMagic,
           x: muzzleX,
           y: muzzleY,
           prevX: muzzleX,
@@ -1307,7 +1413,7 @@ export class GameEngine {
     }
   }
 
-  raycastSoldiers(x1, y1, x2, y2, ignoreId) {
+  raycastSoldiers(x1, y1, x2, y2, ignoreId, hitRadius = 19) {
     const dx = x2 - x1;
     const dy = y2 - y1;
     const lenSq = dx * dx + dy * dy;
@@ -1318,11 +1424,10 @@ export class GameEngine {
     for (const s of this.soldiers) {
       if (!s.alive || s.id === ignoreId) continue;
       if (this.mode === 'survival' && ignoreId !== 0 && !s.isPlayer) continue;
-      const r = 19;
       const t = Math.max(0, Math.min(1, ((s.x - x1) * dx + (s.y - 4 - y1) * dy) / lenSq));
       const px = x1 + dx * t;
       const py = y1 + dy * t;
-      if (Math.hypot(px - s.x, py - (s.y - 4)) <= r && t < bestT) {
+      if (Math.hypot(px - s.x, py - (s.y - 4)) <= hitRadius && t < bestT) {
         bestT = t;
         bestSoldier = { soldier: s, x: px, y: py };
       }
@@ -1343,6 +1448,26 @@ export class GameEngine {
       p.prevX = p.x;
       p.prevY = p.y;
       if (p.gravity) p.vy += p.gravity * dt;
+
+      // Magic Bullet: gently steers projectile directly toward nearest enemy in flight
+      if (p.magic) {
+        let bestTgt = null;
+        let bestD = 560;
+        for (const s of this.soldiers) {
+          if (!s.alive || s.id === p.ownerId) continue;
+          const d = Math.hypot(s.x - p.x, (s.y - 6) - p.y);
+          if (d < bestD) { bestD = d; bestTgt = s; }
+        }
+        if (bestTgt) {
+          const spd = Math.hypot(p.vx, p.vy) || 900;
+          const desAng = Math.atan2((bestTgt.y - 6) - p.y, bestTgt.x - p.x);
+          const curAng = Math.atan2(p.vy, p.vx);
+          const diff = Math.atan2(Math.sin(desAng - curAng), Math.cos(desAng - curAng));
+          const nextAng = curAng + diff * Math.min(1, dt * 11);
+          p.vx = Math.cos(nextAng) * spd;
+          p.vy = Math.sin(nextAng) * spd;
+        }
+      }
 
       const nx = p.x + p.vx * dt;
       const ny = p.y + p.vy * dt;
@@ -1383,13 +1508,13 @@ export class GameEngine {
         continue;
       }
 
-      // Wall raycast
-      const wallHit = raycastMap(this.map, p.prevX, p.prevY, nx, ny);
+      // Wall raycast (bypassed when WallHack bullet penetration is active!)
+      const wallHit = p.wallHack ? null : raycastMap(this.map, p.prevX, p.prevY, nx, ny);
       const endX = wallHit ? wallHit.x : nx;
       const endY = wallHit ? wallHit.y : ny;
 
       // Soldier hit check
-      const sHit = this.raycastSoldiers(p.prevX, p.prevY, endX, endY, p.ownerId);
+      const sHit = this.raycastSoldiers(p.prevX, p.prevY, endX, endY, p.ownerId, p.magic ? 25 : 19);
       if (sHit) {
         const owner = this.soldiers.find((s) => s.id === p.ownerId);
         if (p.kind === 'rocket') {
@@ -1754,7 +1879,7 @@ export class GameEngine {
     const scales = st.zoomScales || [1];
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
     // Notice in weapons.json zoom_scales are <= 1.0 (e.g. 0.4 for 7x sniper = wider field of view!)
-    const baseScale = scales[idx] || 1;
+    const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
     const vw = this.renderer.viewW || 960;
@@ -1836,6 +1961,8 @@ export class GameEngine {
       s: this.soldiers.map((s) => ({
         id: s.id,
         pid: s.peerId,
+        nm: s.name,
+        av: s.avatar,
         x: Math.round(s.x),
         y: Math.round(s.y),
         vx: Math.round(s.vx),
@@ -1898,6 +2025,8 @@ export class GameEngine {
       for (const sd of snap.s) {
         let s = this.soldiers.find((x) => (sd.pid && x.peerId === sd.pid) || x.id === sd.id);
         if (!s) continue;
+        if (sd.nm) s.name = sd.nm;
+        if (sd.av) s.avatar = sd.av;
         s.targetX = sd.x;
         s.targetY = sd.y;
         s.targetVx = sd.vx;

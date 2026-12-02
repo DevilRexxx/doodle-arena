@@ -294,6 +294,90 @@ export class RoomNetwork {
     this.hostConnected = false;
 
     this.hbTimer = null;
+    this.micStream = null;
+    this.micEnabled = false;
+    this.remoteAudioEls = new Map();
+  }
+
+  _bindRemoteVoice(pc, key) {
+    if (!pc || typeof document === 'undefined') return;
+    pc.ontrack = (ev) => {
+      const stream = ev.streams && ev.streams[0] ? ev.streams[0] : new MediaStream([ev.track]);
+      let audio = this.remoteAudioEls.get(key);
+      if (!audio) {
+        audio = document.createElement('audio');
+        audio.autoplay = true;
+        audio.playsInline = true;
+        this.remoteAudioEls.set(key, audio);
+      }
+      audio.srcObject = stream;
+      audio.play?.().catch(() => {});
+    };
+    if (this.micStream) {
+      for (const tr of this.micStream.getAudioTracks()) {
+        pc.addTrack(tr, this.micStream);
+      }
+    }
+  }
+
+  async toggleMic() {
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      throw new Error('Microphone not supported on this browser');
+    }
+    if (this.micEnabled && this.micStream) {
+      for (const tr of this.micStream.getAudioTracks()) tr.enabled = false;
+      this.micEnabled = false;
+      this.emitStatus('Mic Muted 🔇', 'info');
+      return false;
+    }
+    if (!this.micStream) {
+      this.micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      const attachAndRenegotiate = async (pc, isHostSide, peerId) => {
+        if (!pc) return;
+        for (const tr of this.micStream.getAudioTracks()) {
+          pc.addTrack(tr, this.micStream);
+        }
+        try {
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          if (this.mode === 'online' && this.mqtt?.connected) {
+            if (isHostSide) {
+              this.mqtt.publish(`da/room/v1/${this.roomCode}/dn/${peerId}`, { type: 'reoffer', sdp: pc.localDescription });
+            } else {
+              this._sendToHostOnline({ type: 'offer', peerId: this.localPeerId, name: this.localProfile.name, avatar: this.localProfile.avatar, sdp: pc.localDescription });
+            }
+          }
+        } catch { /* ignore */ }
+      };
+      if (this.role === 'client' && this.hostPc) {
+        await attachAndRenegotiate(this.hostPc, false, null);
+      } else if (this.role === 'host') {
+        for (const p of this.peers.values()) {
+          await attachAndRenegotiate(p.pc, true, p.peerId);
+        }
+      }
+    } else {
+      for (const tr of this.micStream.getAudioTracks()) tr.enabled = true;
+    }
+    this.micEnabled = true;
+    this.emitStatus('Voice Mic LIVE 🎤', 'ok');
+    return true;
+  }
+
+  updateProfile(profile) {
+    this.localProfile = { ...this.localProfile, ...profile };
+    if (this.role === 'host') {
+      this.updateConfig(this.roomConfig);
+    } else if (this.role === 'client') {
+      this.sendToHost({
+        type: 'profile_upd',
+        peerId: this.localPeerId,
+        name: this.localProfile.name,
+        avatar: this.localProfile.avatar,
+      });
+    }
   }
 
   getRoster() {
@@ -420,6 +504,7 @@ export class RoomNetwork {
       try {
         const pc = new RTCPeerConnection(ICE_ONLINE);
         this.hostPc = pc;
+        this._bindRemoteVoice(pc, 'host');
         const dc = pc.createDataChannel('game', { ordered: false, maxRetransmits: 0 });
         this.hostDc = dc;
         dc.onopen = () => {
@@ -486,26 +571,30 @@ export class RoomNetwork {
     if (msg.type === 'offer' && typeof RTCPeerConnection !== 'undefined') {
       const peer = this._upsertPeer(msg.peerId, msg.name, msg.avatar, 'WSS');
       try {
-        const pc = new RTCPeerConnection(ICE_ONLINE);
+        const pc = peer.pc || new RTCPeerConnection(ICE_ONLINE);
+        const isNew = !peer.pc;
         peer.pc = pc;
-        pc.ondatachannel = (ev) => {
-          peer.dc = ev.channel;
-          ev.channel.onopen = () => {
-            peer.via = 'P2P';
-            this.emitRoster();
+        if (isNew) {
+          this._bindRemoteVoice(pc, peer.peerId);
+          pc.ondatachannel = (ev) => {
+            peer.dc = ev.channel;
+            ev.channel.onopen = () => {
+              peer.via = 'P2P';
+              this.emitRoster();
+            };
+            ev.channel.onmessage = (mEv) => {
+              try { this._hostHandleGameplayMsg(peer.peerId, JSON.parse(mEv.data)); } catch { /* ignore */ }
+            };
           };
-          ev.channel.onmessage = (mEv) => {
-            try { this._hostHandleGameplayMsg(peer.peerId, JSON.parse(mEv.data)); } catch { /* ignore */ }
+          pc.onicecandidate = (ev) => {
+            if (ev.candidate) {
+              this.mqtt?.publish(`da/room/v1/${this.roomCode}/dn/${peer.peerId}`, {
+                type: 'ice',
+                cand: ev.candidate,
+              });
+            }
           };
-        };
-        pc.onicecandidate = (ev) => {
-          if (ev.candidate) {
-            this.mqtt?.publish(`da/room/v1/${this.roomCode}/dn/${peer.peerId}`, {
-              type: 'ice',
-              cand: ev.candidate,
-            });
-          }
-        };
+        }
         await pc.setRemoteDescription(msg.sdp);
         const ans = await pc.createAnswer();
         await pc.setLocalDescription(ans);
@@ -740,6 +829,10 @@ export class RoomNetwork {
       }
       return;
     }
+    if (msg.type === 'profile_upd') {
+      this._upsertPeer(peerId, msg.name, msg.avatar, null);
+      return;
+    }
     if (msg.type === 'inp') {
       this.cb.onPeerInput?.(peerId, msg.d);
     }
@@ -759,6 +852,14 @@ export class RoomNetwork {
     }
     if (msg.type === 'answer' && this.hostPc && msg.sdp) {
       this.hostPc.setRemoteDescription(msg.sdp).catch(() => {});
+      return;
+    }
+    if (msg.type === 'reoffer' && this.hostPc && msg.sdp) {
+      this.hostPc.setRemoteDescription(msg.sdp)
+        .then(() => this.hostPc.createAnswer())
+        .then((ans) => this.hostPc.setLocalDescription(ans))
+        .then(() => this._sendToHostOnline({ type: 'answer', peerId: this.localPeerId, sdp: this.hostPc.localDescription }))
+        .catch(() => {});
       return;
     }
     if (msg.type === 'ice' && this.hostPc && msg.cand) {
@@ -895,6 +996,15 @@ export class RoomNetwork {
       try { this.bc.close(); } catch { /* ignore */ }
       this.bc = null;
     }
+    if (this.micStream) {
+      for (const tr of this.micStream.getTracks()) tr.stop();
+      this.micStream = null;
+    }
+    this.micEnabled = false;
+    for (const audio of this.remoteAudioEls.values()) {
+      try { audio.pause(); audio.srcObject = null; } catch { /* ignore */ }
+    }
+    this.remoteAudioEls.clear();
     this.mode = null;
     this.role = null;
     this._waitJoinResolve = null;

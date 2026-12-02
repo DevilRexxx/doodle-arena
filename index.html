@@ -64,7 +64,7 @@
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
-            <button id="btnHudMods" class="icon-btn mod-pill-hud" title="Open Mod Menu">MOD ∞</button>
+            <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
@@ -121,29 +121,51 @@
             </div>
           </button>
 
-          <!-- Central Emblem Logo -->
-          <div class="mm-logo-wrap">
-            <svg class="mm-emblem" viewBox="0 0 110 56" width="84" height="44" aria-hidden="true">
-              <g stroke="#111" stroke-width="2.5" stroke-linejoin="round">
-                <line x1="16" y1="48" x2="88" y2="8" stroke="#1c2026" stroke-width="6"/>
-                <line x1="94" y1="48" x2="22" y2="8" stroke="#1c2026" stroke-width="6"/>
-                <polygon points="18,16 92,16 80,40 30,40" fill="#2b313a"/>
-                <circle cx="55" cy="28" r="14" fill="#e5e7eb"/>
-                <ellipse cx="55" cy="14" rx="16" ry="7" transform="rotate(-14 55 14)" fill="#4d733d"/>
-                <circle cx="50" cy="28" r="3" fill="#111"/>
-                <circle cx="60" cy="28" r="3" fill="#111"/>
-                <rect x="49" y="36" width="12" height="5" fill="#d1d5db"/>
+          <!-- Cool Combat Fighting Emblem Logo (5x tap opens private vault) -->
+          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Doodle Arena 2D Combat">
+            <svg class="mm-emblem fighting-crest" viewBox="0 0 130 68" width="102" height="54" aria-hidden="true">
+              <defs>
+                <linearGradient id="shieldMetal" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#475569"/>
+                  <stop offset="50%" stop-color="#1e293b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+                <linearGradient id="fireTrim" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="50%" stop-color="#f97316"/>
+                  <stop offset="100%" stop-color="#dc2626"/>
+                </linearGradient>
+              </defs>
+              <g stroke="#090b0f" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+                <!-- Combat Wings & Fire Aura -->
+                <path d="M12,26 L38,20 L34,34 L16,38 Z" fill="url(#fireTrim)"/>
+                <path d="M118,26 L92,20 L96,34 L114,38 Z" fill="url(#fireTrim)"/>
+                <!-- Crossed Tactical Rifles -->
+                <path d="M18,58 L108,10 L113,16 L23,63 Z" fill="#64748b"/>
+                <path d="M112,58 L22,10 L17,16 L107,63 Z" fill="#64748b"/>
+                <!-- Armored Tactical Shield -->
+                <polygon points="36,12 94,12 100,32 65,60 30,32" fill="url(#shieldMetal)" stroke="#f59e0b" stroke-width="2.2"/>
+                <!-- Armored War-Skull + Red Tactical Visor -->
+                <circle cx="65" cy="34" r="14.5" fill="#e2e8f0"/>
+                <path d="M49,24 Q65,12 81,24 L78,16 Q65,9 52,16 Z" fill="#b91c1c"/>
+                <polygon points="54,30 76,30 73,37 57,37" fill="#0f172a"/>
+                <rect x="57" y="32" width="16" height="3" fill="#ef4444" stroke="none"/>
+                <path d="M58,43 L62,48 L68,48 L72,43" fill="#cbd5e1"/>
+                <line x1="62" y1="43" x2="62" y2="48"/>
+                <line x1="65" y1="43" x2="65" y2="48"/>
+                <line x1="68" y1="43" x2="68" y2="48"/>
               </g>
             </svg>
             <div class="mm-title-stack">
-              <div class="mm-title">MINI MILITIA <span class="mm-subver">ARENA 2D</span></div>
-              <div class="mm-subtitle">DOODLE ARMY FAN EDITION</div>
+              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
+              <div class="mm-subtitle">TACTICAL COMBAT ARENA</div>
             </div>
           </div>
 
           <!-- Top-Right Tools -->
           <div class="home-tools">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Buttons">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -210,7 +232,7 @@
               </button>
             </div>
 
-            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) • DevilRexxx</div>
+            <div class="lobby-credit-line">Unlimited Ammo &amp; Nitro Edition • Cross-Platform HTML5</div>
           </div>
         </div>
       </div>
@@ -306,16 +328,9 @@
               <option value="machete">Machete (100 DMG)</option>
             </select>
           </div>
-          <div class="setup-pill mod-pill">
-            <span>Mods</span>
-            <div class="mod-row" id="setupModsRow">
-              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
-              <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
-              <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
-              <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
-              <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
-              <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Speed</button>
-            </div>
+          <div class="setup-pill">
+            <span>Ammo &amp; Nitro</span>
+            <strong style="color:#4ade80;font-size:11px;">∞ Unlimited ON</strong>
           </div>
         </div>
 
@@ -419,6 +434,14 @@
           <!-- Right: Live Room Roster & Match Launch -->
           <div class="multi-right">
             <div class="multi-card">
+              <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
+              <div class="mc-row">
+                <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
+                <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
+              </div>
+            </div>
+
+            <div class="multi-card">
               <div class="mc-title">🗺 PVP ARENA SETTINGS (NO BOTS)</div>
               <div class="mc-row">
                 <select id="multiMapSelect"></select>
@@ -484,17 +507,17 @@
     <!-- Credits & Attribution Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
-        <h2>CREDITS &amp; MOD INFO</h2>
+        <h2>CREDITS &amp; GAME INFO</h2>
         <div class="credits-box">
           <div class="credit-item">
-            <div class="credit-role">Mod Edition Creator &amp; Browser Build</div>
+            <div class="credit-role">Creator &amp; Browser Edition</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Clean-Room Mod Menu (<strong>Unlimited Ammo</strong>, <strong>No Reload</strong>, <strong>Unlimited Nitro Jetpack</strong>, <strong>Unlimited Bombs</strong>, <strong>God Mode</strong>, <strong>2x Rapid Fire</strong>, <strong>Super Speed</strong>), Offline Landscape PWA Support, Procedural HDR Canvas Graphics &amp; Web Audio SFX.</div>
+            <div class="credit-desc">Unlimited Ammo &amp; Nitro Jetpack Edition, Online &amp; LAN/Wi-Fi PvP Rooms, Full Avatar Studio, Offline Landscape PWA Support &amp; Smooth 120Hz Physics Engine.</div>
           </div>
           <div class="credit-item">
-            <div class="credit-role">Original Game Reference &amp; Inspiration</div>
+            <div class="credit-role">Original Game Inspiration</div>
             <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser tribute.</div>
+            <div class="credit-desc">Inspired by classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, and arena battles.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -516,23 +539,95 @@
       </div>
     </div>
 
-    <!-- Pause & Mod Menu Overlay -->
-    <div id="pauseOverlay" class="overlay hidden">
-      <div class="panel small-panel center">
-        <h2>MOD MENU &amp; PAUSE</h2>
-        <div class="pause-mods">
-          <div class="pause-mods-lbl">DEVILREXXX MOD TOGGLES</div>
-          <div class="mod-row" id="pauseModsRow">
-            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
-            <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
-            <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
-            <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
-            <button type="button" class="mod-btn" data-mod="rapidFire">⚡ 2x Rapid Fire</button>
-            <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Super Speed</button>
+    <!-- Settings & Customize Controls Overlay -->
+    <div id="settingsOverlay" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2>⚙ SETTINGS &amp; CUSTOMIZE CONTROLS</h2>
+        <div class="settings-grid">
+          <div class="set-row">
+            <span>Touch Button Size</span>
+            <input id="setBtnScale" type="range" min="0.75" max="1.35" step="0.05" value="1" />
+            <strong id="valBtnScale">1.0x</strong>
+          </div>
+          <div class="set-row">
+            <span>HUD / Stick Opacity</span>
+            <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
+            <strong id="valHudOpacity">100%</strong>
+          </div>
+          <div class="set-row">
+            <span>Joystick Size</span>
+            <input id="setStickRadius" type="range" min="48" max="82" step="2" value="62" />
+            <strong id="valStickRadius">62px</strong>
           </div>
         </div>
         <div class="btn-stack">
+          <button id="btnStartCustomizeHud" class="btn primary">🎛 CUSTOMIZE TOUCH BUTTONS LAYOUT</button>
+          <button id="btnResetHudLayout" class="btn secondary">↺ RESET DEFAULT BUTTON POSITIONS</button>
+          <button id="btnCloseSettings" class="btn secondary">✔ DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive HUD Button Drag Customizer Bar -->
+    <div id="hudCustomizeBar" class="hud-customize-bar hidden">
+      <span>✋ Drag any touch button (or stick) to your preferred spot!</span>
+      <div class="btn-row" style="margin-top:0">
+        <button id="btnCustReset" class="btn secondary tiny">↺ Reset</button>
+        <button id="btnCustSave" class="btn primary tiny">✔ Save Layout</button>
+      </div>
+    </div>
+
+    <!-- Secret Hidden Mod Menu Vault (No visible button opens this!) -->
+    <div id="secretModOverlay" class="overlay hidden">
+      <div class="panel secret-panel">
+        <div class="sub-header" style="border:none;background:transparent;padding:0 0 6px;">
+          <h2 style="color:#fde047;">🕶 PRIVATE MOD VAULT</h2>
+          <button id="btnCloseSecretMod" class="btn secondary tiny">✖ CLOSE</button>
+        </div>
+        <div class="mod-row" id="secretModsRow">
+          <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+          <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
+          <button type="button" class="mod-btn" data-mod="unlimitedBombs">💣 ∞ Bombs</button>
+          <button type="button" class="mod-btn" data-mod="godMode">🛡 ∞ Health</button>
+          <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Fast Move</button>
+          <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
+          <button type="button" class="mod-btn" data-mod="wallHack">👁 Wall Hack</button>
+          <button type="button" class="mod-btn" data-mod="longRange">📏 Long Range</button>
+          <button type="button" class="mod-btn" data-mod="magicBullet">🔮 Magic Bullet</button>
+          <button type="button" class="mod-btn" data-mod="autoAim">🎯 Auto Aim</button>
+        </div>
+        <div class="secret-tools">
+          <div class="secret-tool-row">
+            <label>🔭 Zoom:</label>
+            <div class="seg" id="secretZoomSeg">
+              <button data-zoom="1" class="active">1x</button>
+              <button data-zoom="1.5">1.5x</button>
+              <button data-zoom="2">2x</button>
+              <button data-zoom="3">3x</button>
+            </div>
+          </div>
+          <div class="secret-tool-row">
+            <label>🔫 Spawn Weapon:</label>
+            <select id="secretWeaponSelect"></select>
+            <button id="btnSecretEquipWpn" class="btn primary tiny">EQUIP</button>
+          </div>
+          <div class="secret-tool-row">
+            <label>🎭 Copy / Spoof:</label>
+            <select id="secretTargetSelect"><option value="">Custom Name Only</option></select>
+            <input id="secretSpoofName" type="text" maxlength="14" placeholder="Spoof Name..." style="max-width:118px" />
+            <button id="btnSecretApplySpoof" class="btn primary tiny">APPLY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay (Clean Public Menu) -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="panel small-panel center">
+        <h2>GAME PAUSED</h2>
+        <div class="btn-stack">
           <button id="btnResume" class="btn primary">RESUME BATTLE</button>
+          <button id="btnPauseSettings" class="btn secondary">⚙ SETTINGS &amp; BUTTONS</button>
           <button id="btnRestart" class="btn secondary">RESTART MATCH</button>
           <button id="btnQuit" class="btn danger">EXIT TO HOME MENU</button>
         </div>
