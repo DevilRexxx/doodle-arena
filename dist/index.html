@@ -407,6 +407,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   justify-content: center;
   padding: 10px 14px;
   pointer-events: auto;
+  /* #uiCanvas is z-index 2 and, in Phaser mode, paints the opaque lobby
+     backdrop. Keep the DOM lobby above it or the whole home UI disappears. */
+  z-index: 3;
 }
 
 .screen-view {
