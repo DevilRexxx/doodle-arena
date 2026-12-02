@@ -5141,6 +5141,114 @@ function drawDetailedGrenade(ctx, type, x, y, angle = 0, age = 0, elapsed = 0, s
 }
 
 
+// === src/engine/aim.js ===
+// Shared aim-laser geometry for both the Phaser GPU path and the 2D fallback.
+// The beam is visible during a match, starts at the muzzle, follows the aim
+// angle, and its length is driven by the equipped weapon's effective range.
+
+
+const LASER_STYLES = {
+  phasr: { hex: 0x54f7ff, css: '84, 247, 255' },
+  emp: { hex: 0x54f7ff, css: '84, 247, 255' },
+  flame: { hex: 0xff9a3d, css: '255, 154, 61' },
+  m93ba: { hex: 0xff4d5e, css: '255, 77, 94' },
+  m14: { hex: 0xff4d5e, css: '255, 77, 94' },
+  huntingpistol: { hex: 0xff4d5e, css: '255, 77, 94' },
+  sawgun: { hex: 0xffd166, css: '255, 209, 102' },
+};
+
+const DEFAULT_STYLE = { hex: 0xff4242, css: '255, 66, 66' };
+
+function lerpAngle(a, b, t) {
+  const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  return a + diff * t;
+}
+function computeAimLaser(game, alpha = 1) {
+  if (!game || game.state !== 'playing') return null;
+  const s = game.player;
+  if (!s || !s.alive) return null;
+  const wpn = s.weapons && s.weapons[s.activeSlot];
+  const st = wpn && WEAPONS[wpn.id];
+  // Melee, grenades and shields have no ballistic range worth drawing.
+  if (!st || st.isMelee || st.category === 'melee' || st.category === 'nade') return null;
+  if ((st.ammoCapacity || 0) <= 0 && (st.range || 0) <= 20) return null;
+
+  const aim = lerpAngle(s.prevAimAngle ?? s.aimAngle, s.aimAngle ?? 0, alpha);
+  const px = (s.prevX ?? s.x) + (s.x - (s.prevX ?? s.x)) * alpha;
+  const py = (s.prevY ?? s.y) + (s.y - (s.prevY ?? s.y)) * alpha;
+
+  // Raycast from the chest/muzzle line, not from the feet.
+  const cx = px;
+  const cy = py - 4;
+  const baseRange = (st.range || 0) > 40 ? st.range : 760;
+  const range = Math.min(4000, baseRange * (game.mods && game.mods.longRange ? 3.2 : 1));
+  const cos = Math.cos(aim);
+  const sin = Math.sin(aim);
+
+  const hit = game.map ? raycastMap(game.map, cx, cy, cx + cos * range, cy + sin * range) : null;
+  const wallDist = hit ? Math.hypot(hit.x - cx, hit.y - cy) : range;
+  const muzzleOffset = 26;
+  if (wallDist <= muzzleOffset + 4) return null;
+
+  const endDist = Math.max(muzzleOffset + 4, wallDist);
+  const x1 = cx + cos * muzzleOffset;
+  const y1 = cy + sin * muzzleOffset;
+  const x2 = cx + cos * endDist;
+  const y2 = cy + sin * endDist;
+  const style = LASER_STYLES[wpn.id] || DEFAULT_STYLE;
+
+  return {
+    x1,
+    y1,
+    x2,
+    y2,
+    hex: style.hex,
+    css: style.css,
+    range: endDist,
+    hitWall: Boolean(hit),
+    weaponId: wpn.id,
+  };
+}
+function drawAimLaser2D(ctx, game, alpha = 1) {
+  const laser = computeAimLaser(game, alpha);
+  if (!laser) return;
+  const t = game.elapsed || 0;
+  const pulse = 0.75 + 0.25 * Math.sin(t * 9.5);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(laser.x1, laser.y1);
+  ctx.lineTo(laser.x2, laser.y2);
+
+  // Soft bloom, hot beam, then a thin white core.
+  ctx.strokeStyle = `rgba(${laser.css}, ${0.07 + 0.05 * pulse})`;
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  ctx.strokeStyle = `rgba(${laser.css}, ${0.32 + 0.18 * pulse})`;
+  ctx.lineWidth = 2.1;
+  ctx.stroke();
+
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.45 + 0.3 * pulse})`;
+  ctx.lineWidth = 0.8;
+  ctx.stroke();
+
+  // Glowing dot where the aim line lands.
+  ctx.fillStyle = `rgba(${laser.css}, 0.95)`;
+  ctx.beginPath();
+  ctx.arc(laser.x2, laser.y2, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = `rgba(${laser.css}, 0.35)`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(laser.x2, laser.y2, 5.2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+
 // === src/engine/phaserEngine.js ===
 // Phaser 4 GPU WebGL Arena Scene Bridge for Doodle Arena 2D
 // Powers GPU chunked terrain caching (<=1024px slices for mobile WebGL safety),
@@ -5755,8 +5863,15 @@ class PhaserArenaBridge {
             g.lineStyle(p.width || 3, 0x48f0ff, 0.95);
             g.lineBetween(p.prevX, p.prevY, p.x, p.y);
           } else {
-            g.lineStyle(3, 0xffe169, 0.95);
-            g.lineBetween(p.prevX, p.prevY, p.x, p.y);
+            // Tracer round: a short hot streak plus a warm bloom trail.
+            const tx = p.x - (p.vx || 0) * 0.022;
+            const ty = p.y - (p.vy || 0) * 0.022;
+            g.lineStyle(7, 0xffb020, 0.12);
+            g.lineBetween(tx, ty, p.x, p.y);
+            g.lineStyle(2.4, 0xffe169, 0.92);
+            g.lineBetween(tx, ty, p.x, p.y);
+            g.fillStyle(0xfffbe6, 0.9);
+            g.fillCircle(p.x, p.y, 1.8);
           }
         }
 
@@ -5800,18 +5915,19 @@ class PhaserArenaBridge {
           }
         }
 
-        const player = game.player;
-        if (player && player.alive) {
-          const wpn = player.weapons?.[player.activeSlot];
-          if (wpn && (wpn.id === 'm93ba' || wpn.id === 'phasr' || wpn.id === 'm14')) {
-            const px = lerp(player.prevX ?? player.x, player.x);
-            const py = lerp(player.prevY ?? player.y, player.y);
-            const pAim = player.aimAngle;
-            const sx = px + Math.cos(pAim) * 28;
-            const sy = py - 4 + Math.sin(pAim) * 28;
-            g.lineStyle(1.6, wpn.id === 'phasr' ? 0x41f0ff : 0xff2d2d, 0.5);
-            g.lineBetween(sx, sy, sx + Math.cos(pAim) * 820, sy + Math.sin(pAim) * 820);
-          }
+        const laser = computeAimLaser(game, alpha);
+        if (laser) {
+          const pulse = 0.75 + 0.25 * Math.sin((game.elapsed || 0) * 9.5);
+          g.lineStyle(7, laser.hex, 0.07 + 0.05 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.lineStyle(2.1, laser.hex, 0.3 + 0.18 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.lineStyle(0.8, 0xffffff, 0.45 + 0.3 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.fillStyle(laser.hex, 0.95);
+          g.fillCircle(laser.x2, laser.y2, 2.1);
+          g.lineStyle(1, laser.hex, 0.35);
+          g.strokeCircle(laser.x2, laser.y2, 5.2);
         }
 
         if (game.mods?.wallHack && player) {
@@ -5948,6 +6064,7 @@ class PhaserArenaBridge {
 
 
 // === src/engine/renderer.js ===
+
 
 
 
@@ -7241,6 +7358,17 @@ class GameRenderer {
       r: 1.5 + Math.random() * 2.5,
       s: 0.04 + Math.random() * 0.07,
     }));
+    this.motes = Array.from({ length: 34 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.012,
+      vy: (Math.random() - 0.5) * 0.007,
+      r: 0.6 + Math.random() * 1.5,
+      a: 0.35 + Math.random() * 0.65,
+      tw: 0.5 + Math.random() * 1.9,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.8 + Math.random() * 2.4,
+    }));
   }
 
   buildMapCache(map) {
@@ -7524,6 +7652,47 @@ class GameRenderer {
     this.cachedMapId = map.id + '_' + map.width;
   }
 
+  drawCinematicOverlay(ctx, game, w, h) {
+    const theme = game.map?.theme || 'jungle';
+    const elapsed = game.elapsed || 0;
+    const moteColors = {
+      desert: '255, 224, 170',
+      snow: '232, 246, 255',
+      jungle: '205, 255, 196',
+      moon: '166, 202, 255',
+    };
+    const col = moteColors[theme] || '255, 255, 255';
+
+    // Slow sunlit dust motes add depth between the terrain and the HUD.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const m of this.motes) {
+      const x = (((m.x + elapsed * m.vx) % 1) + 1) % 1 * w;
+      const wave = Math.sin(elapsed * m.sway + m.phase) * 0.012;
+      const y = ((((m.y + elapsed * m.vy + wave) % 1) + 1) % 1) * h;
+      const twinkle = 0.5 + 0.5 * Math.sin(elapsed * m.tw + m.phase);
+      ctx.fillStyle = `rgba(${col}, ${0.05 + m.a * twinkle * 0.16})`;
+      ctx.beginPath();
+      ctx.arc(x, y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft cinematic vignette + top light so the arena feels lit, not flat.
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.66, 'rgba(0, 0, 0, 0.07)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    const top = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+    top.addColorStop(0, theme === 'moon' ? 'rgba(130, 178, 255, 0.07)' : 'rgba(255, 244, 205, 0.08)');
+    top.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, w, h * 0.42);
+  }
+
   renderOverlayUi(ctx, game, w, h) {
     const player = game.player;
     const map = game.map;
@@ -7537,6 +7706,7 @@ class GameRenderer {
         ctx.fill();
       }
     }
+    this.drawCinematicOverlay(ctx, game, w, h);
     if (player && player.damageFlash > 0) {
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.28, w * 0.5, h * 0.5, w * 0.72);
       vig.addColorStop(0, 'rgba(200,20,20,0)');
@@ -7889,26 +8059,7 @@ class GameRenderer {
     ctx.globalAlpha = 1;
 
     const player = game.player;
-    if (player && player.alive) {
-      const wpn = player.weapons[player.activeSlot];
-      const hasLaser = wpn && (wpn.id === 'm93ba' || wpn.id === 'phasr' || wpn.id === 'm14');
-      if (hasLaser) {
-        const px = lerpVal(player.prevX ?? player.x, player.x, alpha);
-        const py = lerpVal(player.prevY ?? player.y, player.y, alpha);
-        const pAim = lerpAngle(player.prevAimAngle ?? player.aimAngle, player.aimAngle, alpha);
-        const startX = px + Math.cos(pAim) * 28;
-        const startY = py - 4 + Math.sin(pAim) * 28;
-        ctx.save();
-        ctx.strokeStyle = wpn.id === 'phasr' ? 'rgba(65, 240, 255, 0.55)' : 'rgba(255, 45, 45, 0.5)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(startX + Math.cos(pAim) * 850, startY + Math.sin(pAim) * 850);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
+    drawAimLaser2D(ctx, game, alpha);
 
     // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
     if (game.mods?.wallHack && player) {
@@ -7941,6 +8092,8 @@ class GameRenderer {
     }
 
     ctx.restore(); // end world transform
+
+    this.drawCinematicOverlay(ctx, game, w, h);
 
     if (map.theme === 'snow') {
       ctx.fillStyle = 'rgba(255,255,255,0.82)';

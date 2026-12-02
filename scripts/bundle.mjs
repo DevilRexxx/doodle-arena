@@ -13,6 +13,7 @@ const moduleOrder = [
   'src/engine/physics.js',
   'src/engine/ai.js',
   'src/engine/weaponArt.js',
+  'src/engine/aim.js',
   'src/engine/phaserEngine.js',
   'src/engine/renderer.js',
   'src/engine/game.js',

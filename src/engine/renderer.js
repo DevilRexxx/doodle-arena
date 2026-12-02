@@ -1,5 +1,6 @@
 import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
+import { drawAimLaser2D } from './aim.js';
 import { PhaserArenaBridge } from './phaserEngine.js';
 
 function lerpVal(a, b, t) {
@@ -1305,6 +1306,17 @@ export class GameRenderer {
       r: 1.5 + Math.random() * 2.5,
       s: 0.04 + Math.random() * 0.07,
     }));
+    this.motes = Array.from({ length: 34 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      vx: (Math.random() - 0.5) * 0.012,
+      vy: (Math.random() - 0.5) * 0.007,
+      r: 0.6 + Math.random() * 1.5,
+      a: 0.35 + Math.random() * 0.65,
+      tw: 0.5 + Math.random() * 1.9,
+      phase: Math.random() * Math.PI * 2,
+      sway: 0.8 + Math.random() * 2.4,
+    }));
   }
 
   buildMapCache(map) {
@@ -1588,6 +1600,47 @@ export class GameRenderer {
     this.cachedMapId = map.id + '_' + map.width;
   }
 
+  drawCinematicOverlay(ctx, game, w, h) {
+    const theme = game.map?.theme || 'jungle';
+    const elapsed = game.elapsed || 0;
+    const moteColors = {
+      desert: '255, 224, 170',
+      snow: '232, 246, 255',
+      jungle: '205, 255, 196',
+      moon: '166, 202, 255',
+    };
+    const col = moteColors[theme] || '255, 255, 255';
+
+    // Slow sunlit dust motes add depth between the terrain and the HUD.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const m of this.motes) {
+      const x = (((m.x + elapsed * m.vx) % 1) + 1) % 1 * w;
+      const wave = Math.sin(elapsed * m.sway + m.phase) * 0.012;
+      const y = ((((m.y + elapsed * m.vy + wave) % 1) + 1) % 1) * h;
+      const twinkle = 0.5 + 0.5 * Math.sin(elapsed * m.tw + m.phase);
+      ctx.fillStyle = `rgba(${col}, ${0.05 + m.a * twinkle * 0.16})`;
+      ctx.beginPath();
+      ctx.arc(x, y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Soft cinematic vignette + top light so the arena feels lit, not flat.
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.66, 'rgba(0, 0, 0, 0.07)');
+    vig.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    const top = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+    top.addColorStop(0, theme === 'moon' ? 'rgba(130, 178, 255, 0.07)' : 'rgba(255, 244, 205, 0.08)');
+    top.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(0, 0, w, h * 0.42);
+  }
+
   renderOverlayUi(ctx, game, w, h) {
     const player = game.player;
     const map = game.map;
@@ -1601,6 +1654,7 @@ export class GameRenderer {
         ctx.fill();
       }
     }
+    this.drawCinematicOverlay(ctx, game, w, h);
     if (player && player.damageFlash > 0) {
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.28, w * 0.5, h * 0.5, w * 0.72);
       vig.addColorStop(0, 'rgba(200,20,20,0)');
@@ -1953,26 +2007,7 @@ export class GameRenderer {
     ctx.globalAlpha = 1;
 
     const player = game.player;
-    if (player && player.alive) {
-      const wpn = player.weapons[player.activeSlot];
-      const hasLaser = wpn && (wpn.id === 'm93ba' || wpn.id === 'phasr' || wpn.id === 'm14');
-      if (hasLaser) {
-        const px = lerpVal(player.prevX ?? player.x, player.x, alpha);
-        const py = lerpVal(player.prevY ?? player.y, player.y, alpha);
-        const pAim = lerpAngle(player.prevAimAngle ?? player.aimAngle, player.aimAngle, alpha);
-        const startX = px + Math.cos(pAim) * 28;
-        const startY = py - 4 + Math.sin(pAim) * 28;
-        ctx.save();
-        ctx.strokeStyle = wpn.id === 'phasr' ? 'rgba(65, 240, 255, 0.55)' : 'rgba(255, 45, 45, 0.5)';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([7, 5]);
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(startX + Math.cos(pAim) * 850, startY + Math.sin(pAim) * 850);
-        ctx.stroke();
-        ctx.restore();
-      }
-    }
+    drawAimLaser2D(ctx, game, alpha);
 
     // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
     if (game.mods?.wallHack && player) {
@@ -2005,6 +2040,8 @@ export class GameRenderer {
     }
 
     ctx.restore(); // end world transform
+
+    this.drawCinematicOverlay(ctx, game, w, h);
 
     if (map.theme === 'snow') {
       ctx.fillStyle = 'rgba(255,255,255,0.82)';

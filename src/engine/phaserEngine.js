@@ -2,6 +2,7 @@
 // Powers GPU chunked terrain caching (<=1024px slices for mobile WebGL safety),
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
+import { computeAimLaser } from './aim.js';
 
 export class PhaserArenaBridge {
   constructor(canvas, hostRenderer, art) {
@@ -612,8 +613,15 @@ export class PhaserArenaBridge {
             g.lineStyle(p.width || 3, 0x48f0ff, 0.95);
             g.lineBetween(p.prevX, p.prevY, p.x, p.y);
           } else {
-            g.lineStyle(3, 0xffe169, 0.95);
-            g.lineBetween(p.prevX, p.prevY, p.x, p.y);
+            // Tracer round: a short hot streak plus a warm bloom trail.
+            const tx = p.x - (p.vx || 0) * 0.022;
+            const ty = p.y - (p.vy || 0) * 0.022;
+            g.lineStyle(7, 0xffb020, 0.12);
+            g.lineBetween(tx, ty, p.x, p.y);
+            g.lineStyle(2.4, 0xffe169, 0.92);
+            g.lineBetween(tx, ty, p.x, p.y);
+            g.fillStyle(0xfffbe6, 0.9);
+            g.fillCircle(p.x, p.y, 1.8);
           }
         }
 
@@ -657,18 +665,19 @@ export class PhaserArenaBridge {
           }
         }
 
-        const player = game.player;
-        if (player && player.alive) {
-          const wpn = player.weapons?.[player.activeSlot];
-          if (wpn && (wpn.id === 'm93ba' || wpn.id === 'phasr' || wpn.id === 'm14')) {
-            const px = lerp(player.prevX ?? player.x, player.x);
-            const py = lerp(player.prevY ?? player.y, player.y);
-            const pAim = player.aimAngle;
-            const sx = px + Math.cos(pAim) * 28;
-            const sy = py - 4 + Math.sin(pAim) * 28;
-            g.lineStyle(1.6, wpn.id === 'phasr' ? 0x41f0ff : 0xff2d2d, 0.5);
-            g.lineBetween(sx, sy, sx + Math.cos(pAim) * 820, sy + Math.sin(pAim) * 820);
-          }
+        const laser = computeAimLaser(game, alpha);
+        if (laser) {
+          const pulse = 0.75 + 0.25 * Math.sin((game.elapsed || 0) * 9.5);
+          g.lineStyle(7, laser.hex, 0.07 + 0.05 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.lineStyle(2.1, laser.hex, 0.3 + 0.18 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.lineStyle(0.8, 0xffffff, 0.45 + 0.3 * pulse);
+          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.fillStyle(laser.hex, 0.95);
+          g.fillCircle(laser.x2, laser.y2, 2.1);
+          g.lineStyle(1, laser.hex, 0.35);
+          g.strokeCircle(laser.x2, laser.y2, 5.2);
         }
 
         if (game.mods?.wallHack && player) {
