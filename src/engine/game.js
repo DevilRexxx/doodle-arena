@@ -98,7 +98,7 @@ export class GameEngine {
     this.netInputTimer = 0;
     this.pickupBufferTimer = 0;
 
-    const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    const isTouchCapable = (typeof window !== 'undefined' && 'ontouchstart' in window) || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
     this.controlMode = 'auto'; // 'auto' | 'touch' | 'pc'
     this.useTouchControls = isTouchCapable;
     this.showWorldAim = true;
@@ -131,7 +131,7 @@ export class GameEngine {
     this.controlMode = mode;
     if (mode === 'touch') this.useTouchControls = true;
     else if (mode === 'pc') this.useTouchControls = false;
-    else this.useTouchControls = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    else this.useTouchControls = (typeof window !== 'undefined' && 'ontouchstart' in window) || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0);
   }
 
   setMods(nextMods) {

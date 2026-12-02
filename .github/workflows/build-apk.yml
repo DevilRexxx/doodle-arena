@@ -18,7 +18,7 @@ jobs:
       - name: Setup Node & build bundle
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - run: node scripts/bundle.mjs && node tests/physics.test.mjs
 
       - name: Setup Java 17
