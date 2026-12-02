@@ -64,13 +64,31 @@
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
+            <button id="btnHudChat" class="icon-btn" title="In-Game Chat">💬</button>
             <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
+            <button id="btnHudMusic" class="icon-btn" title="Music On/Off">🎵</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
             <button id="btnPause" class="icon-btn" title="Pause / Settings">⚙</button>
           </div>
           <div id="leaderboard" class="leaderboard"></div>
+        </div>
+      </div>
+
+      <!-- Live In-Game Chat Feed & Quick Chat Drawer -->
+      <div id="chatFeed" class="chat-feed"></div>
+      <div id="chatDrawer" class="chat-drawer hidden">
+        <div class="chat-quick-row">
+          <button type="button" class="chat-chip" data-msg="Nice Shot!">Nice Shot!</button>
+          <button type="button" class="chat-chip" data-msg="Follow Me!">Follow Me!</button>
+          <button type="button" class="chat-chip" data-msg="Need Backup!">Backup!</button>
+          <button type="button" class="chat-chip" data-msg="Watch Out!">Watch Out!</button>
+          <button type="button" class="chat-chip" data-msg="GG!">GG!</button>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" maxlength="60" placeholder="Type message..." />
+          <button id="btnChatSend" type="button" class="btn primary tiny">SEND ▶</button>
         </div>
       </div>
 
@@ -169,6 +187,7 @@
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
             <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
+            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off">🎵</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
             <button id="btnCredits" class="mm-icon-btn accent" title="Credits">★</button>

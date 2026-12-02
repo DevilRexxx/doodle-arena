@@ -506,12 +506,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .home-tools { display: flex; gap: 5px; }
 
 .home-tools-glass {
-  background: rgba(14, 19, 25, 0.56);
-  border: 1.5px solid rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(8px);
+  background: rgba(14, 19, 25, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
   padding: 4px 6px;
   border-radius: 12px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
 .mm-icon-btn {
@@ -554,12 +553,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 14px 24px 14px;
-  border-radius: 22px;
-  border: 2px solid rgba(251, 191, 36, 0.24);
-  background: radial-gradient(circle at 50% 54%, rgba(251, 191, 36, 0.22), rgba(14, 18, 26, 0.65) 74%);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  padding: 12px 22px 12px;
+  border-radius: 20px;
+  border: 2px solid rgba(251, 191, 36, 0.28);
+  background: radial-gradient(circle at 50% 54%, rgba(251, 191, 36, 0.2), rgba(14, 18, 26, 0.82) 76%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
@@ -627,12 +625,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 .pro-menu-card {
-  background: rgba(14, 19, 25, 0.52);
-  border: 2px solid rgba(255, 255, 255, 0.13);
-  backdrop-filter: blur(8px);
+  background: rgba(14, 19, 25, 0.82);
+  border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
-  padding: 10px 12px;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+  padding: 9px 11px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
 }
 
 /* Authentic Glossy Beveled Mini Militia Buttons (b03 blue/orange/green style) */
@@ -1441,6 +1438,89 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   min-width: 0;
 }
 
+/* ==================== IN-GAME CHAT & ZOOM INDICATOR ==================== */
+.t-zoom.active {
+  background: linear-gradient(180deg, #eab308, #a16207) !important;
+  border-color: #fef08a !important;
+  color: #111 !important;
+}
+
+.chat-feed {
+  position: absolute;
+  left: 14px;
+  top: 136px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 240px;
+  pointer-events: none;
+  z-index: 25;
+}
+
+.chat-msg-line {
+  background: rgba(10, 15, 22, 0.82);
+  border-left: 3px solid #38bdf8;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f8fafc;
+  text-shadow: 0 1px 2px #000;
+}
+
+.chat-msg-line strong { color: #fde047; }
+
+.chat-drawer {
+  position: absolute;
+  top: 56px;
+  right: 14px;
+  z-index: 55;
+  pointer-events: auto;
+  width: min(310px, 86vw);
+  background: rgba(15, 20, 28, 0.96);
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.72);
+}
+
+.chat-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chat-chip {
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  padding: 3px 7px;
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.chat-chip:active { transform: scale(0.95); }
+
+.chat-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.chat-input-row input {
+  flex: 1;
+  background: #0b1017;
+  border: 1.5px solid #334155;
+  border-radius: 7px;
+  padding: 5px 8px;
+  color: #fff;
+  font-size: 12px;
+}
+
 </style>
 </head>
 <body>
@@ -1495,13 +1575,31 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
+            <button id="btnHudChat" class="icon-btn" title="In-Game Chat">💬</button>
             <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
+            <button id="btnHudMusic" class="icon-btn" title="Music On/Off">🎵</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
             <button id="btnPause" class="icon-btn" title="Pause / Settings">⚙</button>
           </div>
           <div id="leaderboard" class="leaderboard"></div>
+        </div>
+      </div>
+
+      <!-- Live In-Game Chat Feed & Quick Chat Drawer -->
+      <div id="chatFeed" class="chat-feed"></div>
+      <div id="chatDrawer" class="chat-drawer hidden">
+        <div class="chat-quick-row">
+          <button type="button" class="chat-chip" data-msg="Nice Shot!">Nice Shot!</button>
+          <button type="button" class="chat-chip" data-msg="Follow Me!">Follow Me!</button>
+          <button type="button" class="chat-chip" data-msg="Need Backup!">Backup!</button>
+          <button type="button" class="chat-chip" data-msg="Watch Out!">Watch Out!</button>
+          <button type="button" class="chat-chip" data-msg="GG!">GG!</button>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" maxlength="60" placeholder="Type message..." />
+          <button id="btnChatSend" type="button" class="btn primary tiny">SEND ▶</button>
         </div>
       </div>
 
@@ -1600,6 +1698,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
             <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
+            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off">🎵</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
             <button id="btnCredits" class="mm-icon-btn accent" title="Credits">★</button>
@@ -3041,9 +3140,11 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.menuMusicWant = false;
+    this.battleMusicWant = false;
     this.buffers = {};
     this.loadingBuffers = false;
     this.menuMusicSource = null;
+    this.battleMusicSource = null;
   }
 
   preloadAudioAssets() {
@@ -3052,6 +3153,7 @@ class SoundEngine {
     this.loadingBuffers = true;
     const files = {
       menu: './assets/audio/menu_theme.wav',
+      battle: './assets/audio/battle_theme.wav',
       explosion: './assets/audio/explosion.wav',
       gun: './assets/audio/gun_punch.wav',
       victory: './assets/audio/victory.wav',
@@ -3064,28 +3166,35 @@ class SoundEngine {
           if (!decoded) return;
           this.buffers[key] = decoded;
           if (key === 'menu' && this.menuMusicWant && this.musicEnabled && !this.muted && !this.menuMusicSource) {
-            this.startWavMenuLoop();
+            this.startWavLoop('menu', 0.28);
+          }
+          if (key === 'battle' && this.battleMusicWant && this.musicEnabled && !this.muted && !this.battleMusicSource) {
+            this.startWavLoop('battle', 0.17);
           }
         })
         .catch(() => {});
     }
   }
 
-  startWavMenuLoop() {
-    if (!this.ctx || !this.buffers.menu || this.menuMusicSource || this.muted || !this.menuMusicWant) return;
+  startWavLoop(kind, volume) {
+    const buf = this.buffers[kind];
+    if (!this.ctx || !buf || this.muted || !this.musicEnabled) return;
+    if (kind === 'menu' && this.menuMusicSource) return;
+    if (kind === 'battle' && this.battleMusicSource) return;
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
     const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers.menu;
+    src.buffer = buf;
     src.loop = true;
     const gain = this.ctx.createGain();
-    gain.gain.value = 0.24;
+    gain.gain.value = volume;
     src.connect(gain);
     gain.connect(this.dryGain);
     src.start(0);
-    this.menuMusicSource = src;
+    if (kind === 'menu') this.menuMusicSource = src;
+    else this.battleMusicSource = src;
   }
 
   playBufferCue(key, volume = 0.35, rate = 1.0, withReverb = false) {
@@ -3129,7 +3238,7 @@ class SoundEngine {
     this.masterComp.release.value = 0.14;
 
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = 0.88;
+    this.masterGain.gain.value = 0.96;
 
     this.dryGain = ctx.createGain();
     this.dryGain.gain.value = 0.92;
@@ -3183,19 +3292,38 @@ class SoundEngine {
         this.jetHiGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
       }
       this.stopMusicLoop();
-    } else if (this.menuMusicWant && this.musicEnabled) {
-      this.setMenuMusic(true);
+    } else if (this.musicEnabled) {
+      if (this.menuMusicWant) this.setMenuMusic(true);
+      else if (this.battleMusicWant) this.setBattleMusic(true);
+    }
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = enabled;
+    if (!enabled) {
+      this.stopMusicLoop();
+    } else if (!this.muted) {
+      if (this.menuMusicWant) this.setMenuMusic(true);
+      else if (this.battleMusicWant) this.setBattleMusic(true);
     }
   }
 
   setMenuMusic(active) {
     this.menuMusicWant = active;
+    if (active) this.setBattleMusic(false);
     if (!active || this.muted || !this.musicEnabled) {
-      this.stopMusicLoop();
+      if (this.menuMusicSource) {
+        try { this.menuMusicSource.stop(); } catch { /* ignore */ }
+        this.menuMusicSource = null;
+      }
+      if (!this.battleMusicWant && this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
       return;
     }
     if (this.buffers.menu && this.ctx) {
-      this.startWavMenuLoop();
+      this.startWavLoop('menu', 0.28);
       return;
     }
     if (this.musicTimer) return;
@@ -3223,15 +3351,40 @@ class SoundEngine {
     }, 145);
   }
 
+  setBattleMusic(active) {
+    this.battleMusicWant = active;
+    if (!active || this.muted || !this.musicEnabled) {
+      if (this.battleMusicSource) {
+        try { this.battleMusicSource.stop(); } catch { /* ignore */ }
+        this.battleMusicSource = null;
+      }
+      return;
+    }
+    if (this.buffers.battle && this.ctx) {
+      this.startWavLoop('battle', 0.17);
+    }
+  }
+
   stopMusicLoop() {
     if (this.menuMusicSource) {
       try { this.menuMusicSource.stop(); } catch { /* ignore */ }
       this.menuMusicSource = null;
     }
+    if (this.battleMusicSource) {
+      try { this.battleMusicSource.stop(); } catch { /* ignore */ }
+      this.battleMusicSource = null;
+    }
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
+  }
+
+  playChatChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(660, 880, 0.05, 'triangle', 0.11, now, false);
   }
 
   playShot(weaponId, distanceFactor = 1.0) {
@@ -4999,18 +5152,7 @@ function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, emp
   }
 
   const jpX = facing > 0 ? -18 : 8;
-  const jpGrad = ctx.createLinearGradient(jpX, -11, jpX + 10, 10);
-  if (packId === 'nitro') {
-    jpGrad.addColorStop(0, '#38bdf8');
-    jpGrad.addColorStop(1, '#0369a1');
-  } else if (packId === 'stealth') {
-    jpGrad.addColorStop(0, '#334155');
-    jpGrad.addColorStop(1, '#0f172a');
-  } else {
-    jpGrad.addColorStop(0, '#64748b');
-    jpGrad.addColorStop(1, '#334155');
-  }
-  ctx.fillStyle = jpGrad;
+  ctx.fillStyle = packId === 'nitro' ? '#0284c7' : packId === 'stealth' ? '#1e293b' : '#475569';
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -5036,11 +5178,7 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.save();
   ctx.translate(0, breathe);
 
-  // Volumetric cylinder torso shading (top highlight -> deep tactical shadow)
-  const tGrad = ctx.createLinearGradient(-11, -11, 11, 10);
-  tGrad.addColorStop(0, suit.body);
-  tGrad.addColorStop(1, suit.dark);
-  ctx.fillStyle = tGrad;
+  ctx.fillStyle = suit.body;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -5048,11 +5186,11 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.fill();
   ctx.stroke();
 
-  // Padded shoulder armor / neckline contour
-  ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.12)';
-  ctx.beginPath();
-  ctx.roundRect(-10.5, -10.5, 21, 5.5, 3);
-  ctx.fill();
+  // Fast volumetric shoulder highlight & bottom shadow bevel
+  ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
+  ctx.fillRect(-10, -10.2, 20, 4.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(-10, 1.5, 20, 3);
 
   if (suit.style === 'camo') {
     ctx.fillStyle = suit.dark;
@@ -5159,16 +5297,9 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.stroke();
   }
 
-  // Head base (with volumetric lighting or Ghost/Cyber/Balaclava)
+  // Head base (fast crisp 2-tone shading without expensive per-frame radial gradients)
   const isMaskedHead = hat === 'balaclava' || hat === 'ghost' || hat === 'cyber';
-  if (isMaskedHead) {
-    ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : '#9ca3af';
-  } else {
-    const faceGrad = ctx.createRadialGradient(facing * 3, -24, 2, 0, -20.5, 14);
-    faceGrad.addColorStop(0, skin.fill);
-    faceGrad.addColorStop(1, skin.shade);
-    ctx.fillStyle = faceGrad;
-  }
+  ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -5177,6 +5308,10 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   ctx.stroke();
 
   if (!isMaskedHead) {
+    ctx.fillStyle = skin.shade;
+    ctx.beginPath();
+    ctx.arc(0, -20.5, 11.4, 0.28, Math.PI - 0.28);
+    ctx.fill();
     // Ear + tactical comms mic boom
     ctx.fillStyle = skin.shade;
     ctx.beginPath();
@@ -6332,7 +6467,7 @@ class GameRenderer {
 
   render(game) {
     const { canvas, ctx } = this;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const w = this.viewW;
     const h = this.viewH;
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
@@ -6341,8 +6476,6 @@ class GameRenderer {
     }
 
     ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
     ctx.scale(dpr, dpr);
 
     if (game.state === 'menu') {
@@ -6439,7 +6572,16 @@ class GameRenderer {
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camX, -camY);
 
-    ctx.drawImage(this.tileCache, 0, 0);
+    // Draw ONLY visible viewport region of tileCache for 4x faster mobile GPU rendering
+    const halfViewW = (w * 0.5) / Math.max(0.2, camZoom) + 32;
+    const halfViewH = (h * 0.5) / Math.max(0.2, camZoom) + 32;
+    const sx0 = Math.max(0, Math.floor(camX - halfViewW));
+    const sy0 = Math.max(0, Math.floor(camY - halfViewH));
+    const sx1 = Math.min(this.tileCache.width, Math.ceil(camX + halfViewW));
+    const sy1 = Math.min(this.tileCache.height, Math.ceil(camY + halfViewH));
+    if (sx1 > sx0 && sy1 > sy0) {
+      ctx.drawImage(this.tileCache, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0, sy0, sx1 - sx0, sy1 - sy0);
+    }
 
     // Subtle High-Altitude & Abyss Out-of-Bounds Warning Markers
     const mapMaxW = map.width * map.tileSize;
@@ -6449,8 +6591,8 @@ class GameRenderer {
     ctx.lineWidth = 2;
     ctx.setLineDash([12, 10]);
     ctx.beginPath();
-    ctx.moveTo(0, -120); ctx.lineTo(mapMaxW, -120);
-    ctx.moveTo(0, mapMaxH + 120); ctx.lineTo(mapMaxW, mapMaxH + 120);
+    ctx.moveTo(0, -480); ctx.lineTo(mapMaxW, -480);
+    ctx.moveTo(0, mapMaxH + 420); ctx.lineTo(mapMaxW, mapMaxH + 420);
     ctx.stroke();
     ctx.restore();
 
@@ -6540,6 +6682,22 @@ class GameRenderer {
           ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
           ctx.fillRect(bx, by, barW * pct, 4);
         }
+      }
+
+      if (s.chatText && s.chatTimer > 0) {
+        const bubbleY = s.crouching ? sy - 58 : sy - 68;
+        ctx.font = '800 10.5px system-ui, sans-serif';
+        const tw = Math.min(148, Math.max(40, ctx.measureText(s.chatText).width + 14));
+        ctx.fillStyle = 'rgba(15, 23, 35, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(sx - tw / 2, bubbleY - 14, tw, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.chatText, sx, bubbleY - 2);
       }
     }
 
@@ -7063,21 +7221,19 @@ class GameRenderer {
       }
 
       const knobR = isRight ? 25 : 24;
-      const knobGrad = ctx.createRadialGradient(cx - 5, cy - 5, 3, cx, cy, knobR);
-      if (isRight) {
-        knobGrad.addColorStop(0, touch.rightFiring ? '#fca5a5' : '#fef08a');
-        knobGrad.addColorStop(1, touch.rightFiring ? '#dc2626' : '#d97706');
-      } else {
-        knobGrad.addColorStop(0, '#bae6fd');
-        knobGrad.addColorStop(1, '#0284c7');
-      }
-      ctx.fillStyle = knobGrad;
+      ctx.fillStyle = isRight
+        ? (touch.rightFiring ? '#ef4444' : '#f59e0b')
+        : '#0284c7';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(cx, cy, knobR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy - 6, knobR * 0.42, 0, Math.PI * 2);
+      ctx.fill();
 
       // Target reticle inside Aim stick knob
       ctx.strokeStyle = 'rgba(255,255,255,0.65)';
@@ -7636,10 +7792,10 @@ class GameEngine {
       return;
     }
 
-    const FIXED_DT = 1 / 120;
+    const FIXED_DT = 1 / 60;
     this.accumulator += dt;
     let steps = 0;
-    while (this.accumulator + 1e-6 >= FIXED_DT && steps < 8) {
+    while (this.accumulator + 1e-6 >= FIXED_DT && steps < 3) {
       this.stepFixed(FIXED_DT);
       this.accumulator = Math.max(0, this.accumulator - FIXED_DT);
       steps++;
@@ -7670,9 +7826,10 @@ class GameEngine {
       this.player.aimAngle = inp.aimAngle;
       if (inp.zoom) {
         const wpn = this.player.weapons[this.player.activeSlot];
-        const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
-        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
-        if (scales.length > 1) sfx.playZoom();
+        const cfg = this.getZoomConfig(wpn?.id);
+        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+        sfx.playZoom();
+        this.emitHud();
       }
       sfx.setJetpack(Boolean(this.player.alive && this.player.jetActive));
     }
@@ -7974,9 +8131,10 @@ class GameEngine {
     // Zoom cycle (player)
     if (s.isPlayer && inp.zoom) {
       const wpn = s.weapons[s.activeSlot];
-      const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
-      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
-      if (scales.length > 1) sfx.playZoom();
+      const cfg = this.getZoomConfig(wpn?.id);
+      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+      sfx.playZoom();
+      this.emitHud();
     }
 
     const wpn = s.weapons[s.activeSlot];
@@ -8040,10 +8198,10 @@ class GameEngine {
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
 
-    // Free Sky & Abyss Zone: going too high above or below the map drains HP & eliminates
+    // Free Sky & Abyss Zone: generous vertical airspace (-480px sky, +420px below map)
     const mapMaxH = this.map.height * this.map.tileSize;
-    const skyLimit = -120;
-    const abyssLimit = mapMaxH + 120;
+    const skyLimit = -480;
+    const abyssLimit = mapMaxH + 420;
     if (s.y < skyLimit || s.y > abyssLimit) {
       const excess = s.y < skyLimit ? (skyLimit - s.y) : (s.y - abyssLimit);
       const drainRate = 28 + Math.min(80, excess * 0.14);
@@ -8974,6 +9132,15 @@ class GameEngine {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
     }
+    if (this.particles.length > 85) {
+      this.particles.splice(0, this.particles.length - 85);
+    }
+    for (const s of this.soldiers) {
+      if (s.chatTimer > 0) {
+        s.chatTimer -= dt;
+        if (s.chatTimer <= 0) s.chatText = null;
+      }
+    }
     for (let i = this.floatTexts.length - 1; i >= 0; i--) {
       const fn = this.floatTexts[i];
       fn.life -= dt;
@@ -8986,13 +9153,38 @@ class GameEngine {
     }
   }
 
+  getZoomConfig(wpnId) {
+    const st = WEAPONS[wpnId] || WEAPONS.deagle;
+    const rawS = st.zoomScales || [1];
+    const rawL = st.zoomLabels || [1];
+    if (rawS.length < 3) {
+      return {
+        scales: [1, 0.72, 0.52],
+        labels: rawL.length >= 2 ? [1, rawL[1], 5] : [1, 2, 3],
+      };
+    }
+    const scales = rawS.map((v, i) => {
+      if (i === 1 && v > 0.78) return 0.74;
+      if (i === 2 && v > 0.64) return 0.54;
+      return v;
+    });
+    return { scales, labels: rawL };
+  }
+
+  showChatBubble(senderName, text, peerId = null) {
+    const s = this.soldiers.find((x) => (peerId && x.peerId === peerId) || x.name === senderName);
+    if (s) {
+      s.chatText = String(text).slice(0, 48);
+      s.chatTimer = 3.8;
+    }
+  }
+
   updateCamera(dt) {
     if (!this.player) return;
     const wpn = this.player.weapons[this.player.activeSlot];
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
-    const scales = st.zoomScales || [1];
+    const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
-    // Notice in weapons.json zoom_scales are <= 1.0 (e.g. 0.4 for 7x sniper = wider field of view!)
     const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
@@ -9029,8 +9221,8 @@ class GameEngine {
     const p = this.player;
     const wpn = p.weapons[p.activeSlot];
     const st = WEAPONS[wpn?.id] || {};
-    const scales = st.zoomLabels || [1];
-    const zLabel = scales[Math.min(this.camera.zoomIdx, scales.length - 1)] || 1;
+    const { labels } = this.getZoomConfig(wpn?.id);
+    const zLabel = labels[Math.min(this.camera.zoomIdx, labels.length - 1)] || 1;
     this.onHudUpdate({
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,
@@ -9804,6 +9996,7 @@ function updateHud(info) {
   nadeValEl.textContent = mods.unlimitedBombs ? `${info.grenadeName} x∞` : `${info.grenadeName} x${info.grenadeCount}`;
   zoomValEl.textContent = `${info.zoomLabel}x`;
   zoomValTouchEl.textContent = `${info.zoomLabel}x`;
+  document.getElementById('tZoom')?.classList.toggle('active', Number(info.zoomLabel) > 1);
 
   if (info.streakBanner) {
     streakBanner.textContent = info.streakBanner;
@@ -9979,11 +10172,13 @@ menuOverlay.addEventListener('pointerdown', () => {
 function launchGame() {
   sfx.ensureContext();
   sfx.setMenuMusic(false);
+  sfx.setBattleMusic(true);
   enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
@@ -10090,11 +10285,13 @@ function setMultiStatus(msg, kind = 'info') {
 function launchMultiplayerFromCfg(cfg, isHost) {
   sfx.ensureContext();
   sfx.setMenuMusic(false);
+  sfx.setBattleMusic(true);
   enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
@@ -10142,6 +10339,7 @@ const roomNet = new RoomNetwork({
   onSnapshot: (snap) => game.applySnapshot(snap),
   onPeerInput: (peerId, inp) => game.setRemoteInput(peerId, inp),
   onAudioCue: (cue) => game.playRemoteAudioCue(cue),
+  onChatMessage: (msg) => pushChatMessage(msg.name, msg.text, msg.peerId),
 });
 roomNet.emitRoster();
 
@@ -10646,6 +10844,69 @@ document.getElementById('btnPause').addEventListener('click', openPauseMenu);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';
+});
+
+const toggleMusic = () => {
+  sfx.ensureContext();
+  const next = !sfx.musicEnabled;
+  sfx.setMusicEnabled(next);
+  document.getElementById('btnMenuMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnHudMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.5';
+  document.getElementById('btnHudMusic').style.opacity = next ? '1' : '0.5';
+};
+document.getElementById('btnMenuMusic')?.addEventListener('click', toggleMusic);
+document.getElementById('btnHudMusic')?.addEventListener('click', toggleMusic);
+
+// ================= IN-GAME CHAT SYSTEM =================
+const chatFeedEl = document.getElementById('chatFeed');
+const chatDrawer = document.getElementById('chatDrawer');
+const chatInputEl = document.getElementById('chatInput');
+
+function pushChatMessage(name, text, peerId = null) {
+  if (!text) return;
+  sfx.playChatChime();
+  game.showChatBubble(name, text, peerId);
+  if (!chatFeedEl) return;
+  const line = document.createElement('div');
+  line.className = 'chat-msg-line';
+  line.innerHTML = `<strong>${escapeHtml(name)}:</strong> ${escapeHtml(text)}`;
+  chatFeedEl.appendChild(line);
+  while (chatFeedEl.children.length > 4) chatFeedEl.removeChild(chatFeedEl.firstChild);
+  setTimeout(() => { line.remove(); }, 5500);
+}
+
+function sendPlayerChat(text) {
+  const clean = String(text || '').trim().slice(0, 60);
+  if (!clean) return;
+  const myName = game.player?.name || profile.name || 'Commando';
+  pushChatMessage(myName, clean, roomNet.localPeerId);
+  if (game.netMode !== 'local') {
+    roomNet.sendChat(myName, clean);
+  }
+  chatDrawer?.classList.add('hidden');
+}
+
+document.getElementById('btnHudChat')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  chatDrawer?.classList.toggle('hidden');
+  if (!chatDrawer?.classList.contains('hidden')) {
+    chatInputEl?.focus();
+  }
+});
+document.querySelectorAll('.chat-chip').forEach((chip) => {
+  chip.addEventListener('click', () => sendPlayerChat(chip.dataset.msg));
+});
+document.getElementById('btnChatSend')?.addEventListener('click', () => {
+  sendPlayerChat(chatInputEl?.value);
+  if (chatInputEl) chatInputEl.value = '';
+});
+chatInputEl?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendPlayerChat(chatInputEl.value);
+    chatInputEl.value = '';
+  }
 });
 document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');

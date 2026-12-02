@@ -21,9 +21,11 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.menuMusicWant = false;
+    this.battleMusicWant = false;
     this.buffers = {};
     this.loadingBuffers = false;
     this.menuMusicSource = null;
+    this.battleMusicSource = null;
   }
 
   preloadAudioAssets() {
@@ -32,6 +34,7 @@ class SoundEngine {
     this.loadingBuffers = true;
     const files = {
       menu: './assets/audio/menu_theme.wav',
+      battle: './assets/audio/battle_theme.wav',
       explosion: './assets/audio/explosion.wav',
       gun: './assets/audio/gun_punch.wav',
       victory: './assets/audio/victory.wav',
@@ -44,28 +47,35 @@ class SoundEngine {
           if (!decoded) return;
           this.buffers[key] = decoded;
           if (key === 'menu' && this.menuMusicWant && this.musicEnabled && !this.muted && !this.menuMusicSource) {
-            this.startWavMenuLoop();
+            this.startWavLoop('menu', 0.28);
+          }
+          if (key === 'battle' && this.battleMusicWant && this.musicEnabled && !this.muted && !this.battleMusicSource) {
+            this.startWavLoop('battle', 0.17);
           }
         })
         .catch(() => {});
     }
   }
 
-  startWavMenuLoop() {
-    if (!this.ctx || !this.buffers.menu || this.menuMusicSource || this.muted || !this.menuMusicWant) return;
+  startWavLoop(kind, volume) {
+    const buf = this.buffers[kind];
+    if (!this.ctx || !buf || this.muted || !this.musicEnabled) return;
+    if (kind === 'menu' && this.menuMusicSource) return;
+    if (kind === 'battle' && this.battleMusicSource) return;
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
     const src = this.ctx.createBufferSource();
-    src.buffer = this.buffers.menu;
+    src.buffer = buf;
     src.loop = true;
     const gain = this.ctx.createGain();
-    gain.gain.value = 0.24;
+    gain.gain.value = volume;
     src.connect(gain);
     gain.connect(this.dryGain);
     src.start(0);
-    this.menuMusicSource = src;
+    if (kind === 'menu') this.menuMusicSource = src;
+    else this.battleMusicSource = src;
   }
 
   playBufferCue(key, volume = 0.35, rate = 1.0, withReverb = false) {
@@ -109,7 +119,7 @@ class SoundEngine {
     this.masterComp.release.value = 0.14;
 
     this.masterGain = ctx.createGain();
-    this.masterGain.gain.value = 0.88;
+    this.masterGain.gain.value = 0.96;
 
     this.dryGain = ctx.createGain();
     this.dryGain.gain.value = 0.92;
@@ -163,19 +173,38 @@ class SoundEngine {
         this.jetHiGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
       }
       this.stopMusicLoop();
-    } else if (this.menuMusicWant && this.musicEnabled) {
-      this.setMenuMusic(true);
+    } else if (this.musicEnabled) {
+      if (this.menuMusicWant) this.setMenuMusic(true);
+      else if (this.battleMusicWant) this.setBattleMusic(true);
+    }
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = enabled;
+    if (!enabled) {
+      this.stopMusicLoop();
+    } else if (!this.muted) {
+      if (this.menuMusicWant) this.setMenuMusic(true);
+      else if (this.battleMusicWant) this.setBattleMusic(true);
     }
   }
 
   setMenuMusic(active) {
     this.menuMusicWant = active;
+    if (active) this.setBattleMusic(false);
     if (!active || this.muted || !this.musicEnabled) {
-      this.stopMusicLoop();
+      if (this.menuMusicSource) {
+        try { this.menuMusicSource.stop(); } catch { /* ignore */ }
+        this.menuMusicSource = null;
+      }
+      if (!this.battleMusicWant && this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
       return;
     }
     if (this.buffers.menu && this.ctx) {
-      this.startWavMenuLoop();
+      this.startWavLoop('menu', 0.28);
       return;
     }
     if (this.musicTimer) return;
@@ -203,15 +232,40 @@ class SoundEngine {
     }, 145);
   }
 
+  setBattleMusic(active) {
+    this.battleMusicWant = active;
+    if (!active || this.muted || !this.musicEnabled) {
+      if (this.battleMusicSource) {
+        try { this.battleMusicSource.stop(); } catch { /* ignore */ }
+        this.battleMusicSource = null;
+      }
+      return;
+    }
+    if (this.buffers.battle && this.ctx) {
+      this.startWavLoop('battle', 0.17);
+    }
+  }
+
   stopMusicLoop() {
     if (this.menuMusicSource) {
       try { this.menuMusicSource.stop(); } catch { /* ignore */ }
       this.menuMusicSource = null;
     }
+    if (this.battleMusicSource) {
+      try { this.battleMusicSource.stop(); } catch { /* ignore */ }
+      this.battleMusicSource = null;
+    }
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
+  }
+
+  playChatChime() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(660, 880, 0.05, 'triangle', 0.11, now, false);
   }
 
   playShot(weaponId, distanceFactor = 1.0) {

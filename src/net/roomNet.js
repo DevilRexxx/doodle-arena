@@ -835,10 +835,22 @@ export class RoomNetwork {
     }
     if (msg.type === 'inp') {
       this.cb.onPeerInput?.(peerId, msg.d);
+      return;
+    }
+    if (msg.type === 'chat') {
+      const chatPayload = { type: 'chat', peerId, name: msg.name || 'Player', text: String(msg.text || '').slice(0, 80) };
+      this.cb.onChatMessage?.(chatPayload);
+      this.broadcast(chatPayload);
     }
   }
 
   _clientHandleMessage(msg) {
+    if (msg.type === 'chat') {
+      if (msg.peerId !== this.localPeerId) {
+        this.cb.onChatMessage?.(msg);
+      }
+      return;
+    }
     if (msg.type === 'welcome') {
       this.hostPeerId = msg.hostId;
       this.hostName = msg.hostName;
@@ -914,6 +926,17 @@ export class RoomNetwork {
   sendInput(inputData) {
     if (this.role !== 'client') return;
     this.sendToHost({ type: 'inp', peerId: this.localPeerId, d: inputData });
+  }
+
+  sendChat(name, text) {
+    const clean = String(text || '').trim().slice(0, 80);
+    if (!clean) return;
+    const msg = { type: 'chat', peerId: this.localPeerId, name: name || this.localProfile.name, text: clean };
+    if (this.role === 'host') {
+      this.broadcast(msg);
+    } else if (this.role === 'client') {
+      this.sendToHost(msg);
+    }
   }
 
   sendToPeer(peerId, payload) {

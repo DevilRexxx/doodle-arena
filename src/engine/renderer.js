@@ -249,18 +249,7 @@ function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, emp
   }
 
   const jpX = facing > 0 ? -18 : 8;
-  const jpGrad = ctx.createLinearGradient(jpX, -11, jpX + 10, 10);
-  if (packId === 'nitro') {
-    jpGrad.addColorStop(0, '#38bdf8');
-    jpGrad.addColorStop(1, '#0369a1');
-  } else if (packId === 'stealth') {
-    jpGrad.addColorStop(0, '#334155');
-    jpGrad.addColorStop(1, '#0f172a');
-  } else {
-    jpGrad.addColorStop(0, '#64748b');
-    jpGrad.addColorStop(1, '#334155');
-  }
-  ctx.fillStyle = jpGrad;
+  ctx.fillStyle = packId === 'nitro' ? '#0284c7' : packId === 'stealth' ? '#1e293b' : '#475569';
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -286,11 +275,7 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.save();
   ctx.translate(0, breathe);
 
-  // Volumetric cylinder torso shading (top highlight -> deep tactical shadow)
-  const tGrad = ctx.createLinearGradient(-11, -11, 11, 10);
-  tGrad.addColorStop(0, suit.body);
-  tGrad.addColorStop(1, suit.dark);
-  ctx.fillStyle = tGrad;
+  ctx.fillStyle = suit.body;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -298,11 +283,11 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.fill();
   ctx.stroke();
 
-  // Padded shoulder armor / neckline contour
-  ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.12)';
-  ctx.beginPath();
-  ctx.roundRect(-10.5, -10.5, 21, 5.5, 3);
-  ctx.fill();
+  // Fast volumetric shoulder highlight & bottom shadow bevel
+  ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
+  ctx.fillRect(-10, -10.2, 20, 4.5);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(-10, 1.5, 20, 3);
 
   if (suit.style === 'camo') {
     ctx.fillStyle = suit.dark;
@@ -409,16 +394,9 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.stroke();
   }
 
-  // Head base (with volumetric lighting or Ghost/Cyber/Balaclava)
+  // Head base (fast crisp 2-tone shading without expensive per-frame radial gradients)
   const isMaskedHead = hat === 'balaclava' || hat === 'ghost' || hat === 'cyber';
-  if (isMaskedHead) {
-    ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : '#9ca3af';
-  } else {
-    const faceGrad = ctx.createRadialGradient(facing * 3, -24, 2, 0, -20.5, 14);
-    faceGrad.addColorStop(0, skin.fill);
-    faceGrad.addColorStop(1, skin.shade);
-    ctx.fillStyle = faceGrad;
-  }
+  ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -427,6 +405,10 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   ctx.stroke();
 
   if (!isMaskedHead) {
+    ctx.fillStyle = skin.shade;
+    ctx.beginPath();
+    ctx.arc(0, -20.5, 11.4, 0.28, Math.PI - 0.28);
+    ctx.fill();
     // Ear + tactical comms mic boom
     ctx.fillStyle = skin.shade;
     ctx.beginPath();
@@ -1586,7 +1568,7 @@ export class GameRenderer {
 
   render(game) {
     const { canvas, ctx } = this;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
     const w = this.viewW;
     const h = this.viewH;
     if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
@@ -1595,8 +1577,6 @@ export class GameRenderer {
     }
 
     ctx.save();
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
     ctx.scale(dpr, dpr);
 
     if (game.state === 'menu') {
@@ -1693,7 +1673,16 @@ export class GameRenderer {
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camX, -camY);
 
-    ctx.drawImage(this.tileCache, 0, 0);
+    // Draw ONLY visible viewport region of tileCache for 4x faster mobile GPU rendering
+    const halfViewW = (w * 0.5) / Math.max(0.2, camZoom) + 32;
+    const halfViewH = (h * 0.5) / Math.max(0.2, camZoom) + 32;
+    const sx0 = Math.max(0, Math.floor(camX - halfViewW));
+    const sy0 = Math.max(0, Math.floor(camY - halfViewH));
+    const sx1 = Math.min(this.tileCache.width, Math.ceil(camX + halfViewW));
+    const sy1 = Math.min(this.tileCache.height, Math.ceil(camY + halfViewH));
+    if (sx1 > sx0 && sy1 > sy0) {
+      ctx.drawImage(this.tileCache, sx0, sy0, sx1 - sx0, sy1 - sy0, sx0, sy0, sx1 - sx0, sy1 - sy0);
+    }
 
     // Subtle High-Altitude & Abyss Out-of-Bounds Warning Markers
     const mapMaxW = map.width * map.tileSize;
@@ -1703,8 +1692,8 @@ export class GameRenderer {
     ctx.lineWidth = 2;
     ctx.setLineDash([12, 10]);
     ctx.beginPath();
-    ctx.moveTo(0, -120); ctx.lineTo(mapMaxW, -120);
-    ctx.moveTo(0, mapMaxH + 120); ctx.lineTo(mapMaxW, mapMaxH + 120);
+    ctx.moveTo(0, -480); ctx.lineTo(mapMaxW, -480);
+    ctx.moveTo(0, mapMaxH + 420); ctx.lineTo(mapMaxW, mapMaxH + 420);
     ctx.stroke();
     ctx.restore();
 
@@ -1794,6 +1783,22 @@ export class GameRenderer {
           ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
           ctx.fillRect(bx, by, barW * pct, 4);
         }
+      }
+
+      if (s.chatText && s.chatTimer > 0) {
+        const bubbleY = s.crouching ? sy - 58 : sy - 68;
+        ctx.font = '800 10.5px system-ui, sans-serif';
+        const tw = Math.min(148, Math.max(40, ctx.measureText(s.chatText).width + 14));
+        ctx.fillStyle = 'rgba(15, 23, 35, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(sx - tw / 2, bubbleY - 14, tw, 18, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.chatText, sx, bubbleY - 2);
       }
     }
 
@@ -2317,21 +2322,19 @@ export class GameRenderer {
       }
 
       const knobR = isRight ? 25 : 24;
-      const knobGrad = ctx.createRadialGradient(cx - 5, cy - 5, 3, cx, cy, knobR);
-      if (isRight) {
-        knobGrad.addColorStop(0, touch.rightFiring ? '#fca5a5' : '#fef08a');
-        knobGrad.addColorStop(1, touch.rightFiring ? '#dc2626' : '#d97706');
-      } else {
-        knobGrad.addColorStop(0, '#bae6fd');
-        knobGrad.addColorStop(1, '#0284c7');
-      }
-      ctx.fillStyle = knobGrad;
+      ctx.fillStyle = isRight
+        ? (touch.rightFiring ? '#ef4444' : '#f59e0b')
+        : '#0284c7';
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.arc(cx, cy, knobR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.arc(cx - 5, cy - 6, knobR * 0.42, 0, Math.PI * 2);
+      ctx.fill();
 
       // Target reticle inside Aim stick knob
       ctx.strokeStyle = 'rgba(255,255,255,0.65)';

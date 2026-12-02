@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doodle-arena-mod-v10';
+const CACHE_NAME = 'doodle-arena-mod-v11';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const PRECACHE_URLS = [
   './assets/bg_snow.jpg',
   './assets/bg_moon.jpg',
   './assets/audio/menu_theme.wav',
+  './assets/audio/battle_theme.wav',
   './assets/audio/explosion.wav',
   './assets/audio/gun_punch.wav',
   './assets/audio/victory.wav',

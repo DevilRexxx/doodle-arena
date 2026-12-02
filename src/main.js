@@ -602,6 +602,7 @@ function updateHud(info) {
   nadeValEl.textContent = mods.unlimitedBombs ? `${info.grenadeName} x∞` : `${info.grenadeName} x${info.grenadeCount}`;
   zoomValEl.textContent = `${info.zoomLabel}x`;
   zoomValTouchEl.textContent = `${info.zoomLabel}x`;
+  document.getElementById('tZoom')?.classList.toggle('active', Number(info.zoomLabel) > 1);
 
   if (info.streakBanner) {
     streakBanner.textContent = info.streakBanner;
@@ -777,11 +778,13 @@ menuOverlay.addEventListener('pointerdown', () => {
 function launchGame() {
   sfx.ensureContext();
   sfx.setMenuMusic(false);
+  sfx.setBattleMusic(true);
   enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
@@ -888,11 +891,13 @@ function setMultiStatus(msg, kind = 'info') {
 function launchMultiplayerFromCfg(cfg, isHost) {
   sfx.ensureContext();
   sfx.setMenuMusic(false);
+  sfx.setBattleMusic(true);
   enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
@@ -940,6 +945,7 @@ const roomNet = new RoomNetwork({
   onSnapshot: (snap) => game.applySnapshot(snap),
   onPeerInput: (peerId, inp) => game.setRemoteInput(peerId, inp),
   onAudioCue: (cue) => game.playRemoteAudioCue(cue),
+  onChatMessage: (msg) => pushChatMessage(msg.name, msg.text, msg.peerId),
 });
 roomNet.emitRoster();
 
@@ -1444,6 +1450,69 @@ document.getElementById('btnPause').addEventListener('click', openPauseMenu);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';
+});
+
+const toggleMusic = () => {
+  sfx.ensureContext();
+  const next = !sfx.musicEnabled;
+  sfx.setMusicEnabled(next);
+  document.getElementById('btnMenuMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnHudMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.5';
+  document.getElementById('btnHudMusic').style.opacity = next ? '1' : '0.5';
+};
+document.getElementById('btnMenuMusic')?.addEventListener('click', toggleMusic);
+document.getElementById('btnHudMusic')?.addEventListener('click', toggleMusic);
+
+// ================= IN-GAME CHAT SYSTEM =================
+const chatFeedEl = document.getElementById('chatFeed');
+const chatDrawer = document.getElementById('chatDrawer');
+const chatInputEl = document.getElementById('chatInput');
+
+function pushChatMessage(name, text, peerId = null) {
+  if (!text) return;
+  sfx.playChatChime();
+  game.showChatBubble(name, text, peerId);
+  if (!chatFeedEl) return;
+  const line = document.createElement('div');
+  line.className = 'chat-msg-line';
+  line.innerHTML = `<strong>${escapeHtml(name)}:</strong> ${escapeHtml(text)}`;
+  chatFeedEl.appendChild(line);
+  while (chatFeedEl.children.length > 4) chatFeedEl.removeChild(chatFeedEl.firstChild);
+  setTimeout(() => { line.remove(); }, 5500);
+}
+
+function sendPlayerChat(text) {
+  const clean = String(text || '').trim().slice(0, 60);
+  if (!clean) return;
+  const myName = game.player?.name || profile.name || 'Commando';
+  pushChatMessage(myName, clean, roomNet.localPeerId);
+  if (game.netMode !== 'local') {
+    roomNet.sendChat(myName, clean);
+  }
+  chatDrawer?.classList.add('hidden');
+}
+
+document.getElementById('btnHudChat')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  chatDrawer?.classList.toggle('hidden');
+  if (!chatDrawer?.classList.contains('hidden')) {
+    chatInputEl?.focus();
+  }
+});
+document.querySelectorAll('.chat-chip').forEach((chip) => {
+  chip.addEventListener('click', () => sendPlayerChat(chip.dataset.msg));
+});
+document.getElementById('btnChatSend')?.addEventListener('click', () => {
+  sendPlayerChat(chatInputEl?.value);
+  if (chatInputEl) chatInputEl.value = '';
+});
+chatInputEl?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendPlayerChat(chatInputEl.value);
+    chatInputEl.value = '';
+  }
 });
 document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');

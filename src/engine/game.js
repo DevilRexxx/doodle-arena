@@ -544,10 +544,10 @@ export class GameEngine {
       return;
     }
 
-    const FIXED_DT = 1 / 120;
+    const FIXED_DT = 1 / 60;
     this.accumulator += dt;
     let steps = 0;
-    while (this.accumulator + 1e-6 >= FIXED_DT && steps < 8) {
+    while (this.accumulator + 1e-6 >= FIXED_DT && steps < 3) {
       this.stepFixed(FIXED_DT);
       this.accumulator = Math.max(0, this.accumulator - FIXED_DT);
       steps++;
@@ -578,9 +578,10 @@ export class GameEngine {
       this.player.aimAngle = inp.aimAngle;
       if (inp.zoom) {
         const wpn = this.player.weapons[this.player.activeSlot];
-        const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
-        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
-        if (scales.length > 1) sfx.playZoom();
+        const cfg = this.getZoomConfig(wpn?.id);
+        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+        sfx.playZoom();
+        this.emitHud();
       }
       sfx.setJetpack(Boolean(this.player.alive && this.player.jetActive));
     }
@@ -882,9 +883,10 @@ export class GameEngine {
     // Zoom cycle (player)
     if (s.isPlayer && inp.zoom) {
       const wpn = s.weapons[s.activeSlot];
-      const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
-      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
-      if (scales.length > 1) sfx.playZoom();
+      const cfg = this.getZoomConfig(wpn?.id);
+      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+      sfx.playZoom();
+      this.emitHud();
     }
 
     const wpn = s.weapons[s.activeSlot];
@@ -948,10 +950,10 @@ export class GameEngine {
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
 
-    // Free Sky & Abyss Zone: going too high above or below the map drains HP & eliminates
+    // Free Sky & Abyss Zone: generous vertical airspace (-480px sky, +420px below map)
     const mapMaxH = this.map.height * this.map.tileSize;
-    const skyLimit = -120;
-    const abyssLimit = mapMaxH + 120;
+    const skyLimit = -480;
+    const abyssLimit = mapMaxH + 420;
     if (s.y < skyLimit || s.y > abyssLimit) {
       const excess = s.y < skyLimit ? (skyLimit - s.y) : (s.y - abyssLimit);
       const drainRate = 28 + Math.min(80, excess * 0.14);
@@ -1882,6 +1884,15 @@ export class GameEngine {
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
     }
+    if (this.particles.length > 85) {
+      this.particles.splice(0, this.particles.length - 85);
+    }
+    for (const s of this.soldiers) {
+      if (s.chatTimer > 0) {
+        s.chatTimer -= dt;
+        if (s.chatTimer <= 0) s.chatText = null;
+      }
+    }
     for (let i = this.floatTexts.length - 1; i >= 0; i--) {
       const fn = this.floatTexts[i];
       fn.life -= dt;
@@ -1894,13 +1905,38 @@ export class GameEngine {
     }
   }
 
+  getZoomConfig(wpnId) {
+    const st = WEAPONS[wpnId] || WEAPONS.deagle;
+    const rawS = st.zoomScales || [1];
+    const rawL = st.zoomLabels || [1];
+    if (rawS.length < 3) {
+      return {
+        scales: [1, 0.72, 0.52],
+        labels: rawL.length >= 2 ? [1, rawL[1], 5] : [1, 2, 3],
+      };
+    }
+    const scales = rawS.map((v, i) => {
+      if (i === 1 && v > 0.78) return 0.74;
+      if (i === 2 && v > 0.64) return 0.54;
+      return v;
+    });
+    return { scales, labels: rawL };
+  }
+
+  showChatBubble(senderName, text, peerId = null) {
+    const s = this.soldiers.find((x) => (peerId && x.peerId === peerId) || x.name === senderName);
+    if (s) {
+      s.chatText = String(text).slice(0, 48);
+      s.chatTimer = 3.8;
+    }
+  }
+
   updateCamera(dt) {
     if (!this.player) return;
     const wpn = this.player.weapons[this.player.activeSlot];
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
-    const scales = st.zoomScales || [1];
+    const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
-    // Notice in weapons.json zoom_scales are <= 1.0 (e.g. 0.4 for 7x sniper = wider field of view!)
     const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
@@ -1937,8 +1973,8 @@ export class GameEngine {
     const p = this.player;
     const wpn = p.weapons[p.activeSlot];
     const st = WEAPONS[wpn?.id] || {};
-    const scales = st.zoomLabels || [1];
-    const zLabel = scales[Math.min(this.camera.zoomIdx, scales.length - 1)] || 1;
+    const { labels } = this.getZoomConfig(wpn?.id);
+    const zLabel = labels[Math.min(this.camera.zoomIdx, labels.length - 1)] || 1;
     this.onHudUpdate({
       hp: Math.ceil(p.hp),
       maxHp: p.maxHp,

@@ -277,15 +277,21 @@ clientSim.startMultiplayerMatch({
 clientSim.applySnapshot(snap);
 assert.equal(clientSim.soldiers.find((s) => s.peerId === 'peer_2').targetX, Math.round(sim.soldiers[1].x));
 
-// 5g. Verify Free Sky & Abyss movement + Out-of-Bounds auto health drain & elimination
+// 5g. Verify Expanded Free Sky (-480) & Abyss (+420) movement + Out-of-Bounds auto health drain & elimination + Zoom button fix
 sim.startMatch({ mapId: 'outpost', mode: 'deathmatch', difficulty: 'veteran', botCount: 1, starterWeapon: 'uzi', playerName: 'SkyTest' });
+assert.ok(sim.getZoomConfig('uzi').scales.length >= 3, 'Uzi & standard weapons have multi-stage zoom on 🔍 button');
 sim.player.y = -260;
 sim.player.hp = 100;
-for (let f = 0; f < 30; f++) sim.step(1 / 60);
-assert.ok(sim.player.y < 0, 'Player can fly freely above sky boundary without invisible wall clamp');
+for (let f = 0; f < 15; f++) sim.step(1 / 60);
+assert.equal(sim.player.outOfBounds, false, 'Within -480px sky zone stays safe');
+sim.player.y = -680;
+sim.player.vy = -80;
+for (let f = 0; f < 24; f++) sim.step(1 / 60);
+assert.ok(sim.player.y < -480, 'Player can fly freely above sky boundary without invisible wall clamp');
 assert.equal(sim.player.outOfBounds, true);
 assert.ok(sim.player.hp < 100, 'Being too high above arena drains HP');
-sim.player.y = sim.map.height * sim.map.tileSize + 280;
+sim.player.y = sim.map.height * sim.map.tileSize + 600;
+sim.player.vy = 0;
 sim.player.hp = 10;
 for (let f = 0; f < 30; f++) sim.step(1 / 60);
 assert.equal(sim.player.alive, false, 'Staying too far below/above arena eliminates soldier automatically');
