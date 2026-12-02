@@ -1,4 +1,4 @@
-const CACHE_NAME = 'doodle-arena-mod-v8';
+const CACHE_NAME = 'doodle-arena-mod-v9';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -1601,6 +1601,9 @@ export class GameRenderer {
 
     if (game.state === 'menu') {
       renderHomeBackdrop(ctx, w, h, game.elapsed);
+      if (game.previewSticks) {
+        this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
+      }
       ctx.restore();
       return;
     }
@@ -1926,7 +1929,7 @@ export class GameRenderer {
       this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0);
     }
 
-    if (game.useTouchControls && game.state === 'playing') {
+    if ((game.useTouchControls && game.state === 'playing') || game.previewSticks) {
       this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
     }
 

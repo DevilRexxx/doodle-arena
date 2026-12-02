@@ -1276,6 +1276,29 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   animation: pulseCust 1.1s infinite alternate;
 }
 
+.cust-stick {
+  position: absolute;
+  pointer-events: auto;
+  border-radius: 50%;
+  border: 3px dashed #38bdf8;
+  background: rgba(56, 189, 248, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bae6fd;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: grab;
+  text-shadow: 0 1px 3px #000;
+  animation: pulseCust 1.1s infinite alternate;
+}
+
+.cust-stick.aim {
+  border-color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  color: #fde047;
+}
+
 @keyframes pulseCust {
   from { box-shadow: 0 0 6px rgba(253, 224, 71, 0.45); }
   to { box-shadow: 0 0 16px rgba(253, 224, 71, 0.95); }

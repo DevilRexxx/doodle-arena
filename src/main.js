@@ -558,8 +558,12 @@ async function enterLandscapeFullscreen() {
   syncLandscapeStage();
 }
 
-window.addEventListener('resize', syncLandscapeStage);
-window.addEventListener('orientationchange', syncLandscapeStage);
+const handleStageResize = () => {
+  syncLandscapeStage();
+  if (typeof game !== 'undefined') applyHudPrefs();
+};
+window.addEventListener('resize', handleStageResize);
+window.addEventListener('orientationchange', handleStageResize);
 syncLandscapeStage();
 
 function updateHud(info) {
@@ -1135,7 +1139,35 @@ function applyHudPrefs() {
   const stickR = Number(hp.stickRadius) || 62;
   game.touch.left.maxR = stickR;
   game.touch.right.maxR = stickR + 6;
-  game.hudPrefs = { opacity: op };
+  game.hudPrefs = {
+    opacity: op,
+    leftStick: hp.leftStick || null,
+    rightStick: hp.rightStick || null,
+  };
+
+  // Position draggable Left Move Stick & Right Aim Stick handles
+  const w = renderer.viewW || 960;
+  const h = renderer.viewH || 540;
+  const lx = hp.leftStick ? hp.leftStick.x * w : 96;
+  const ly = hp.leftStick ? hp.leftStick.y * h : h - 98;
+  const rx = hp.rightStick ? hp.rightStick.x * w : w - 96;
+  const ry = hp.rightStick ? hp.rightStick.y * h : h - 98;
+
+  const cLeft = document.getElementById('custLeftStick');
+  const cRight = document.getElementById('custRightStick');
+  if (cLeft) {
+    cLeft.style.width = `${stickR * 2}px`;
+    cLeft.style.height = `${stickR * 2}px`;
+    cLeft.style.left = `${Math.round(lx - stickR)}px`;
+    cLeft.style.top = `${Math.round(ly - stickR)}px`;
+  }
+  if (cRight) {
+    const rr = stickR + 6;
+    cRight.style.width = `${rr * 2}px`;
+    cRight.style.height = `${rr * 2}px`;
+    cRight.style.left = `${Math.round(rx - rr)}px`;
+    cRight.style.top = `${Math.round(ry - rr)}px`;
+  }
 
   document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
     btn.style.opacity = String(op);
@@ -1198,13 +1230,18 @@ document.getElementById('btnCloseSettings')?.addEventListener('click', () => {
 });
 document.getElementById('btnResetHudLayout')?.addEventListener('click', () => {
   profile.hudPrefs.buttons = {};
+  profile.hudPrefs.leftStick = null;
+  profile.hudPrefs.rightStick = null;
   saveProfile();
   applyHudPrefs();
 });
 
 function setCustomizeHudMode(active) {
   isCustomizingHud = active;
+  game.previewSticks = active;
   hudCustomizeBar.classList.toggle('hidden', !active);
+  document.getElementById('custLeftStick')?.classList.toggle('hidden', !active);
+  document.getElementById('custRightStick')?.classList.toggle('hidden', !active);
   if (active) {
     settingsOverlay.classList.add('hidden');
     pauseOverlay.classList.add('hidden');
@@ -1212,6 +1249,7 @@ function setCustomizeHudMode(active) {
     hud.classList.remove('hidden');
     touchActions.classList.remove('hidden');
     tPickup.classList.remove('hidden');
+    applyHudPrefs();
     document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.add('customizing'));
   } else {
     document.querySelectorAll('#touchActions .t-btn').forEach((b) => b.classList.remove('customizing'));
@@ -1232,12 +1270,15 @@ document.getElementById('btnCustSave')?.addEventListener('click', () => {
 });
 document.getElementById('btnCustReset')?.addEventListener('click', () => {
   profile.hudPrefs.buttons = {};
+  profile.hudPrefs.leftStick = null;
+  profile.hudPrefs.rightStick = null;
   saveProfile();
   applyHudPrefs();
 });
 
-// Drag & drop HUD touch buttons when Customizing
+// Drag & drop HUD touch buttons AND Left/Right Joysticks when Customizing
 let dragBtn = null;
+let dragKind = null; // 'btn' | 'leftStick' | 'rightStick'
 let dragOffX = 0;
 let dragOffY = 0;
 document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
@@ -1246,23 +1287,47 @@ document.querySelectorAll('#touchActions .t-btn').forEach((btn) => {
     e.preventDefault();
     e.stopPropagation();
     dragBtn = btn;
+    dragKind = 'btn';
     const pt = toStageCoords(e.clientX, e.clientY);
-    const curLeft = btn.offsetLeft;
-    const curTop = btn.offsetTop;
-    dragOffX = pt.x - curLeft;
-    dragOffY = pt.y - curTop;
+    dragOffX = pt.x - btn.offsetLeft;
+    dragOffY = pt.y - btn.offsetTop;
+  });
+});
+['custLeftStick', 'custRightStick'].forEach((id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('pointerdown', (e) => {
+    if (!isCustomizingHud) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragBtn = el;
+    dragKind = id === 'custLeftStick' ? 'leftStick' : 'rightStick';
+    const pt = toStageCoords(e.clientX, e.clientY);
+    const r = el.offsetWidth * 0.5;
+    dragOffX = pt.x - (el.offsetLeft + r);
+    dragOffY = pt.y - (el.offsetTop + r);
   });
 });
 window.addEventListener('pointermove', (e) => {
   if (!isCustomizingHud || !dragBtn) return;
   const pt = toStageCoords(e.clientX, e.clientY);
-  const nx = Math.max(8, Math.min(renderer.viewW - 56, Math.round(pt.x - dragOffX)));
-  const ny = Math.max(48, Math.min(renderer.viewH - 52, Math.round(pt.y - dragOffY)));
-  profile.hudPrefs.buttons[dragBtn.id] = { x: nx, y: ny };
+  const w = renderer.viewW || 960;
+  const h = renderer.viewH || 540;
+  if (dragKind === 'btn') {
+    const nx = Math.max(8, Math.min(w - 56, Math.round(pt.x - dragOffX)));
+    const ny = Math.max(48, Math.min(h - 52, Math.round(pt.y - dragOffY)));
+    profile.hudPrefs.buttons[dragBtn.id] = { x: nx, y: ny };
+  } else {
+    const r = dragBtn.offsetWidth * 0.5;
+    const cx = Math.max(r + 6, Math.min(w - r - 6, pt.x - dragOffX));
+    const cy = Math.max(r + 48, Math.min(h - r - 6, pt.y - dragOffY));
+    profile.hudPrefs[dragKind] = { x: cx / w, y: cy / h };
+  }
   applyHudPrefs();
 });
 window.addEventListener('pointerup', () => {
   dragBtn = null;
+  dragKind = null;
 });
 
 // ================= SECRET HIDDEN MOD VAULT (5x Tap Logo or Timer) =================
@@ -1522,10 +1587,18 @@ canvas.addEventListener('touchstart', (e) => {
     syncTouchVisibility();
   }
   e.preventDefault();
-  const halfW = renderer.viewW * 0.5;
+  const w = renderer.viewW || 960;
+  const h = renderer.viewH || 540;
+  const lx = game.hudPrefs?.leftStick ? game.hudPrefs.leftStick.x * w : 96;
+  const ly = game.hudPrefs?.leftStick ? game.hudPrefs.leftStick.y * h : h - 98;
+  const rx = game.hudPrefs?.rightStick ? game.hudPrefs.rightStick.x * w : w - 96;
+  const ry = game.hudPrefs?.rightStick ? game.hudPrefs.rightStick.y * h : h - 98;
   for (const t of e.changedTouches) {
     const pt = toStageCoords(t.clientX, t.clientY);
-    if (pt.x < halfW && !game.touch.left.active) {
+    const dL = Math.hypot(pt.x - lx, pt.y - ly);
+    const dR = Math.hypot(pt.x - rx, pt.y - ry);
+    const pickLeft = dL <= dR;
+    if (pickLeft && !game.touch.left.active) {
       const L = game.touch.left;
       L.id = t.identifier;
       L.active = true;
@@ -1535,7 +1608,7 @@ canvas.addEventListener('touchstart', (e) => {
       L.curY = pt.y;
       L.dx = 0;
       L.dy = 0;
-    } else if (pt.x >= halfW && !game.touch.right.active) {
+    } else if (!pickLeft && !game.touch.right.active) {
       const R = game.touch.right;
       R.id = t.identifier;
       R.active = true;
