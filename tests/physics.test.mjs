@@ -201,6 +201,61 @@ sim.step(1 / 60);
 assert.equal(sim.player.crouching, true, 'Touch crouch toggle keeps soldier crouched');
 sim.input.touchCrouch = false;
 
+// 5f. Verify wider map weapon pickup (55px) + manual buffer + bot speed balance + PvP multiplayer snapshot sync
+const gunPk = sim.pickups.find((p) => WEAPONS[p.itemId] && WEAPONS[p.itemId].category !== 'nade');
+assert.ok(gunPk, 'Outpost must have a spawned firearm pickup');
+gunPk.active = true;
+gunPk.itemId = 'ak47';
+sim.player.x = gunPk.x + 54;
+sim.player.y = gunPk.y;
+sim.player.vx = 0;
+sim.player.vy = 0;
+sim.input.wantPickup = true;
+sim.step(1 / 60);
+assert.equal(sim.player.weapons[sim.player.activeSlot].id, 'ak47', 'Player picks up map weapon cleanly within 64px via GET/[E]');
+
+// Verify bot speed scale never exceeds player max speed
+const { updateAIController } = await import('../src/engine/ai.js');
+sim.difficulty = 'elite';
+const botSoldier = sim.soldiers.find((s) => !s.isPlayer);
+const botOut = updateAIController(botSoldier, 1 / 60, sim);
+assert.ok(Math.abs(botOut.moveX) <= 0.93, 'Bot speed stays capped below full 1.0 player speed');
+
+// Verify Online / LAN PvP Multiplayer setup (No Bots) & Snapshot Sync
+const netMock = { sendSnapshot() {}, sendInput() {}, sendAudioCue() {} };
+sim.startMultiplayerMatch({
+  mapId: 'outpost',
+  mode: 'deathmatch',
+  players: [
+    { peerId: 'host_1', name: 'HostAce' },
+    { peerId: 'peer_2', name: 'LanBro' },
+  ],
+  starterWeapon: 'uzi',
+  isHost: true,
+  localPeerId: 'host_1',
+  net: netMock,
+});
+assert.equal(sim.soldiers.length, 2, 'Multiplayer PvP room has only real players (no bots)');
+assert.equal(sim.botCount, 0);
+sim.setRemoteInput('peer_2', { moveX: 1, jet: false, crouch: false, aimAngle: 0.2, shoot: false });
+for (let f = 0; f < 10; f++) sim.step(1 / 60);
+const snap = sim.serializeSnapshot();
+const clientSim = new GameEngine(mockRenderer, () => {}, () => {});
+clientSim.startMultiplayerMatch({
+  mapId: 'outpost',
+  mode: 'deathmatch',
+  players: [
+    { peerId: 'host_1', name: 'HostAce' },
+    { peerId: 'peer_2', name: 'LanBro' },
+  ],
+  starterWeapon: 'uzi',
+  isHost: false,
+  localPeerId: 'peer_2',
+  net: netMock,
+});
+clientSim.applySnapshot(snap);
+assert.equal(clientSim.soldiers.find((s) => s.peerId === 'peer_2').targetX, Math.round(sim.soldiers[1].x));
+
 // 6. Verify built dist/index.html parses cleanly in JS VM
 const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
 const scriptMatch = distHtml.match(/<script>([\s\S]*)<\/script>/);

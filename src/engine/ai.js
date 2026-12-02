@@ -2,9 +2,9 @@ import { hasLineOfSight, raycastMap } from './physics.js';
 import { WEAPONS } from '../data/gameData.js';
 
 const DIFFICULTY_CFG = {
-  recruit: { aimJitter: 0.24, fireIntervalMult: 1.45, reaction: 0.42, grenadeChance: 0.08, jetSkill: 0.65 },
-  veteran: { aimJitter: 0.12, fireIntervalMult: 1.08, reaction: 0.22, grenadeChance: 0.2, jetSkill: 0.85 },
-  elite:   { aimJitter: 0.05, fireIntervalMult: 0.92, reaction: 0.1,  grenadeChance: 0.32, jetSkill: 0.98 },
+  recruit: { aimJitter: 0.28, fireIntervalMult: 1.55, reaction: 0.48, grenadeChance: 0.06, jetSkill: 0.55, speedScale: 0.72 },
+  veteran: { aimJitter: 0.14, fireIntervalMult: 1.15, reaction: 0.28, grenadeChance: 0.16, jetSkill: 0.76, speedScale: 0.84 },
+  elite:   { aimJitter: 0.07, fireIntervalMult: 0.96, reaction: 0.15, grenadeChance: 0.26, jetSkill: 0.88, speedScale: 0.92 },
 };
 
 const WEAPON_SCORE = {
@@ -144,10 +144,10 @@ export function updateAIController(bot, dt, game) {
         } else if (targetDist < idealRange - 75) {
           ai.moveDir = dx > 0 ? -1 : 1;
         } else if (ai.strafeTimer <= 0) {
-          ai.moveDir = Math.random() < 0.35 ? 0 : (Math.random() < 0.5 ? 1 : -1);
-          ai.strafeTimer = 0.7 + Math.random() * 1.1;
+          ai.moveDir = Math.random() < 0.4 ? 0 : (Math.random() < 0.5 ? 1 : -1);
+          ai.strafeTimer = 1.1 + Math.random() * 1.4;
         }
-        ai.jet = (dy < -50 || (!bot.grounded && bot.vy > 80 && Math.random() < cfg.jetSkill)) && bot.fuel > 14;
+        ai.jet = (dy < -55 || (!bot.grounded && bot.vy > 105 && Math.random() < cfg.jetSkill)) && bot.fuel > 16;
       } else {
         ai.moveDir = dx > 25 ? 1 : dx < -25 ? -1 : ai.moveDir;
         ai.jet = (dy < -25 || Math.random() < 0.45) && bot.fuel > 18;
@@ -206,7 +206,7 @@ export function updateAIController(bot, dt, game) {
 
   ai.crouch = false;
   return {
-    moveX: ai.moveDir,
+    moveX: ai.moveDir * cfg.speedScale,
     jet: ai.jet && bot.fuel > 2 && !bot.empTimer,
     crouch: ai.crouch,
     aimAngle: ai.aimAngle,

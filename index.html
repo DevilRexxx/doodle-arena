@@ -80,7 +80,7 @@
 
       <!-- Touch Action Buttons positioned ergonomically around dual sticks -->
       <div id="touchActions" class="touch-actions hidden">
-        <button id="tPickup" class="t-btn t-pickup hidden">GET</button>
+        <button id="tPickup" class="t-btn t-pickup hidden">✋ GET WEAPON</button>
         <button id="tZoom" class="t-btn t-zoom">🔍 <span id="zoomValTouch">1x</span></button>
         <button id="tMelee" class="t-btn danger t-melee" title="Melee">🔪</button>
         <button id="tNade" class="t-btn warn t-nade" title="Throw Grenade">💣</button>
@@ -162,44 +162,55 @@
             </div>
           </div>
 
-          <!-- Right Classic Glossy Trapezoidal Menu Stack -->
-          <div class="home-menu-col">
+          <!-- Right Classic Glossy Pro Menu Stack -->
+          <div class="home-menu-col pro-menu-card">
             <button id="btnQuickPlay" class="mm-btn mm-orange">
               <span class="mm-btn-ico">⚡</span>
               <span class="mm-btn-txt">
                 <strong>QUICK PLAY</strong>
                 <small>Jump straight into Battle</small>
               </span>
+              <span class="mm-btn-arrow">▶</span>
             </button>
 
-            <button id="btnSoloPlay" class="mm-btn mm-blue">
-              <span class="mm-btn-ico">🗺</span>
+            <button id="btnOpenMulti" class="mm-btn mm-cyan">
+              <span class="mm-btn-ico">🌐</span>
               <span class="mm-btn-txt">
-                <strong>SOLO PLAY</strong>
-                <small>Choose Map • Deathmatch / Bots</small>
+                <strong>ONLINE / LAN ROOMS</strong>
+                <small>Host &amp; Join Friends (Personal Server / Wi-Fi)</small>
               </span>
+              <span class="mm-btn-arrow">▶</span>
             </button>
 
-            <button id="btnSurvivalMode" class="mm-btn mm-green">
-              <span class="mm-btn-ico">💀</span>
-              <span class="mm-btn-txt">
-                <strong>SURVIVAL</strong>
-                <small>Hold the Outpost vs Endless Waves</small>
-              </span>
-            </button>
+            <div class="home-sub-grid">
+              <button id="btnSoloPlay" class="mm-btn mm-blue compact">
+                <span class="mm-btn-ico">🗺</span>
+                <span class="mm-btn-txt">
+                  <strong>SOLO / CUSTOM</strong>
+                  <small>Maps &amp; Bot Match</small>
+                </span>
+              </button>
+              <button id="btnSurvivalMode" class="mm-btn mm-green compact">
+                <span class="mm-btn-ico">💀</span>
+                <span class="mm-btn-txt">
+                  <strong>SURVIVAL</strong>
+                  <small>Endless Wave Defense</small>
+                </span>
+              </button>
+            </div>
 
             <div class="home-sub-grid">
               <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
                 <span class="mm-btn-ico">🪖</span>
-                <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Dress</small></span>
+                <span class="mm-btn-txt"><strong>AVATAR STUDIO</strong><small>Callsign &amp; Gear</small></span>
               </button>
               <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
                 <span class="mm-btn-ico">🔫</span>
-                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
+                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Tactical Guns</small></span>
               </button>
             </div>
 
-            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) by DevilRexxx</div>
+            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) • DevilRexxx</div>
           </div>
         </div>
       </div>
@@ -325,6 +336,114 @@
           </div>
         </div>
         <div id="arsenalGrid" class="arsenal-grid"></div>
+      </div>
+
+      <!-- SCREEN 5: ONLINE PERSONAL SERVER & LAN / WI-FI ROOMS -->
+      <div id="screenMulti" class="screen-view studio-panel hidden">
+        <div class="sub-header">
+          <button id="btnMultiBack" class="btn secondary small">◀ HOME</button>
+          <h2>PERSONAL SERVER &amp; LAN / WI-FI ROOMS (PVP)</h2>
+          <div id="multiTabs" class="avatar-tabs compact-tabs">
+            <button data-net="online" class="active">🌐 Online Server</button>
+            <button data-net="lan">📶 LAN / Wi-Fi Room</button>
+          </div>
+        </div>
+
+        <div class="multi-body">
+          <!-- Left: Host & Join Controls -->
+          <div class="multi-left">
+            <!-- TAB 1: ONLINE PERSONAL SERVER -->
+            <div id="netTabOnline" class="net-pane">
+              <div class="multi-card">
+                <div class="mc-title">📡 HOST ONLINE PERSONAL ROOM</div>
+                <div class="mc-row">
+                  <input id="onlineHostCode" type="text" maxlength="8" placeholder="Room Code (e.g. DA4829)" />
+                  <button id="btnOnlineHost" class="btn primary small">HOST ROOM</button>
+                </div>
+                <div id="onlineCodeWrap" class="code-share-box hidden">
+                  <span>ROOM CODE: <strong id="onlineCodeVal">------</strong></span>
+                  <button id="btnCopyOnlineCode" class="btn secondary tiny">📋 Copy</button>
+                </div>
+              </div>
+
+              <div class="multi-card">
+                <div class="mc-title">🚪 JOIN FRIEND'S ONLINE ROOM</div>
+                <div class="mc-row">
+                  <input id="onlineJoinCode" type="text" maxlength="8" placeholder="Enter 6-Char Room Code" />
+                  <button id="btnOnlineJoin" class="btn secondary small">JOIN ROOM</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: PERSONAL LAN / WI-FI ROOM -->
+            <div id="netTabLan" class="net-pane hidden">
+              <div class="multi-card">
+                <div class="mc-title">📶 OFFLINE WI-FI / HOTSPOT P2P (ZERO INTERNET)</div>
+                <div class="mc-sub">Both on same Wi-Fi/Hotspot: Host creates Invite Code → Friend pastes &amp; creates Reply → Host clicks Connect!</div>
+                <div class="mc-row">
+                  <button id="btnLanHost" class="btn primary small">1. HOST WI-FI ROOM</button>
+                  <button id="btnCopyLanInvite" class="btn secondary tiny hidden">📋 Copy Invite</button>
+                </div>
+                <input id="lanInviteOut" class="token-input hidden" readonly placeholder="Invite code will appear here..." />
+                <div id="lanReplyHostRow" class="mc-row hidden">
+                  <input id="lanReplyIn" type="text" placeholder="3. Paste Friend's Reply Code (DA2:...)" />
+                  <button id="btnLanAccept" class="btn primary tiny">CONNECT</button>
+                </div>
+                <hr class="mc-sep" />
+                <div class="mc-row">
+                  <input id="lanInviteIn" type="text" placeholder="2. Joiner: Paste Host Invite (DA1:...)" />
+                  <button id="btnLanJoin" class="btn secondary small">JOIN WI-FI</button>
+                </div>
+                <div id="lanReplyJoinRow" class="mc-row hidden">
+                  <input id="lanReplyOut" class="token-input" readonly />
+                  <button id="btnCopyLanReply" class="btn secondary tiny">📋 Copy Reply</button>
+                </div>
+              </div>
+
+              <div class="multi-card">
+                <div class="mc-title">⚡ 1-TAP HOTSPOT RELAY (OPTIONAL `lan-server`)</div>
+                <div class="mc-row">
+                  <input id="lanWsUrl" type="text" value="ws://192.168.43.1:8765" placeholder="ws://192.168.x.x:8765" />
+                  <input id="lanWsRoom" type="text" maxlength="8" value="LAN1" placeholder="Room" style="max-width:74px" />
+                </div>
+                <div class="mc-row">
+                  <button id="btnLanWsHost" class="btn primary small">HOST RELAY</button>
+                  <button id="btnLanWsJoin" class="btn secondary small">JOIN RELAY</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="multiStatusBox" class="multi-status">Ready — Choose Host or Join (Real Players Only, No Bots)</div>
+          </div>
+
+          <!-- Right: Live Room Roster & Match Launch -->
+          <div class="multi-right">
+            <div class="multi-card">
+              <div class="mc-title">🗺 PVP ARENA SETTINGS (NO BOTS)</div>
+              <div class="mc-row">
+                <select id="multiMapSelect"></select>
+                <select id="multiWeaponSelect">
+                  <option value="uzi">Uzi SMG</option>
+                  <option value="deagle">Desert Eagle</option>
+                  <option value="ak47">AK-47</option>
+                  <option value="m16">M16A4</option>
+                  <option value="shotgun">Shotgun</option>
+                  <option value="m93ba">M93BA Sniper</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="multi-card roster-card">
+              <div class="mc-title">👥 CONNECTED PLAYERS (<span id="multiPlayerCount">1</span>)</div>
+              <div id="multiRosterList" class="roster-list"></div>
+            </div>
+
+            <div class="mc-actions">
+              <button id="btnMultiLeave" class="btn secondary small hidden">🔌 LEAVE</button>
+              <button id="btnMultiStart" class="btn primary">⚔ START PVP MATCH ▶</button>
+            </div>
+          </div>
+        </div>
       </div>
 
     </div>

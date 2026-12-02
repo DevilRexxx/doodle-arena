@@ -249,30 +249,60 @@ function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, emp
   }
 
   const jpX = facing > 0 ? -18 : 8;
-  ctx.fillStyle = packId === 'nitro' ? '#0284c7' : packId === 'stealth' ? '#1e222b' : '#4b5563';
+  const jpGrad = ctx.createLinearGradient(jpX, -11, jpX + 10, 10);
+  if (packId === 'nitro') {
+    jpGrad.addColorStop(0, '#38bdf8');
+    jpGrad.addColorStop(1, '#0369a1');
+  } else if (packId === 'stealth') {
+    jpGrad.addColorStop(0, '#334155');
+    jpGrad.addColorStop(1, '#0f172a');
+  } else {
+    jpGrad.addColorStop(0, '#64748b');
+    jpGrad.addColorStop(1, '#334155');
+  }
+  ctx.fillStyle = jpGrad;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(jpX, -11 + breathe * 0.5, 10, 20, 3);
+  ctx.roundRect(jpX, -11 + breathe * 0.5, 10.5, 20.5, 3.2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = packId === 'nitro' ? '#7dd3fc' : packId === 'stealth' ? '#dc2626' : '#94a3b8';
-  ctx.fillRect(jpX + 2, -8 + breathe * 0.5, 3, 13);
+  // Metallic fuel stripe + gauge indicator
+  ctx.fillStyle = packId === 'nitro' ? '#bae6fd' : packId === 'stealth' ? '#ef4444' : '#cbd5e1';
+  ctx.fillRect(jpX + 2.2, -8.5 + breathe * 0.5, 2.8, 13.5);
+  const fuelPct = Math.max(0, Math.min(1, fuel / Math.max(1, maxFuel)));
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(jpX + 6, -8 + breathe * 0.5, 2.2, 12);
+  ctx.fillStyle = fuelPct > 0.3 ? '#38bdf8' : '#ef4444';
+  ctx.fillRect(jpX + 6, 4 + breathe * 0.5 - fuelPct * 12, 2.2, fuelPct * 12);
+
+  // Dual thruster nozzles
   ctx.fillStyle = '#141820';
-  ctx.fillRect(jpX + 2, 8 + breathe * 0.5, 6, 4);
+  ctx.fillRect(jpX + 1.5, 8.5 + breathe * 0.5, 7.5, 4);
 }
 
 function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.save();
   ctx.translate(0, breathe);
-  ctx.fillStyle = suit.body;
+
+  // Volumetric cylinder torso shading (top highlight -> deep tactical shadow)
+  const tGrad = ctx.createLinearGradient(-11, -11, 11, 10);
+  tGrad.addColorStop(0, suit.body);
+  tGrad.addColorStop(1, suit.dark);
+  ctx.fillStyle = tGrad;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.roundRect(-11, -11, 22, 21, 5.5);
+  ctx.roundRect(-11.5, -11.5, 23, 21.5, 6);
   ctx.fill();
   ctx.stroke();
+
+  // Padded shoulder armor / neckline contour
+  ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.roundRect(-10.5, -10.5, 21, 5.5, 3);
+  ctx.fill();
 
   if (suit.style === 'camo') {
     ctx.fillStyle = suit.dark;
@@ -303,14 +333,12 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
     ctx.closePath();
     ctx.fill();
   } else if (suit.style === 'tan') {
-    // Drill Sergeant shirt pockets & dark tie
     ctx.fillStyle = '#29241e';
     ctx.fillRect(facing > 0 ? 1 : -3, -10, 2.6, 12);
     ctx.fillStyle = suit.dark;
     ctx.fillRect(-7.5, -5, 5.5, 6);
     ctx.fillRect(2, -5, 5.5, 6);
   } else if (suit.style === 'tank') {
-    // Diagonal Rambo bullet bandolier
     ctx.strokeStyle = '#1c1f24';
     ctx.lineWidth = 4.5;
     ctx.beginPath();
@@ -322,22 +350,36 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
       ctx.fillRect(i * 2.4 - 1, -2 + i * 1.9, 1.8, 3.2);
     }
   } else {
-    // Standard tactical vest + pockets
+    // Kevlar Plate Carrier + Twin Ammo Mag Pouches + Shoulder Straps
     ctx.fillStyle = suit.dark;
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.roundRect(-9.5, -8.5, 19, 13.5, 3);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(-7, -5, 6, 6);
-    ctx.fillRect(1, -5, 6, 6);
+    ctx.fillStyle = '#1c212b';
+    ctx.fillRect(-7.5, -11, 3.2, 4);
+    ctx.fillRect(4.3, -11, 3.2, 4);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.fillRect(-7.2, -4.5, 5.8, 6.2);
+    ctx.fillRect(1.4, -4.5, 5.8, 6.2);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fillRect(-7.2, -1.5, 5.8, 1.2);
+    ctx.fillRect(1.4, -1.5, 5.8, 1.2);
   }
 
-  // Utility belt & brass buckle
-  ctx.fillStyle = '#22262e';
-  ctx.fillRect(-11, 4.5, 22, 4.5);
-  ctx.fillStyle = '#e5b94c';
-  ctx.fillRect(facing > 0 ? 2 : -6, 4.5, 4, 4.5);
+  // Tactical radio clip on back shoulder
+  ctx.fillStyle = '#161a22';
+  ctx.fillRect(-facing * 8.5, -13, 2.5, 4);
+
+  // Heavy utility belt & metallic buckle
+  ctx.fillStyle = '#1f232b';
+  ctx.fillRect(-11, 4.5, 22, 4.8);
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(facing > 0 ? 2 : -6, 4.5, 4.2, 4.8);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(facing > 0 ? 2.5 : -5.5, 5.3, 1.4, 2.4);
   ctx.restore();
 }
 
@@ -367,9 +409,16 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.stroke();
   }
 
-  // Head base (or Balaclava / Ghost Skull / Cyber Full Mask)
+  // Head base (with volumetric lighting or Ghost/Cyber/Balaclava)
   const isMaskedHead = hat === 'balaclava' || hat === 'ghost' || hat === 'cyber';
-  ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
+  if (isMaskedHead) {
+    ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : '#9ca3af';
+  } else {
+    const faceGrad = ctx.createRadialGradient(facing * 3, -24, 2, 0, -20.5, 14);
+    faceGrad.addColorStop(0, skin.fill);
+    faceGrad.addColorStop(1, skin.shade);
+    ctx.fillStyle = faceGrad;
+  }
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
@@ -378,15 +427,17 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   ctx.stroke();
 
   if (!isMaskedHead) {
+    // Ear + tactical comms mic boom
     ctx.fillStyle = skin.shade;
-    ctx.beginPath();
-    ctx.arc(0, -20.5, 11.4, 0.25, Math.PI - 0.25);
-    ctx.fill();
-    // Ear
-    ctx.fillStyle = skin.fill;
     ctx.beginPath();
     ctx.arc(-facing * 10.5, -19.5, 3.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#1e222b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-facing * 10, -18.5);
+    ctx.lineTo(facing * 2, -13.5);
     ctx.stroke();
   }
 
@@ -518,14 +569,25 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.fill();
     } else {
       ctx.fillStyle = '#fff';
-      ctx.fillRect(eyeCx - 3, -24, 5.5, 5);
-      ctx.fillStyle = '#12151b';
-      ctx.fillRect(eyeCx + (facing > 0 ? 0 : -2), -23, 2.8, 3);
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.ellipse(eyeCx - 0.5, -21.5, 3.3, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.arc(eyeCx + facing * 0.8, -21.5, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(eyeCx + facing * 1.1, -21.5, 0.9, 0, Math.PI * 2);
+      ctx.fill();
       ctx.strokeStyle = '#12151b';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(eyeCx - 3.5, -25.5);
-      ctx.lineTo(eyeCx + 4, facing > 0 ? -24 : -26);
+      ctx.moveTo(eyeCx - 3.6, -25.6);
+      ctx.lineTo(eyeCx + 4.2, facing > 0 ? -24.1 : -26.2);
       ctx.stroke();
     }
   }
@@ -911,23 +973,26 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
   ctx.scale(scale, scale);
 
   ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 7.5;
+  ctx.lineWidth = 7.6;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(-2, 0);
   ctx.lineTo(8, 3);
   ctx.stroke();
   ctx.strokeStyle = armColor;
-  ctx.lineWidth = 4.4;
+  ctx.lineWidth = 4.6;
   ctx.stroke();
 
-  ctx.fillStyle = '#20242c';
+  // Tactical elbow/wrist cuff + fingerless combat glove
+  ctx.fillStyle = '#242934';
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(8, 3, 3.6, 0, Math.PI * 2);
+  ctx.arc(8, 3, 3.8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  ctx.fillStyle = '#d4a373';
+  ctx.fillRect(9.2, 1.5, 2.2, 2.6);
 
   drawDetailedWeapon(ctx, weaponId, {
     ox: 0,
@@ -1591,7 +1656,7 @@ export class GameRenderer {
 
     for (const pk of game.pickups) {
       if (!pk.active) continue;
-      this.drawPickup(ctx, pk, game.elapsed);
+      this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id);
     }
 
     for (const cloud of game.gasClouds) {
@@ -1931,15 +1996,23 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawPickup(ctx, pk, elapsed) {
+  drawPickup(ctx, pk, elapsed, isNear = false) {
     const bob = Math.sin(elapsed * 4.2 + pk.x * 0.02) * 4;
     const x = pk.x;
     const y = pk.y + bob;
     const isHealth = pk.itemId === 'healthpack';
     const isBoost = pk.itemId === 'boosttank';
-    const ringColor = isHealth ? '#4ade80' : isBoost ? '#38bdf8' : '#facc15';
+    const ringColor = isNear ? '#fde047' : isHealth ? '#4ade80' : isBoost ? '#38bdf8' : '#facc15';
 
     ctx.save();
+    if (isNear) {
+      const pulse = 25 + Math.sin(elapsed * 10) * 3;
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.85)';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(x, y, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.fillStyle = ringColor + '30';
     ctx.beginPath();
     ctx.arc(x, y, 22, 0, Math.PI * 2);
@@ -1949,6 +2022,19 @@ export class GameRenderer {
     ctx.beginPath();
     ctx.arc(x, y, 18, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (isNear && !isHealth && !isBoost) {
+      const wLabel = WEAPONS[pk.itemId]?.name || pk.itemId;
+      ctx.font = '900 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0e1116';
+      ctx.fillRect(x - 36, y - 38, 72, 15);
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(x - 36, y - 38, 72, 15);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(`GET ${wLabel}`, x, y - 27.5);
+    }
 
     if (isHealth) {
       ctx.fillStyle = '#f8fafc';
@@ -2081,10 +2167,10 @@ export class GameRenderer {
   }
 
   drawTouchSticks(ctx, touch, w, h) {
-    const restLeftX = 90;
-    const restLeftY = h - 84;
-    const restRightX = w - 90;
-    const restRightY = h - 84;
+    const restLeftX = 96;
+    const restLeftY = h - 88;
+    const restRightX = w - 96;
+    const restRightY = h - 88;
 
     const drawPad = (st, rx, ry, isRight) => {
       const bx = st.active ? st.baseX : rx;
@@ -2094,10 +2180,11 @@ export class GameRenderer {
       const maxR = st.maxR;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(15, 22, 32, 0.36)';
-      ctx.strokeStyle = isRight && touch.rightFiring
-        ? 'rgba(239, 68, 68, 0.92)'
-        : 'rgba(226, 232, 240, 0.42)';
+      // Frosted tactical outer bezel
+      ctx.fillStyle = 'rgba(12, 18, 28, 0.44)';
+      ctx.strokeStyle = isRight
+        ? (touch.rightFiring ? 'rgba(239, 68, 68, 0.95)' : 'rgba(251, 191, 36, 0.55)')
+        : 'rgba(56, 189, 248, 0.52)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(bx, by, maxR, 0, Math.PI * 2);
@@ -2105,25 +2192,47 @@ export class GameRenderer {
       ctx.stroke();
 
       if (isRight) {
-        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.7)' : 'rgba(248, 113, 113, 0.45)';
+        // Inner AIM-only threshold vs outer FIRE trigger zone
+        const fireR = maxR * 0.46;
+        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.85)' : 'rgba(251, 191, 36, 0.55)';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
-        ctx.arc(bx, by, maxR * 0.48, 0, Math.PI * 2);
+        ctx.arc(bx, by, fireR, 0, Math.PI * 2);
         ctx.stroke();
         ctx.setLineDash([]);
-      } else {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
-        ctx.font = '900 10px system-ui, sans-serif';
+
+        ctx.fillStyle = touch.rightFiring ? '#fca5a5' : 'rgba(253, 224, 71, 0.72)';
+        ctx.font = '900 9.5px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ JET', bx, by - maxR + 14);
-        ctx.fillText('◄', bx - maxR + 12, by + 4);
-        ctx.fillText('►', bx + maxR - 12, by + 4);
+        ctx.fillText(touch.rightFiring ? '🔥 FIRING' : 'AIM RING', bx, by - maxR + 13);
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.75)';
+        ctx.fillText('PULL OUT TO SHOOT', bx, by + maxR - 6);
+
+        // Live laser aim vector beam when aiming
+        const aimAng = touch.lastAimAngle ?? 0;
+        if (st.active || touch.rightFiring) {
+          ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.7)' : 'rgba(253, 224, 71, 0.45)';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(aimAng) * maxR, by + Math.sin(aimAng) * maxR);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
+        ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ JET', bx, by - maxR + 13);
+        ctx.fillText('▼ CROUCH', bx, by + maxR - 6);
+        ctx.fillText('◄', bx - maxR + 11, by + 3.5);
+        ctx.fillText('►', bx + maxR - 11, by + 3.5);
       }
 
-      const knobGrad = ctx.createRadialGradient(cx - 5, cy - 5, 3, cx, cy, 24);
+      const knobR = isRight ? 25 : 24;
+      const knobGrad = ctx.createRadialGradient(cx - 5, cy - 5, 3, cx, cy, knobR);
       if (isRight) {
-        knobGrad.addColorStop(0, touch.rightFiring ? '#fca5a5' : '#fde047');
+        knobGrad.addColorStop(0, touch.rightFiring ? '#fca5a5' : '#fef08a');
         knobGrad.addColorStop(1, touch.rightFiring ? '#dc2626' : '#d97706');
       } else {
         knobGrad.addColorStop(0, '#bae6fd');
@@ -2133,14 +2242,19 @@ export class GameRenderer {
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(cx, cy, knobR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 1.5;
+      // Target reticle inside Aim stick knob
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      if (isRight) {
+        ctx.moveTo(cx - 7, cy); ctx.lineTo(cx + 7, cy);
+        ctx.moveTo(cx, cy - 7); ctx.lineTo(cx, cy + 7);
+      }
       ctx.stroke();
       ctx.restore();
     };

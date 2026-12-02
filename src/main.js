@@ -16,6 +16,7 @@ import {
   SUIT_PRESETS,
 } from './engine/renderer.js';
 import { GameEngine } from './engine/game.js';
+import { randomRoomCode, RoomNetwork } from './net/roomNet.js';
 
 const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('gameCanvas');
@@ -58,6 +59,7 @@ const screens = {
   avatar: document.getElementById('screenAvatar'),
   play: document.getElementById('screenPlay'),
   arsenal: document.getElementById('screenArsenal'),
+  multi: document.getElementById('screenMulti'),
 };
 
 const homeHeroCanvas = document.getElementById('homeHeroCanvas');
@@ -588,7 +590,7 @@ function updateHud(info) {
       pickupPrompt.classList.add('hidden');
     }
     tPickup.classList.remove('hidden');
-    tPickup.textContent = `GET ${info.nearPickup.toUpperCase()}`;
+    tPickup.textContent = `✋ GET ${info.nearPickup.toUpperCase()}`;
   } else {
     pickupPrompt.classList.add('hidden');
     tPickup.classList.add('hidden');
@@ -780,8 +782,232 @@ document.getElementById('btnOpenAvatar').addEventListener('click', () => showScr
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
+document.getElementById('btnOpenMulti').addEventListener('click', () => showScreen('multi'));
 document.getElementById('btnPlayBack').addEventListener('click', () => showScreen('home'));
 document.getElementById('btnArsenalBack').addEventListener('click', () => showScreen('home'));
+document.getElementById('btnMultiBack').addEventListener('click', () => showScreen('home'));
+
+// ================== ONLINE SERVER & LAN / WI-FI ROOM HUB ==================
+const multiMapSelect = document.getElementById('multiMapSelect');
+const multiWeaponSelect = document.getElementById('multiWeaponSelect');
+const multiStatusBox = document.getElementById('multiStatusBox');
+const multiRosterList = document.getElementById('multiRosterList');
+const multiPlayerCount = document.getElementById('multiPlayerCount');
+const btnMultiStart = document.getElementById('btnMultiStart');
+const btnMultiLeave = document.getElementById('btnMultiLeave');
+
+MAPS.filter((m) => m.id !== 'survival').forEach((m) => {
+  const opt = document.createElement('option');
+  opt.value = m.id;
+  opt.textContent = `${m.name} (${m.theme})`;
+  multiMapSelect.appendChild(opt);
+});
+
+function setMultiStatus(msg, kind = 'info') {
+  multiStatusBox.textContent = msg;
+  multiStatusBox.className = `multi-status ${kind === 'ok' ? 'ok' : kind === 'wait' ? 'wait' : kind === 'err' ? 'err' : ''}`;
+}
+
+function launchMultiplayerFromCfg(cfg, isHost) {
+  sfx.ensureContext();
+  sfx.setMenuMusic(false);
+  enterLandscapeFullscreen();
+  menuOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+  endOverlay.classList.add('hidden');
+  creditsOverlay.classList.add('hidden');
+  hud.classList.remove('hidden');
+  lastHudWpnKey = '';
+  lastHudNadeKey = '';
+  game.input.touchCrouch = false;
+  const tcBtn = document.getElementById('tCrouch');
+  if (tcBtn) tcBtn.classList.remove('active');
+
+  game.setControlMode(selectedCtrl);
+  game.startMultiplayerMatch({
+    mapId: cfg.mapId || multiMapSelect.value,
+    mode: 'deathmatch',
+    players: cfg.players,
+    starterWeapon: cfg.starterWeapon || multiWeaponSelect.value,
+    mods: { ...profile.mods },
+    isHost,
+    localPeerId: roomNet.localPeerId,
+    net: roomNet,
+  });
+  syncTouchVisibility();
+}
+
+const roomNet = new RoomNetwork({
+  onStatus: (msg, st) => setMultiStatus(msg, st),
+  onRosterChange: (roster, cfg) => {
+    multiPlayerCount.textContent = String(roster.length);
+    multiRosterList.innerHTML = roster.map((r) => `
+      <div class="roster-row">
+        <span>${r.isHost ? '👑 ' : '🪖 '}${escapeHtml(r.name)}</span>
+        <span class="roster-via">${escapeHtml(r.via || 'READY')}</span>
+      </div>
+    `).join('');
+    btnMultiLeave.classList.toggle('hidden', !roomNet.role);
+    btnMultiStart.disabled = roomNet.role === 'client';
+    if (roomNet.role === 'client' && cfg) {
+      if (cfg.mapId) multiMapSelect.value = cfg.mapId;
+      if (cfg.starterWeapon) multiWeaponSelect.value = cfg.starterWeapon;
+      btnMultiStart.textContent = '⏳ WAITING FOR HOST...';
+    } else {
+      btnMultiStart.textContent = '⚔ START PVP MATCH ▶';
+    }
+  },
+  onMatchStart: (cfg) => {
+    launchMultiplayerFromCfg(cfg, false);
+  },
+  onSnapshot: (snap) => game.applySnapshot(snap),
+  onPeerInput: (peerId, inp) => game.setRemoteInput(peerId, inp),
+  onAudioCue: (cue) => game.playRemoteAudioCue(cue),
+});
+roomNet.emitRoster();
+
+document.querySelectorAll('#multiTabs button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#multiTabs button').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    const netTab = btn.dataset.net;
+    document.getElementById('netTabOnline').classList.toggle('hidden', netTab !== 'online');
+    document.getElementById('netTabLan').classList.toggle('hidden', netTab !== 'lan');
+  });
+});
+
+function currentRoomProfile() {
+  return { name: profile.name || 'Commando', avatar: { ...profile.avatar } };
+}
+function currentRoomCfg() {
+  return { mapId: multiMapSelect.value, mode: 'deathmatch', starterWeapon: multiWeaponSelect.value };
+}
+
+multiMapSelect.addEventListener('change', () => roomNet.updateConfig(currentRoomCfg()));
+multiWeaponSelect.addEventListener('change', () => roomNet.updateConfig(currentRoomCfg()));
+
+const copyTextBtn = async (text, btn) => {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = '✔ Copied';
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  } catch {
+    setMultiStatus('Copy manually from the box above', 'wait');
+  }
+};
+
+document.getElementById('btnOnlineHost').addEventListener('click', async () => {
+  try {
+    const code = document.getElementById('onlineHostCode').value || randomRoomCode();
+    document.getElementById('onlineHostCode').value = code;
+    const finalCode = await roomNet.hostOnlineRoom(code, currentRoomProfile(), currentRoomCfg());
+    document.getElementById('onlineCodeVal').textContent = finalCode;
+    document.getElementById('onlineCodeWrap').classList.remove('hidden');
+  } catch (err) {
+    setMultiStatus(err.message || 'Online Host Error', 'err');
+  }
+});
+
+document.getElementById('btnCopyOnlineCode').addEventListener('click', (e) => {
+  copyTextBtn(document.getElementById('onlineCodeVal').textContent, e.currentTarget);
+});
+
+document.getElementById('btnOnlineJoin').addEventListener('click', async () => {
+  try {
+    const code = document.getElementById('onlineJoinCode').value;
+    await roomNet.joinOnlineRoom(code, currentRoomProfile());
+  } catch (err) {
+    setMultiStatus(err.message || 'Failed to join Online Room', 'err');
+  }
+});
+
+document.getElementById('btnLanHost').addEventListener('click', async () => {
+  try {
+    const invite = await roomNet.hostLanDirect(currentRoomProfile(), currentRoomCfg());
+    const out = document.getElementById('lanInviteOut');
+    out.value = invite;
+    out.classList.remove('hidden');
+    document.getElementById('btnCopyLanInvite').classList.remove('hidden');
+    document.getElementById('lanReplyHostRow').classList.remove('hidden');
+  } catch (err) {
+    setMultiStatus(err.message || 'LAN Host Error', 'err');
+  }
+});
+
+document.getElementById('btnCopyLanInvite').addEventListener('click', (e) => {
+  copyTextBtn(document.getElementById('lanInviteOut').value, e.currentTarget);
+});
+
+document.getElementById('btnLanAccept').addEventListener('click', async () => {
+  try {
+    await roomNet.acceptLanReply(document.getElementById('lanReplyIn').value);
+  } catch (err) {
+    setMultiStatus(err.message || 'Invalid Reply Code', 'err');
+  }
+});
+
+document.getElementById('btnLanJoin').addEventListener('click', async () => {
+  try {
+    const reply = await roomNet.joinLanDirect(document.getElementById('lanInviteIn').value, currentRoomProfile());
+    document.getElementById('lanReplyOut').value = reply;
+    document.getElementById('lanReplyJoinRow').classList.remove('hidden');
+  } catch (err) {
+    setMultiStatus(err.message || 'Invalid LAN Invite Code', 'err');
+  }
+});
+
+document.getElementById('btnCopyLanReply').addEventListener('click', (e) => {
+  copyTextBtn(document.getElementById('lanReplyOut').value, e.currentTarget);
+});
+
+document.getElementById('btnLanWsHost').addEventListener('click', async () => {
+  try {
+    await roomNet.connectLanRelay(
+      document.getElementById('lanWsUrl').value.trim(),
+      'host',
+      document.getElementById('lanWsRoom').value.trim(),
+      currentRoomProfile(),
+      currentRoomCfg()
+    );
+  } catch (err) {
+    setMultiStatus(err.message || 'LAN Relay Host Error', 'err');
+  }
+});
+
+document.getElementById('btnLanWsJoin').addEventListener('click', async () => {
+  try {
+    await roomNet.connectLanRelay(
+      document.getElementById('lanWsUrl').value.trim(),
+      'client',
+      document.getElementById('lanWsRoom').value.trim(),
+      currentRoomProfile()
+    );
+  } catch (err) {
+    setMultiStatus(err.message || 'LAN Relay Join Error', 'err');
+  }
+});
+
+btnMultiLeave.addEventListener('click', () => {
+  roomNet.disconnect();
+  setMultiStatus('Disconnected from room.', 'info');
+  roomNet.emitRoster();
+});
+
+btnMultiStart.addEventListener('click', () => {
+  if (roomNet.role === 'client') return;
+  const roster = roomNet.getRoster();
+  if (roster.length < 2) {
+    setMultiStatus('Wait for at least 1 friend to join the room first!', 'wait');
+    return;
+  }
+  const cfg = {
+    ...currentRoomCfg(),
+    players: roster,
+  };
+  roomNet.broadcastStartMatch(cfg);
+  launchMultiplayerFromCfg(cfg, true);
+});
 
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
@@ -836,6 +1062,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -843,6 +1070,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');

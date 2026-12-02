@@ -83,6 +83,15 @@ export class GameEngine {
     this.renderAlpha = 1;
     this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
 
+    // Multiplayer & buffered input state
+    this.netMode = 'local'; // 'local' | 'host' | 'client'
+    this.net = null;
+    this.localPeerId = null;
+    this.remoteInputs = new Map();
+    this.netSnapTimer = 0;
+    this.netInputTimer = 0;
+    this.pickupBufferTimer = 0;
+
     const isTouchCapable = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     this.controlMode = 'auto'; // 'auto' | 'touch' | 'pc'
     this.useTouchControls = isTouchCapable;
@@ -105,8 +114,8 @@ export class GameEngine {
     };
 
     this.touch = {
-      left: { id: null, active: false, baseX: 0, baseY: 0, curX: 0, curY: 0, maxR: 58, dx: 0, dy: 0 },
-      right: { id: null, active: false, baseX: 0, baseY: 0, curX: 0, curY: 0, maxR: 64, dx: 0, dy: 0 },
+      left: { id: null, active: false, baseX: 0, baseY: 0, curX: 0, curY: 0, maxR: 62, dx: 0, dy: 0 },
+      right: { id: null, active: false, baseX: 0, baseY: 0, curX: 0, curY: 0, maxR: 68, dx: 0, dy: 0 },
       rightFiring: false,
       lastAimAngle: 0,
     };
@@ -136,6 +145,11 @@ export class GameEngine {
   }
 
   startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName, mods }) {
+    this.netMode = 'local';
+    this.net = null;
+    this.localPeerId = null;
+    this.remoteInputs.clear();
+    this.pickupBufferTimer = 0;
     if (mods) {
       this.mods = { ...this.mods, ...mods };
     }
@@ -210,6 +224,117 @@ export class GameEngine {
 
     this.state = 'playing';
     this.emitHud();
+  }
+
+  startMultiplayerMatch({ mapId, mode, players, starterWeapon, mods, isHost, localPeerId, net }) {
+    this.netMode = isHost ? 'host' : 'client';
+    this.net = net;
+    this.localPeerId = localPeerId;
+    this.remoteInputs.clear();
+    this.netSnapTimer = 0;
+    this.netInputTimer = 0;
+    this.pickupBufferTimer = 0;
+
+    if (mods) {
+      this.mods = { ...this.mods, ...mods };
+    }
+    this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
+    this.mode = mode || 'deathmatch';
+    this.botCount = 0; // Friends-vs-Friends PvP only (no bots)
+    this.starterWeapon = starterWeapon || 'uzi';
+
+    this.soldiers = [];
+    this.projectiles = [];
+    this.grenades = [];
+    this.gasClouds = [];
+    this.shells = [];
+    this.particles = [];
+    this.floatTexts = [];
+    this.killFeed = [];
+    this.elapsed = 0;
+    this.timeLeft = this.matchDuration;
+    this.shake = 0;
+    this.hitmarkerTimer = 0;
+    this.streakBanner = null;
+    this.firstBloodDone = false;
+
+    this.pickups = this.map.pickups.map((pk, idx) => {
+      const clear = findClearPoint(this.map, pk.x, pk.y, 18);
+      return {
+        id: idx,
+        x: clear.x,
+        y: clear.y,
+        pool: pk.pool,
+        itemId: pk.pool[0],
+        active: true,
+        respawnTimer: 0,
+      };
+    });
+
+    const list = (players && players.length ? players : [{ peerId: localPeerId, name: this.playerName, avatar: this.playerAvatar }]);
+    list.forEach((p, idx) => {
+      const c = BOT_COLORS[idx % BOT_COLORS.length];
+      const isMe = p.peerId === localPeerId;
+      const s = this.createSoldier({
+        id: idx,
+        name: (p.name || `Player ${idx + 1}`).slice(0, 14),
+        isPlayer: isMe,
+        color: isMe ? '#4f8f46' : c.body,
+        helmetColor: isMe ? '#315c2b' : c.helmet,
+        starter: this.starterWeapon,
+        avatar: p.avatar || { skin: 'peach', suit: isMe ? 'olive' : 'crimson', hat: 'helmet', eyewear: 'classic', beard: 'stubble', pack: 'twin' },
+      });
+      s.peerId = p.peerId;
+      this.soldiers.push(s);
+    });
+
+    this.player = this.soldiers.find((s) => s.isPlayer) || this.soldiers[0];
+    this.camera.x = this.player.x;
+    this.camera.y = this.player.y;
+    this.camera.prevX = this.player.x;
+    this.camera.prevY = this.player.y;
+    this.camera.zoom = 1.0;
+    this.camera.prevZoom = 1.0;
+    this.camera.zoomIdx = 0;
+    this.accumulator = 0;
+    this.renderAlpha = 1;
+
+    this.state = 'playing';
+    this.emitHud();
+  }
+
+  setRemoteInput(peerId, inp) {
+    if (!inp) return;
+    const prev = this.remoteInputs.get(peerId) || {};
+    this.remoteInputs.set(peerId, {
+      moveX: Number(inp.moveX) || 0,
+      jet: Boolean(inp.jet),
+      crouch: Boolean(inp.crouch),
+      aimAngle: Number(inp.aimAngle) || 0,
+      shoot: Boolean(inp.shoot),
+      melee: Boolean(prev.melee || inp.melee),
+      throwNade: Boolean(prev.throwNade || inp.throwNade),
+      cycleNade: Boolean(prev.cycleNade || inp.cycleNade),
+      switchWeapon: Boolean(prev.switchWeapon || inp.switchWeapon),
+      reload: Boolean(prev.reload || inp.reload),
+      pickup: Boolean(prev.pickup || inp.pickup),
+      zoom: false,
+    });
+  }
+
+  getRemoteInput(peerId) {
+    const inp = this.remoteInputs.get(peerId);
+    if (!inp) {
+      return { moveX: 0, jet: false, crouch: false, aimAngle: 0, shoot: false, melee: false, throwNade: false, cycleNade: false, switchWeapon: false, reload: false, pickup: false, zoom: false };
+    }
+    const copy = { ...inp };
+    inp.melee = false;
+    inp.throwNade = false;
+    inp.cycleNade = false;
+    inp.switchWeapon = false;
+    inp.reload = false;
+    inp.pickup = false;
+    return copy;
   }
 
   createBot(id, waveBoost = 0) {
@@ -361,6 +486,12 @@ export class GameEngine {
     }
 
     dt = Math.min(dt, 0.05);
+
+    if (this.netMode === 'client') {
+      this.stepClient(dt);
+      return;
+    }
+
     const FIXED_DT = 1 / 120;
     this.accumulator += dt;
     let steps = 0;
@@ -374,6 +505,80 @@ export class GameEngine {
       }
     }
     this.renderAlpha = Math.max(0, Math.min(1, this.accumulator / FIXED_DT));
+
+    if (this.netMode === 'host' && this.net) {
+      this.netSnapTimer -= dt;
+      if (this.netSnapTimer <= 0) {
+        this.netSnapTimer = 1 / 26;
+        this.net.sendSnapshot(this.serializeSnapshot());
+      }
+    }
+  }
+
+  stepClient(dt) {
+    this.snapshotPrevStates();
+    this.elapsed += dt;
+    this.shake = Math.max(0, this.shake - dt * 28);
+    this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
+
+    const inp = this.getPlayerInput();
+    if (this.player) {
+      this.player.aimAngle = inp.aimAngle;
+      if (inp.zoom) {
+        const wpn = this.player.weapons[this.player.activeSlot];
+        const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
+        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
+        if (scales.length > 1) sfx.playZoom();
+      }
+      sfx.setJetpack(Boolean(this.player.alive && this.player.jetActive));
+    }
+
+    if (this.net) {
+      this.netInputTimer -= dt;
+      const urgent = inp.melee || inp.throwNade || inp.cycleNade || inp.switchWeapon || inp.reload || inp.pickup;
+      if (urgent || this.netInputTimer <= 0) {
+        this.netInputTimer = 1 / 30;
+        this.net.sendInput({
+          moveX: Math.round(inp.moveX * 100) / 100,
+          jet: inp.jet,
+          crouch: inp.crouch,
+          aimAngle: Math.round(inp.aimAngle * 1000) / 1000,
+          shoot: inp.shoot,
+          melee: inp.melee,
+          throwNade: inp.throwNade,
+          cycleNade: inp.cycleNade,
+          switchWeapon: inp.switchWeapon,
+          reload: inp.reload,
+          pickup: inp.pickup,
+        });
+      }
+    }
+
+    // Smooth visual interpolation toward latest host snapshot
+    const blend = Math.min(1, dt * 18);
+    for (const s of this.soldiers) {
+      if (s.targetX !== undefined) {
+        s.x += (s.targetX - s.x) * blend;
+        s.y += (s.targetY - s.y) * blend;
+        s.vx = s.targetVx ?? s.vx;
+        s.vy = s.targetVy ?? s.vy;
+        if (!s.isPlayer) {
+          const da = Math.atan2(Math.sin((s.targetAim ?? s.aimAngle) - s.aimAngle), Math.cos((s.targetAim ?? s.aimAngle) - s.aimAngle));
+          s.aimAngle += da * blend;
+        }
+      }
+      if (s.grounded && Math.abs(s.vx) > 8) s.walkPhase += Math.abs(s.vx) * dt * 0.085;
+    }
+
+    this.updateParticles(dt);
+    this.updateCamera(dt);
+    this.renderAlpha = 1;
+
+    this.hudSyncTimer -= dt;
+    if (this.hudSyncTimer <= 0) {
+      this.hudSyncTimer = 0.08;
+      this.emitHud();
+    }
   }
 
   snapshotPrevStates() {
@@ -495,10 +700,10 @@ export class GameEngine {
       const R = this.touch.right;
       if (this.input.touchCrouch) crouch = true;
       if (L.active) {
-        if (Math.abs(L.dx) > 0.12) {
+        if (Math.abs(L.dx) > 0.11) {
           const sign = Math.sign(L.dx);
-          const mag = (Math.abs(L.dx) - 0.12) / 0.88;
-          moveX = sign * Math.min(1, mag * 1.18);
+          const mag = (Math.abs(L.dx) - 0.11) / 0.89;
+          moveX = sign * Math.min(1, mag * 1.42);
         }
         if (L.dy < -0.22) jet = true;
         if (L.dy > 0.30) crouch = true;
@@ -507,7 +712,7 @@ export class GameEngine {
         aimAngle = Math.atan2(R.dy, R.dx);
         this.touch.lastAimAngle = aimAngle;
         const mag = Math.hypot(R.dx, R.dy);
-        this.touch.rightFiring = mag > 0.48;
+        this.touch.rightFiring = mag > 0.46;
         shoot = this.touch.rightFiring;
       } else {
         this.touch.rightFiring = false;
@@ -526,6 +731,10 @@ export class GameEngine {
       shoot = this.input.mouseDown;
     }
 
+    if (this.input.wantPickup) {
+      this.pickupBufferTimer = 0.28;
+    }
+
     const res = {
       moveX,
       jet,
@@ -537,7 +746,7 @@ export class GameEngine {
       cycleNade: this.input.wantCycleNade,
       switchWeapon: this.input.wantSwitch,
       reload: this.input.wantReload,
-      pickup: this.input.wantPickup,
+      pickup: this.input.wantPickup || this.pickupBufferTimer > 0,
       zoom: this.input.wantZoom,
     };
 
@@ -553,7 +762,14 @@ export class GameEngine {
   }
 
   updateSoldier(s, dt) {
-    const inp = s.isPlayer ? this.getPlayerInput() : updateAIController(s, dt, this);
+    if (s.isPlayer && this.pickupBufferTimer > 0) {
+      this.pickupBufferTimer = Math.max(0, this.pickupBufferTimer - dt);
+    }
+    const inp = s.isPlayer
+      ? this.getPlayerInput()
+      : s.peerId
+        ? this.getRemoteInput(s.peerId)
+        : updateAIController(s, dt, this);
 
     s.aimAngle = inp.aimAngle;
     const wasCrouching = s.crouching;
@@ -616,9 +832,10 @@ export class GameEngine {
     // Movement physics (silky frame-rate-independent damping & responsive crouch crawl)
     const grav = 1000 * this.map.gravityFactor;
     const isSuper = s.isPlayer && this.mods.superSpeed;
-    const maxMoveSpeed = 242 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.74 : 1.0);
+    const isBot = !s.isPlayer && !s.peerId;
+    const maxMoveSpeed = 248 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.76 : 1.0);
     const targetVx = inp.moveX * maxMoveSpeed;
-    const baseRate = s.grounded ? (Math.abs(targetVx) > 1 ? 14.5 : 18.0) : 9.5;
+    const baseRate = (s.grounded ? (Math.abs(targetVx) > 1 ? 15.0 : 18.5) : 10.2) * (isBot ? 0.80 : 1.0);
     const rate = baseRate * (isSuper ? 1.35 : 1.0);
     const blend = 1 - Math.exp(-rate * dt);
     s.vx += (targetVx - s.vx) * blend;
@@ -680,8 +897,13 @@ export class GameEngine {
       : s.grounded ? Math.max(-0.08, Math.min(0.08, s.vx * 0.0003)) : 0;
     s.leanAngle += (targetLean - s.leanAngle) * Math.min(1, dt * 10);
 
-    // Pickup interaction
+    // Pickup interaction (instant HUD feedback when entering/leaving range)
+    const prevNearId = s.nearPickup?.id ?? null;
     this.handleSoldierPickups(s, inp.pickup);
+    const curNearId = s.nearPickup?.id ?? null;
+    if (s.isPlayer && prevNearId !== curNearId) {
+      this.emitHud();
+    }
 
     // Weapon cooldown & reload
     for (const w of [wpn, s.dualWeapon]) {
@@ -729,11 +951,13 @@ export class GameEngine {
 
   handleSoldierPickups(s, manualPickup) {
     let nearPickup = null;
+    let bestDist = 64;
     for (const pk of this.pickups) {
       if (!pk.active) continue;
-      if (Math.hypot(pk.x - s.x, pk.y - s.y) < 38) {
+      const d = Math.hypot(pk.x - s.x, pk.y - s.y);
+      if (d < bestDist) {
+        bestDist = d;
         nearPickup = pk;
-        break;
       }
     }
     if (!nearPickup) {
@@ -748,7 +972,7 @@ export class GameEngine {
         s.hp = Math.min(s.maxHp, s.hp + 50);
         nearPickup.active = false;
         nearPickup.respawnTimer = 14;
-        if (s.isPlayer) sfx.playPickup();
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
         this.spawnFloatText(s.x, s.y - 34, '+50 HP', '#43d96b');
       }
       return;
@@ -760,7 +984,7 @@ export class GameEngine {
         s.fuel = 160;
         nearPickup.active = false;
         nearPickup.respawnTimer = 18;
-        if (s.isPlayer) sfx.playPickup();
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
         this.spawnFloatText(s.x, s.y - 34, 'BOOST TANK!', '#38b6ff');
       }
       return;
@@ -772,13 +996,13 @@ export class GameEngine {
         s.activeGrenade = item;
         nearPickup.active = false;
         nearPickup.respawnTimer = 12;
-        if (s.isPlayer) sfx.playPickup();
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
         this.spawnFloatText(s.x, s.y - 34, `+2 ${WEAPONS[item].name}`, '#ffd147');
       }
       return;
     }
 
-    // Gun pickup: auto-pickup if holding identical weapon (ammo refill) or empty slot; manual 'E' swaps or dual-wields!
+    // Gun pickup: manual button swaps or dual-wields; buffered tap ensures reliable pickup!
     const cur = s.weapons[s.activeSlot];
     const stats = WEAPONS[item];
     if (!stats) return;
@@ -787,33 +1011,39 @@ export class GameEngine {
       cur.reserve = stats.ammoReserve;
       nearPickup.active = false;
       nearPickup.respawnTimer = 12;
-      if (s.isPlayer) sfx.playPickup();
+      if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
       this.spawnFloatText(s.x, s.y - 34, `${stats.name} AMMO`, '#ffd147');
       return;
     }
 
-    const shouldTake = manualPickup || (!s.isPlayer && Math.random() < 0.08);
+    const shouldTake = manualPickup || (!s.isPlayer && !s.peerId && Math.random() < 0.08);
     if (!shouldTake) return;
+    if (s.isPlayer) this.pickupBufferTimer = 0;
 
     // Dual wield if both current weapon and picked weapon support dual-wield
     const curStats = WEAPONS[cur?.id];
     if (cur && curStats?.dualWield && stats.dualWield && !s.dualWeapon && !stats.dualPrimaryOnly) {
       s.dualWeapon = makeWeaponInstance(item);
       this.spawnFloatText(s.x, s.y - 36, `DUAL ${stats.name}!`, '#ffcf48');
+      nearPickup.active = false;
+      nearPickup.respawnTimer = 12;
     } else {
       const oldId = cur?.id;
       s.weapons[s.activeSlot] = makeWeaponInstance(item);
       s.dualWeapon = null;
       this.camera.zoomIdx = 0;
       if (oldId && oldId !== item) {
-        // Leave old weapon on pedestal briefly or consume
         nearPickup.itemId = oldId;
+      } else {
+        nearPickup.active = false;
+        nearPickup.respawnTimer = 12;
       }
       this.spawnFloatText(s.x, s.y - 36, stats.name, '#ffd147');
     }
-    nearPickup.active = false;
-    nearPickup.respawnTimer = 12;
-    if (s.isPlayer) sfx.playPickup();
+    if (s.isPlayer) {
+      sfx.playPickup();
+      this.emitHud();
+    }
   }
 
   startReload(s, wpn) {
@@ -849,6 +1079,9 @@ export class GameEngine {
     const distToPlayer = this.player ? Math.hypot(s.x - this.player.x, s.y - this.player.y) : 0;
     const volFactor = s.isPlayer ? 1.0 : Math.max(0, 1 - distToPlayer / 900);
     if (volFactor > 0.04) sfx.playShot(wpn.id, volFactor);
+    if (this.netMode === 'host' && this.net) {
+      this.net.sendAudioCue({ k: 'shot', id: wpn.id, x: Math.round(s.x), y: Math.round(s.y) });
+    }
 
     // Recoil kick + weapon recoil & muzzle flash animation
     s.recoilAnim = 1.0;
@@ -1279,6 +1512,9 @@ export class GameEngine {
     const distP = this.player ? Math.hypot(x - this.player.x, y - this.player.y) : 0;
     const factor = Math.max(0, 1 - distP / 1000);
     if (factor > 0.04) sfx.playExplosion(factor);
+    if (this.netMode === 'host' && this.net) {
+      this.net.sendAudioCue({ k: 'exp', x: Math.round(x), y: Math.round(y), r: radius });
+    }
     if (this.player && distP < 520) {
       this.shake = Math.min(18, this.shake + (1 - distP / 520) * 14);
     }
@@ -1535,6 +1771,9 @@ export class GameEngine {
     this.state = 'ended';
     sfx.setJetpack(false);
     this.emitHud();
+    if (this.netMode === 'host' && this.net) {
+      this.net.sendSnapshot(this.serializeSnapshot());
+    }
     if (this.onMatchEnd) {
       const sorted = [...this.soldiers].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
       if (sorted[0]?.isPlayer && this.mode === 'deathmatch') sfx.playVictory();
@@ -1588,5 +1827,143 @@ export class GameEngine {
         .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths)
         .slice(0, 5),
     });
+  }
+
+  serializeSnapshot() {
+    return {
+      st: this.state,
+      t: Math.round(this.timeLeft * 10) / 10,
+      s: this.soldiers.map((s) => ({
+        id: s.id,
+        pid: s.peerId,
+        x: Math.round(s.x),
+        y: Math.round(s.y),
+        vx: Math.round(s.vx),
+        vy: Math.round(s.vy),
+        a: Math.round(s.aimAngle * 100) / 100,
+        hp: Math.round(s.hp),
+        fl: Math.round(s.fuel),
+        mfl: s.maxFuel,
+        g: s.grounded ? 1 : 0,
+        c: s.crouching ? 1 : 0,
+        j: s.jetActive ? 1 : 0,
+        al: s.alive ? 1 : 0,
+        rt: Math.round(s.respawnTimer * 10) / 10,
+        k: s.kills,
+        d: s.deaths,
+        sl: s.activeSlot,
+        w: s.weapons.map((w) => ({ id: w.id, am: w.ammo, rs: w.reserve, rl: w.reloading ? 1 : 0 })),
+        dw: s.dualWeapon ? s.dualWeapon.id : null,
+        ag: s.activeGrenade,
+        gr: s.grenades,
+        rf: Math.round((s.recoilAnim || 0) * 10) / 10,
+        mf: Math.round((s.muzzleFlash || 0) * 10) / 10,
+        ms: Math.round((s.meleeSwingTimer || 0) * 100) / 100,
+        np: s.nearPickup ? s.nearPickup.id : null,
+      })),
+      p: this.projectiles.slice(0, 40).map((p) => ({
+        x: Math.round(p.x),
+        y: Math.round(p.y),
+        px: Math.round(p.prevX ?? p.x),
+        py: Math.round(p.prevY ?? p.y),
+        vx: Math.round(p.vx),
+        vy: Math.round(p.vy),
+        col: p.color,
+        sz: p.size,
+      })),
+      gr: this.grenades.slice(0, 20).map((g) => ({
+        x: Math.round(g.x),
+        y: Math.round(g.y),
+        an: Math.round((g.angle || 0) * 100) / 100,
+        ty: g.type,
+        ar: g.armed ? 1 : 0,
+      })),
+      pk: this.pickups.map((pk) => ({
+        id: pk.id,
+        ac: pk.active ? 1 : 0,
+        it: pk.itemId,
+      })),
+      kf: this.killFeed.slice(0, 4),
+    };
+  }
+
+  applySnapshot(snap) {
+    if (!snap || this.netMode !== 'client') return;
+    if (snap.st === 'ended' && this.state === 'playing') {
+      this.finishMatch();
+      return;
+    }
+    this.timeLeft = snap.t ?? this.timeLeft;
+    if (Array.isArray(snap.s)) {
+      for (const sd of snap.s) {
+        let s = this.soldiers.find((x) => (sd.pid && x.peerId === sd.pid) || x.id === sd.id);
+        if (!s) continue;
+        s.targetX = sd.x;
+        s.targetY = sd.y;
+        s.targetVx = sd.vx;
+        s.targetVy = sd.vy;
+        s.targetAim = sd.a;
+        if (Math.hypot(sd.x - s.x, sd.y - s.y) > 180) {
+          s.x = sd.x; s.y = sd.y;
+          s.prevX = sd.x; s.prevY = sd.y;
+        }
+        s.hp = sd.hp;
+        s.fuel = sd.fl;
+        s.maxFuel = sd.mfl || 100;
+        s.grounded = Boolean(sd.g);
+        s.crouching = Boolean(sd.c);
+        s.jetActive = Boolean(sd.j);
+        s.alive = Boolean(sd.al);
+        s.respawnTimer = sd.rt || 0;
+        s.kills = sd.k || 0;
+        s.deaths = sd.d || 0;
+        s.activeSlot = sd.sl || 0;
+        if (Array.isArray(sd.w)) {
+          s.weapons = sd.w.map((w) => ({ id: w.id, ammo: w.am, reserve: w.rs, reloading: Boolean(w.rl), cooldown: 0 }));
+        }
+        s.dualWeapon = sd.dw ? makeWeaponInstance(sd.dw) : null;
+        s.activeGrenade = sd.ag || 'fragnade';
+        if (sd.gr) s.grenades = sd.gr;
+        s.recoilAnim = sd.rf || 0;
+        s.muzzleFlash = sd.mf || 0;
+        s.meleeSwingTimer = sd.ms || 0;
+        s.nearPickup = sd.np !== null && sd.np !== undefined ? this.pickups.find((p) => p.id === sd.np) || null : null;
+      }
+    }
+    if (Array.isArray(snap.p)) {
+      this.projectiles = snap.p.map((p) => ({
+        x: p.x, y: p.y, prevX: p.px, prevY: p.py, vx: p.vx, vy: p.vy, color: p.col || '#ffe875', size: p.sz || 2.5,
+      }));
+    }
+    if (Array.isArray(snap.gr)) {
+      this.grenades = snap.gr.map((g) => ({
+        x: g.x, y: g.y, prevX: g.x, prevY: g.y, angle: g.an, prevAngle: g.an, type: g.ty, armed: Boolean(g.ar),
+      }));
+    }
+    if (Array.isArray(snap.pk)) {
+      for (const pk of snap.pk) {
+        const local = this.pickups[pk.id];
+        if (local) {
+          local.active = Boolean(pk.ac);
+          local.itemId = pk.it;
+        }
+      }
+    }
+    if (Array.isArray(snap.kf)) {
+      this.killFeed = snap.kf;
+    }
+  }
+
+  playRemoteAudioCue(cue) {
+    if (!cue || !this.player) return;
+    const dist = Math.hypot((cue.x ?? this.player.x) - this.player.x, (cue.y ?? this.player.y) - this.player.y);
+    const factor = Math.max(0, 1 - dist / 950);
+    if (cue.k === 'shot' && factor > 0.04) {
+      sfx.playShot(cue.id, factor);
+    } else if (cue.k === 'exp') {
+      if (factor > 0.04) sfx.playExplosion(factor);
+      this.particles.push({ x: cue.x, y: cue.y, vx: 0, vy: 0, size: (cue.r || 90) * 0.85, color: '#fff8d6', life: 0.22, maxLife: 0.22, starburst: true });
+      this.particles.push({ x: cue.x, y: cue.y, vx: 0, vy: 0, size: (cue.r || 90) * 0.68, color: '#ffae38', life: 0.3, maxLife: 0.3, ring: true });
+    }
   }
 }
