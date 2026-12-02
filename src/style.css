@@ -988,11 +988,28 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .end-row.me { color: #fbbf24; font-weight: 900; }
 .sub { color: #cbd5e1; font-size: 12px; margin-top: 3px; }
 
-/* Mod Toggles (∞ Ammo / Nitro / Bombs) */
+/* Mod Toggles & PWA Install Badges */
 .mod-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   justify-content: center;
+}
+
+.install-pill {
+  width: auto !important;
+  padding: 0 9px;
+  font-size: 11px !important;
+  background: linear-gradient(180deg, #528f40, #2f5c21) !important;
+}
+
+.mod-pill-hud {
+  width: auto !important;
+  padding: 0 7px;
+  font-size: 10.5px !important;
+  font-weight: 900;
+  color: #fde047 !important;
+  background: linear-gradient(180deg, #4b8a34, #285219) !important;
 }
 
 .mod-btn {

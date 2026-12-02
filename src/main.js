@@ -80,6 +80,9 @@ const DEFAULT_PROFILE = {
     unlimitedAmmo: true,
     unlimitedNitro: true,
     unlimitedBombs: true,
+    godMode: false,
+    rapidFire: false,
+    superSpeed: false,
   },
   avatar: {
     skin: 'peach',
@@ -788,12 +791,40 @@ document.getElementById('btnCloseHelp').addEventListener('click', () => helpOver
 document.getElementById('btnCredits').addEventListener('click', () => creditsOverlay.classList.remove('hidden'));
 document.getElementById('btnCloseCredits').addEventListener('click', () => creditsOverlay.classList.add('hidden'));
 
-document.getElementById('btnPause').addEventListener('click', () => {
-  if (game.state === 'playing') {
-    game.state = 'paused';
-    pauseOverlay.classList.remove('hidden');
+const installOverlay = document.getElementById('installOverlay');
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+document.getElementById('btnInstallApp').addEventListener('click', async () => {
+  sfx.ensureContext();
+  sfx.playUiClick();
+  if (deferredInstallPrompt) {
+    try {
+      await deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch { /* ignore */ }
+    deferredInstallPrompt = null;
+  } else {
+    installOverlay.classList.remove('hidden');
   }
 });
+document.getElementById('btnCloseInstall').addEventListener('click', () => installOverlay.classList.add('hidden'));
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+const openPauseMods = () => {
+  if (game.state === 'playing') {
+    game.state = 'paused';
+    syncModButtons();
+    pauseOverlay.classList.remove('hidden');
+  }
+};
+document.getElementById('btnPause').addEventListener('click', openPauseMods);
+document.getElementById('btnHudMods').addEventListener('click', openPauseMods);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';

@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="screen-orientation" content="landscape" />
-  <title>Doodle Arena 2D — Jetpacks &amp; Commando Combat</title>
+  <meta name="theme-color" content="#1d231e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Doodle Arena 2D — Mod Edition</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="stylesheet" href="src/style.css" />
 </head>
 <body>
@@ -59,6 +64,7 @@
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
+            <button id="btnHudMods" class="icon-btn mod-pill-hud" title="Open Mod Menu">MOD ∞</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
@@ -136,6 +142,7 @@
 
           <!-- Top-Right Tools -->
           <div class="home-tools">
+            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -191,7 +198,7 @@
               </button>
             </div>
 
-            <div class="lobby-credit-line">Inspired by Appsomniacs' Doodle Army 2 • Built by DevilRexxx</div>
+            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) by DevilRexxx</div>
           </div>
         </div>
       </div>
@@ -290,9 +297,12 @@
           <div class="setup-pill mod-pill">
             <span>Mods</span>
             <div class="mod-row" id="setupModsRow">
-              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
               <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
               <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+              <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
+              <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
+              <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Speed</button>
             </div>
           </div>
         </div>
@@ -354,17 +364,17 @@
     <!-- Credits & Attribution Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
-        <h2>CREDITS &amp; ATTRIBUTION</h2>
+        <h2>CREDITS &amp; MOD INFO</h2>
         <div class="credits-box">
+          <div class="credit-item">
+            <div class="credit-role">Mod Edition Creator &amp; Browser Build</div>
+            <div class="credit-name">DevilRexxx</div>
+            <div class="credit-desc">Clean-Room Mod Menu (<strong>Unlimited Ammo</strong>, <strong>No Reload</strong>, <strong>Unlimited Nitro Jetpack</strong>, <strong>Unlimited Bombs</strong>, <strong>God Mode</strong>, <strong>2x Rapid Fire</strong>, <strong>Super Speed</strong>), Offline Landscape PWA Support, Procedural HDR Canvas Graphics &amp; Web Audio SFX.</div>
+          </div>
           <div class="credit-item">
             <div class="credit-role">Original Game Reference &amp; Inspiration</div>
             <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser edition.</div>
-          </div>
-          <div class="credit-item">
-            <div class="credit-role">Browser Edition Engineering &amp; Clean-Room Art</div>
-            <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Procedural HTML5 Canvas commando/dress/weapon/grenade/environment renderer, Web Audio SFX synth, swept polygon physics, AI bots, and responsive landscape UI built cleanly from scratch without redistributing copyrighted binaries.</div>
+            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser tribute.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -373,16 +383,32 @@
       </div>
     </div>
 
-    <!-- Pause Overlay -->
+    <!-- Install App Instructions Modal -->
+    <div id="installOverlay" class="overlay hidden">
+      <div class="panel small-panel center">
+        <h2>INSTALL AS ANDROID / DESKTOP APP</h2>
+        <p id="installHelpText" class="sub" style="margin:10px 0 12px;line-height:1.5;">
+          Open this game in <strong>Chrome / Edge</strong> and tap <strong>Browser Menu (⋮) → "Add to Home Screen" / "Install App"</strong> to launch Doodle Arena 2D in full-screen landscape offline mode!
+        </p>
+        <div class="btn-row">
+          <button id="btnCloseInstall" class="btn primary">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause & Mod Menu Overlay -->
     <div id="pauseOverlay" class="overlay hidden">
       <div class="panel small-panel center">
-        <h2>PAUSED</h2>
+        <h2>MOD MENU &amp; PAUSE</h2>
         <div class="pause-mods">
-          <div class="pause-mods-lbl">MOD TOGGLES</div>
+          <div class="pause-mods-lbl">DEVILREXXX MOD TOGGLES</div>
           <div class="mod-row" id="pauseModsRow">
-            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
             <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
             <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+            <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
+            <button type="button" class="mod-btn" data-mod="rapidFire">⚡ 2x Rapid Fire</button>
+            <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Super Speed</button>
           </div>
         </div>
         <div class="btn-stack">

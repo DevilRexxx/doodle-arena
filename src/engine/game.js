@@ -73,6 +73,9 @@ export class GameEngine {
       unlimitedAmmo: true,
       unlimitedNitro: true,
       unlimitedBombs: true,
+      godMode: false,
+      rapidFire: false,
+      superSpeed: false,
     };
 
     this.accumulator = 0;
@@ -598,9 +601,10 @@ export class GameEngine {
 
     // Movement physics (derived from SoldierLocalController::updateStep)
     const grav = 1000 * this.map.gravityFactor;
-    const maxMoveSpeed = 235 * weight * (s.crouching ? 0.6 : 1.0);
+    const isSuper = s.isPlayer && this.mods.superSpeed;
+    const maxMoveSpeed = 235 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.6 : 1.0);
     const targetVx = inp.moveX * maxMoveSpeed;
-    const accel = s.grounded ? 1850 : 1200;
+    const accel = (s.grounded ? 1850 : 1200) * (isSuper ? 1.4 : 1.0);
     const dv = targetVx - s.vx;
     const maxDv = accel * dt;
     if (Math.abs(dv) <= maxDv) s.vx = targetVx;
@@ -616,15 +620,15 @@ export class GameEngine {
     const canJet = inp.jet && (infNitro || (s.fuel > 0 && s.empTimer <= 0));
     s.jetActive = canJet;
     if (canJet) {
-      const thrust = 1950 * (0.7 + 0.3 * weight);
+      const thrust = 1950 * (0.7 + 0.3 * weight) * (isSuper ? 1.32 : 1.0);
       s.vy -= thrust * dt;
-      if (s.vy < -470) s.vy = -470;
+      if (s.vy < (isSuper ? -590 : -470)) s.vy = (isSuper ? -590 : -470);
       if (!infNitro) {
         s.fuel = Math.max(0, s.fuel - 35 * dt);
         s.fuelPause = 0.38;
       }
 
-      if (Math.random() < 0.45) {
+      if (Math.random() < 0.25) {
         this.particles.push({
           x: s.x - Math.cos(s.aimAngle) * 8,
           y: s.y + 12,
@@ -825,7 +829,8 @@ export class GameEngine {
     }
 
     if (!isInfAmmo && st.ammoCapacity > 0) wpn.ammo--;
-    wpn.cooldown = st.rof;
+    const rofMult = (s.isPlayer && this.mods.rapidFire) ? 0.45 : 1.0;
+    wpn.cooldown = Math.max(0.035, st.rof * rofMult);
 
     const distToPlayer = this.player ? Math.hypot(s.x - this.player.x, s.y - this.player.y) : 0;
     const volFactor = s.isPlayer ? 1.0 : Math.max(0, 1 - distToPlayer / 900);
@@ -1325,6 +1330,12 @@ export class GameEngine {
 
   damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false) {
     if (!target.alive) return;
+    if (target.isPlayer && this.mods.godMode) {
+      target.hp = target.maxHp;
+      target.damageFlash = 0.16;
+      this.spawnFloatText(target.x, target.y - 28, 'GOD', '#5ce675');
+      return;
+    }
 
     // Riot shield front block
     const active = target.weapons[target.activeSlot];

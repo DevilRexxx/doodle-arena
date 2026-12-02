@@ -142,6 +142,16 @@ assert.ok(sim.renderAlpha >= 0 && sim.renderAlpha <= 1, 'renderAlpha stays in [0
 sim.explode(sim.player.x + 80, sim.player.y, 120, 60, sim.player, 'fragnade');
 assert.ok(sim.particles.some((pt) => pt.starburst), 'Explosion emits HDR starburst flare');
 
+// 5d. Verify God HP, Rapid Fire, Super Speed & PWA manifest/service worker
+sim.setMods({ godMode: true, rapidFire: true, superSpeed: true });
+sim.player.hp = sim.player.maxHp;
+sim.damageSoldier(sim.player, 80, sim.soldiers[1], 'ak47', 0);
+assert.equal(sim.player.hp, sim.player.maxHp, 'God Mode prevents damage');
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+assert.equal(manifest.display, 'fullscreen');
+assert.ok(fs.existsSync(path.join(root, 'icon-192.png')) && fs.existsSync(path.join(root, 'icon-512.png')));
+new vm.Script(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'));
+
 // 6. Verify built dist/index.html parses cleanly in JS VM
 const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
 const scriptMatch = distHtml.match(/<script>([\s\S]*)<\/script>/);

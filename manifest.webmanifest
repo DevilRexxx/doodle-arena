@@ -1,0 +1,25 @@
+{
+  "name": "Doodle Arena 2D — Mod Edition",
+  "short_name": "DoodleArena",
+  "description": "Landscape 2D Jetpack Commando Arena Shooter — Clean-Room Mod Edition (Unlimited Ammo, No Reload, Unlimited Nitro, Unlimited Bombs, God Mode, Rapid Fire)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d111a",
+  "theme_color": "#1d231e",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

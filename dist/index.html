@@ -4,7 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="screen-orientation" content="landscape" />
-  <title>Doodle Arena 2D — Jetpacks &amp; Commando Combat</title>
+  <meta name="theme-color" content="#1d231e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Doodle Arena 2D — Mod Edition</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
   <style>
 * {
   box-sizing: border-box;
@@ -996,11 +1001,28 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .end-row.me { color: #fbbf24; font-weight: 900; }
 .sub { color: #cbd5e1; font-size: 12px; margin-top: 3px; }
 
-/* Mod Toggles (∞ Ammo / Nitro / Bombs) */
+/* Mod Toggles & PWA Install Badges */
 .mod-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   justify-content: center;
+}
+
+.install-pill {
+  width: auto !important;
+  padding: 0 9px;
+  font-size: 11px !important;
+  background: linear-gradient(180deg, #528f40, #2f5c21) !important;
+}
+
+.mod-pill-hud {
+  width: auto !important;
+  padding: 0 7px;
+  font-size: 10.5px !important;
+  font-weight: 900;
+  color: #fde047 !important;
+  background: linear-gradient(180deg, #4b8a34, #285219) !important;
 }
 
 .mod-btn {
@@ -1090,6 +1112,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <span id="modeBadge" class="badge accent">03:00</span>
           </div>
           <div class="hud-utils">
+            <button id="btnHudMods" class="icon-btn mod-pill-hud" title="Open Mod Menu">MOD ∞</button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
@@ -1167,6 +1190,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
           <!-- Top-Right Tools -->
           <div class="home-tools">
+            <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install as Offline Landscape App">📲 App</button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
             <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
@@ -1222,7 +1246,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               </button>
             </div>
 
-            <div class="lobby-credit-line">Inspired by Appsomniacs' Doodle Army 2 • Built by DevilRexxx</div>
+            <div class="lobby-credit-line">MOD Edition (∞ Ammo • No Reload • ∞ Nitro • ∞ Bombs) by DevilRexxx</div>
           </div>
         </div>
       </div>
@@ -1321,9 +1345,12 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <div class="setup-pill mod-pill">
             <span>Mods</span>
             <div class="mod-row" id="setupModsRow">
-              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
               <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
               <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+              <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
+              <button type="button" class="mod-btn" data-mod="rapidFire">⚡ Rapid Fire</button>
+              <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Speed</button>
             </div>
           </div>
         </div>
@@ -1385,17 +1412,17 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
     <!-- Credits & Attribution Modal -->
     <div id="creditsOverlay" class="overlay hidden">
       <div class="panel small-panel">
-        <h2>CREDITS &amp; ATTRIBUTION</h2>
+        <h2>CREDITS &amp; MOD INFO</h2>
         <div class="credits-box">
+          <div class="credit-item">
+            <div class="credit-role">Mod Edition Creator &amp; Browser Build</div>
+            <div class="credit-name">DevilRexxx</div>
+            <div class="credit-desc">Clean-Room Mod Menu (<strong>Unlimited Ammo</strong>, <strong>No Reload</strong>, <strong>Unlimited Nitro Jetpack</strong>, <strong>Unlimited Bombs</strong>, <strong>God Mode</strong>, <strong>2x Rapid Fire</strong>, <strong>Super Speed</strong>), Offline Landscape PWA Support, Procedural HDR Canvas Graphics &amp; Web Audio SFX.</div>
+          </div>
           <div class="credit-item">
             <div class="credit-role">Original Game Reference &amp; Inspiration</div>
             <div class="credit-name">Doodle Army 2: Mini Militia</div>
-            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser edition.</div>
-          </div>
-          <div class="credit-item">
-            <div class="credit-role">Browser Edition Engineering &amp; Clean-Room Art</div>
-            <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Procedural HTML5 Canvas commando/dress/weapon/grenade/environment renderer, Web Audio SFX synth, swept polygon physics, AI bots, and responsive landscape UI built cleanly from scratch without redistributing copyrighted binaries.</div>
+            <div class="credit-desc">Created by <strong>Appsomniacs LLC</strong> &amp; published with <strong>Miniclip SA</strong>. Classic 2D comic stick-commando jetpack combat, dual-stick aiming, weapons, avatar dress studio, and arena maps inspired this browser tribute.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -1404,16 +1431,32 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
-    <!-- Pause Overlay -->
+    <!-- Install App Instructions Modal -->
+    <div id="installOverlay" class="overlay hidden">
+      <div class="panel small-panel center">
+        <h2>INSTALL AS ANDROID / DESKTOP APP</h2>
+        <p id="installHelpText" class="sub" style="margin:10px 0 12px;line-height:1.5;">
+          Open this game in <strong>Chrome / Edge</strong> and tap <strong>Browser Menu (⋮) → "Add to Home Screen" / "Install App"</strong> to launch Doodle Arena 2D in full-screen landscape offline mode!
+        </p>
+        <div class="btn-row">
+          <button id="btnCloseInstall" class="btn primary">GOT IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause & Mod Menu Overlay -->
     <div id="pauseOverlay" class="overlay hidden">
       <div class="panel small-panel center">
-        <h2>PAUSED</h2>
+        <h2>MOD MENU &amp; PAUSE</h2>
         <div class="pause-mods">
-          <div class="pause-mods-lbl">MOD TOGGLES</div>
+          <div class="pause-mods-lbl">DEVILREXXX MOD TOGGLES</div>
           <div class="mod-row" id="pauseModsRow">
-            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo / No Reload</button>
             <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
             <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+            <button type="button" class="mod-btn" data-mod="godMode">🛡 God HP</button>
+            <button type="button" class="mod-btn" data-mod="rapidFire">⚡ 2x Rapid Fire</button>
+            <button type="button" class="mod-btn" data-mod="superSpeed">🚀 Super Speed</button>
           </div>
         </div>
         <div class="btn-stack">
@@ -6143,6 +6186,9 @@ class GameEngine {
       unlimitedAmmo: true,
       unlimitedNitro: true,
       unlimitedBombs: true,
+      godMode: false,
+      rapidFire: false,
+      superSpeed: false,
     };
 
     this.accumulator = 0;
@@ -6668,9 +6714,10 @@ class GameEngine {
 
     // Movement physics (derived from SoldierLocalController::updateStep)
     const grav = 1000 * this.map.gravityFactor;
-    const maxMoveSpeed = 235 * weight * (s.crouching ? 0.6 : 1.0);
+    const isSuper = s.isPlayer && this.mods.superSpeed;
+    const maxMoveSpeed = 235 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.6 : 1.0);
     const targetVx = inp.moveX * maxMoveSpeed;
-    const accel = s.grounded ? 1850 : 1200;
+    const accel = (s.grounded ? 1850 : 1200) * (isSuper ? 1.4 : 1.0);
     const dv = targetVx - s.vx;
     const maxDv = accel * dt;
     if (Math.abs(dv) <= maxDv) s.vx = targetVx;
@@ -6686,15 +6733,15 @@ class GameEngine {
     const canJet = inp.jet && (infNitro || (s.fuel > 0 && s.empTimer <= 0));
     s.jetActive = canJet;
     if (canJet) {
-      const thrust = 1950 * (0.7 + 0.3 * weight);
+      const thrust = 1950 * (0.7 + 0.3 * weight) * (isSuper ? 1.32 : 1.0);
       s.vy -= thrust * dt;
-      if (s.vy < -470) s.vy = -470;
+      if (s.vy < (isSuper ? -590 : -470)) s.vy = (isSuper ? -590 : -470);
       if (!infNitro) {
         s.fuel = Math.max(0, s.fuel - 35 * dt);
         s.fuelPause = 0.38;
       }
 
-      if (Math.random() < 0.45) {
+      if (Math.random() < 0.25) {
         this.particles.push({
           x: s.x - Math.cos(s.aimAngle) * 8,
           y: s.y + 12,
@@ -6895,7 +6942,8 @@ class GameEngine {
     }
 
     if (!isInfAmmo && st.ammoCapacity > 0) wpn.ammo--;
-    wpn.cooldown = st.rof;
+    const rofMult = (s.isPlayer && this.mods.rapidFire) ? 0.45 : 1.0;
+    wpn.cooldown = Math.max(0.035, st.rof * rofMult);
 
     const distToPlayer = this.player ? Math.hypot(s.x - this.player.x, s.y - this.player.y) : 0;
     const volFactor = s.isPlayer ? 1.0 : Math.max(0, 1 - distToPlayer / 900);
@@ -7395,6 +7443,12 @@ class GameEngine {
 
   damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false) {
     if (!target.alive) return;
+    if (target.isPlayer && this.mods.godMode) {
+      target.hp = target.maxHp;
+      target.damageFlash = 0.16;
+      this.spawnFloatText(target.x, target.y - 28, 'GOD', '#5ce675');
+      return;
+    }
 
     // Riot shield front block
     const active = target.weapons[target.activeSlot];
@@ -7706,6 +7760,9 @@ const DEFAULT_PROFILE = {
     unlimitedAmmo: true,
     unlimitedNitro: true,
     unlimitedBombs: true,
+    godMode: false,
+    rapidFire: false,
+    superSpeed: false,
   },
   avatar: {
     skin: 'peach',
@@ -8414,12 +8471,40 @@ document.getElementById('btnCloseHelp').addEventListener('click', () => helpOver
 document.getElementById('btnCredits').addEventListener('click', () => creditsOverlay.classList.remove('hidden'));
 document.getElementById('btnCloseCredits').addEventListener('click', () => creditsOverlay.classList.add('hidden'));
 
-document.getElementById('btnPause').addEventListener('click', () => {
-  if (game.state === 'playing') {
-    game.state = 'paused';
-    pauseOverlay.classList.remove('hidden');
+const installOverlay = document.getElementById('installOverlay');
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+document.getElementById('btnInstallApp').addEventListener('click', async () => {
+  sfx.ensureContext();
+  sfx.playUiClick();
+  if (deferredInstallPrompt) {
+    try {
+      await deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+    } catch { /* ignore */ }
+    deferredInstallPrompt = null;
+  } else {
+    installOverlay.classList.remove('hidden');
   }
 });
+document.getElementById('btnCloseInstall').addEventListener('click', () => installOverlay.classList.add('hidden'));
+
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+const openPauseMods = () => {
+  if (game.state === 'playing') {
+    game.state = 'paused';
+    syncModButtons();
+    pauseOverlay.classList.remove('hidden');
+  }
+};
+document.getElementById('btnPause').addEventListener('click', openPauseMods);
+document.getElementById('btnHudMods').addEventListener('click', openPauseMods);
 document.getElementById('btnResume').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   game.state = 'playing';
