@@ -6205,9 +6205,9 @@ const THEMES = {
     wood: '#7f6948',
     woodLight: '#9e845c',
     woodDark: '#59472e',
-    earth: '#8b7e6b',
-    earthDark: '#615647',
-    pebble: '#9ea3a6',
+    earth: '#7b6647',
+    earthDark: '#5a4833',
+    pebble: '#8f8d82',
     crust: '#5ea14a',
     crustDark: '#417832',
     crustHighlight: '#7dc763',
@@ -6335,11 +6335,31 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
 
   ctx.fillStyle = suit.body;
   ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
   ctx.roundRect(-11.5, -11.5, 23, 21.5, 6);
   ctx.fill();
   ctx.stroke();
+
+  // Directional key light from top-left plus a soft right-side falloff.
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(-11.5, -11.5, 23, 21.5, 6);
+  ctx.clip();
+  const bodyShade = ctx.createLinearGradient(-13, -13, 13, 13);
+  bodyShade.addColorStop(0, 'rgba(255,255,255,0.20)');
+  bodyShade.addColorStop(0.38, 'rgba(255,255,255,0.03)');
+  bodyShade.addColorStop(0.7, 'rgba(0,0,0,0.10)');
+  bodyShade.addColorStop(1, 'rgba(0,0,0,0.32)');
+  ctx.fillStyle = bodyShade;
+  ctx.fillRect(-12, -12, 24, 22);
+  ctx.restore();
+
+  // Neck shadow anchors the head onto the shoulders.
+  ctx.fillStyle = 'rgba(0,0,0,0.26)';
+  ctx.beginPath();
+  ctx.ellipse(0, -10, 7.5, 2.6, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   // Fast volumetric shoulder highlight & bottom shadow bevel
   ctx.fillStyle = suit.style === 'tank' ? 'rgba(0,0,0,0.12)' : 'rgba(255,255,255,0.14)';
@@ -6456,11 +6476,24 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   const isMaskedHead = hat === 'balaclava' || hat === 'ghost' || hat === 'cyber';
   ctx.fillStyle = hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
   ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 2.4;
+  ctx.lineWidth = 1.9;
   ctx.beginPath();
   ctx.arc(0, -20.5, 12.6, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  // Spherical face shading: lit brow, shaded jaw.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, -20.5, 12.4, 0, Math.PI * 2);
+  ctx.clip();
+  const faceShade = ctx.createRadialGradient(-4.5, -26, 2.5, 0, -20, 15);
+  faceShade.addColorStop(0, 'rgba(255,255,255,0.24)');
+  faceShade.addColorStop(0.55, 'rgba(255,255,255,0.03)');
+  faceShade.addColorStop(1, 'rgba(0,0,0,0.30)');
+  ctx.fillStyle = faceShade;
+  ctx.fillRect(-13, -34, 26, 27);
+  ctx.restore();
 
   if (!isMaskedHead) {
     ctx.fillStyle = skin.shade;
@@ -7085,92 +7118,467 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
   ctx.restore();
 }
 
-function drawMapProp(g, prop) {
+function makePropRng(seed) {
+  let t = (seed >>> 0) + 0x6D2B79F5;
+  return () => {
+    t += 0x6D2B79F5;
+    let r = Math.imul(t ^ (t >>> 15), 1 | t);
+    r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function polyTopAt(poly, lx) {
+  let top = Infinity;
+  for (let k = 0; k < poly.length; k++) {
+    const a = poly[k];
+    const b = poly[(k + 1) % poly.length];
+    if (a[0] === b[0]) {
+      if (Math.abs(lx - a[0]) < 0.001) top = Math.min(top, a[1], b[1]);
+      continue;
+    }
+    if (lx < Math.min(a[0], b[0]) || lx > Math.max(a[0], b[0])) continue;
+    const t = (lx - a[0]) / (b[0] - a[0]);
+    const y = a[1] + (b[1] - a[1]) * t;
+    if (y < top) top = y;
+  }
+  return Number.isFinite(top) ? top : null;
+}
+
+function propGroundY(map, prop) {
+  if (!Number.isFinite(prop.x) || !Number.isFinite(prop.y)) return prop.y;
+  const ts = map.tileSize;
+  const tx = Math.max(0, Math.min(map.width - 1, Math.floor(prop.x / ts)));
+  const startRow = Math.max(0, Math.floor(prop.y / ts) - 1);
+  for (let ty = startRow; ty < map.height; ty++) {
+    const type = map.tiles[ty * map.width + tx];
+    if (!type) continue;
+    const poly = TILE_POLYGONS[type];
+    const top = poly ? Math.min(...poly.map((pt) => pt[1])) : 0;
+    const surf = ty * ts + top;
+    if (surf + 2 < prop.y) continue;
+    // Only pull a prop down when it hovers above the ground it belongs to.
+    if (surf - prop.y <= ts * 2.2) return surf;
+    return prop.y;
+  }
+  return prop.y;
+}
+
+function drawGroundDecor(g, map) {
+  const ts = map.tileSize;
+  const theme = map.theme || 'jungle';
+  const rand = makePropRng(((map.width || 1) * 2654435761) ^ ((map.height || 1) * 40503));
+
+  const bladeSets = {
+    jungle: ['#3f7a32', '#549a3d', '#6fb84c', '#84c95c'],
+    desert: ['#9c8443', '#bba15c', '#d6c078', '#e6d494'],
+    snow: ['#82968b', '#9db0a1', '#b8c9b8', '#d9e6dc'],
+    moon: ['#5b6478', '#6e7890', '#828da6', '#98a3bb'],
+  };
+  const blades = bladeSets[theme] || bladeSets.jungle;
+
+  const tuft = (cx, cy, scale) => {
+    // Grounded contact shadow.
+    g.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    g.beginPath();
+    g.ellipse(cx, cy, 7 * scale, 1.8 * scale, 0, 0, Math.PI * 2);
+    g.fill();
+    const n = 5 + Math.floor(rand() * 4);
+    for (let i = 0; i < n; i++) {
+      const off = (i - (n - 1) / 2) * 2.1 * scale + (rand() - 0.5) * 2.2;
+      const h = (6 + rand() * 9) * scale;
+      const bend = (rand() - 0.5) * 8 * scale;
+      g.strokeStyle = blades[i % blades.length];
+      g.lineWidth = Math.max(0.9, 1.6 * scale);
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(cx + off, cy);
+      g.quadraticCurveTo(cx + off + bend * 0.35, cy - h * 0.62, cx + off + bend, cy - h);
+      g.stroke();
+    }
+  };
+
+  const rocks = (cx, cy, count) => {
+    for (let i = 0; i < count; i++) {
+      const rx = cx + (rand() - 0.5) * 26;
+      const ry = cy - rand() * 2;
+      const rw = 2.4 + rand() * 4.6;
+      const rh = rw * (0.6 + rand() * 0.4);
+      const base = theme === 'snow' ? '#8b9aa6' : theme === 'moon' ? '#69728a' : theme === 'desert' ? '#a99060' : '#7f8378';
+      g.fillStyle = base;
+      g.strokeStyle = 'rgba(15, 20, 26, 0.55)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(rx - rw, ry);
+      g.lineTo(rx - rw * 0.6, ry - rh);
+      g.lineTo(rx + rw * 0.25, ry - rh * 1.05);
+      g.lineTo(rx + rw, ry - rh * 0.35);
+      g.lineTo(rx + rw * 0.7, ry);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      g.beginPath();
+      g.moveTo(rx - rw * 0.45, ry - rh * 0.72);
+      g.lineTo(rx + rw * 0.05, ry - rh * 0.86);
+      g.lineTo(rx + rw * 0.42, ry - rh * 0.4);
+      g.closePath();
+      g.fill();
+    }
+  };
+
+  for (let ty = 0; ty < map.height; ty++) {
+    for (let tx = 0; tx < map.width; tx++) {
+      const i = ty * map.width + tx;
+      if (!map.tiles[i]) continue;
+      const above = ty > 0 ? map.tiles[(ty - 1) * map.width + tx] : 0;
+      if (above) continue;
+      if (map.bgTiles && map.bgTiles[i] === 1) continue;
+
+      const bx = tx * ts;
+      const poly = TILE_POLYGONS[map.tiles[i]] || TILE_POLYGONS[1];
+      const baseY = ty * ts;
+
+      const tuftAt = (lx, scale) => {
+        const top = polyTopAt(poly, lx);
+        if (top === null) return;
+        tuft(bx + lx, baseY + top + 1.5, scale);
+      };
+
+      // Sparse organic scatter so terrain never reads as flat blocks.
+      const grassChance = theme === 'snow' ? 0.62 : 0.34;
+      if (theme !== 'moon' && rand() > grassChance) {
+        tuftAt(6 + rand() * (ts - 12), 1.35 + rand() * 0.75);
+      }
+      if (theme !== 'moon' && rand() > 0.58) {
+        tuftAt(4 + rand() * (ts - 8), 1.0 + rand() * 0.6);
+      }
+      if (theme !== 'moon' && rand() > 0.76) {
+        tuftAt(3 + rand() * (ts - 6), 0.8 + rand() * 0.5);
+      }
+      if (theme === 'jungle' || theme === 'desert') {
+        const flowerCount = rand() > 0.66 ? 1 + Math.floor(rand() * 3) : 0;
+        for (let f = 0; f < flowerCount; f++) {
+          const flx = 5 + rand() * (ts - 10);
+          const fTop = polyTopAt(poly, flx);
+          if (fTop === null) continue;
+          const fx = bx + flx;
+          const fy = baseY + fTop - 5 - rand() * 10;
+          const fc = theme === 'desert'
+            ? (rand() > 0.5 ? '#f6e3a1' : '#f2b6b6')
+            : (rand() > 0.5 ? '#f7e26b' : rand() > 0.5 ? '#f6f7f1' : '#e08ad0');
+          g.fillStyle = 'rgba(35, 55, 28, 0.5)';
+          g.fillRect(fx, fy, 1.2, 5);
+          g.fillStyle = fc;
+          g.beginPath();
+          g.arc(fx + 0.6, fy, 2.2, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      if (rand() > 0.55) {
+        const rlx = 6 + rand() * (ts - 12);
+        const rTop = polyTopAt(poly, rlx);
+        if (rTop !== null) rocks(bx + rlx, baseY + rTop + 2, 1 + Math.floor(rand() * 3));
+      }
+      // Wet moss band on shady jungle ledges.
+      if (theme === 'jungle' && rand() > 0.60) {
+        const mlx = 10 + rand() * (ts - 20);
+        const mTop = polyTopAt(poly, mlx);
+        if (mTop !== null) {
+          g.fillStyle = 'rgba(70, 120, 52, 0.35)';
+          g.beginPath();
+          g.ellipse(bx + mlx, baseY + mTop + 3, 8 + rand() * 8, 2.6, 0, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
+      // Cratered regolith on moon ledges.
+      if (theme === 'moon' && rand() > 0.82) {
+        const clx = 16 + rand() * (ts - 32);
+        const cTop = polyTopAt(poly, clx);
+        if (cTop !== null) {
+          const cx = bx + clx;
+          const cy = baseY + cTop + 3;
+          const cr = 8 + rand() * 12;
+          g.fillStyle = 'rgba(10, 14, 24, 0.35)';
+          g.beginPath();
+          g.ellipse(cx, cy, cr, cr * 0.4, 0, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = 'rgba(190, 205, 235, 0.28)';
+          g.lineWidth = 1.4;
+          g.beginPath();
+          g.ellipse(cx, cy - 1, cr, cr * 0.42, 0, Math.PI * 0.05, Math.PI * 0.95);
+          g.stroke();
+          g.strokeStyle = 'rgba(10, 14, 24, 0.5)';
+          g.beginPath();
+          g.ellipse(cx, cy + 1, cr * 0.94, cr * 0.38, 0, Math.PI * 1.05, Math.PI * 1.95);
+          g.stroke();
+        }
+      }
+    }
+  }
+}
+
+function drawMapProp(g, prop, theme = 'jungle') {
   const { kind, x, y } = prop;
+  const rnd = makePropRng((x * 73856093) ^ (y * 19349663) ^ (kind.length * 83492791));
+  const desert = theme === 'desert';
+  const snow = theme === 'snow';
+  const moon = theme === 'moon';
+  const ink = 'rgba(11, 15, 20, 0.7)';
   g.save();
   g.translate(x, y);
-  g.strokeStyle = '#13161b';
-  g.lineWidth = 2.2;
   g.lineJoin = 'round';
+  g.lineCap = 'round';
+
+  // Soft contact shadow keeps every prop grounded.
+  g.fillStyle = 'rgba(0, 0, 0, 0.2)';
+  g.beginPath();
+  g.ellipse(0, 2, kind === 'obelisk' ? 30 : 21, 5, 0, 0, Math.PI * 2);
+  g.fill();
 
   if (kind === 'palmTree' || kind === 'fanTree') {
     const isFan = kind === 'fanTree';
-    // Segmented curved palm trunk
-    const segs = isFan ? 5 : 8;
+    const segs = isFan ? 7 : 10;
+    let cx = 0;
     for (let i = 0; i < segs; i++) {
-      g.fillStyle = '#735a38';
+      const sy = -i * 17 - 8;
+      const w = (isFan ? 8.4 : 9.4) - i * 0.48;
+      cx += Math.sin(i * 0.42) * 0.9;
+      // Trunk body with a lit left edge and shaded right edge.
+      g.fillStyle = i % 2 === 0 ? '#6f5636' : '#7f6542';
+      g.strokeStyle = ink;
+      g.lineWidth = 1.2;
       g.beginPath();
-      g.ellipse(i * 1.4, -i * 22 - 11, 10 - i * 0.4, 13, 0.08, 0, Math.PI * 2);
+      g.ellipse(cx, sy, w, 10.5, 0.07, 0, Math.PI * 2);
       g.fill();
       g.stroke();
+      g.fillStyle = 'rgba(226, 198, 150, 0.24)';
+      g.beginPath();
+      g.ellipse(cx - w * 0.34, sy - 1.2, w * 0.34, 7.4, 0.08, 0, Math.PI * 2);
+      g.fill();
+      // Bark ring seam.
+      g.strokeStyle = 'rgba(48, 35, 20, 0.35)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(cx - w * 0.82, sy + 3.5);
+      g.quadraticCurveTo(cx, sy + 6.2, cx + w * 0.82, sy + 3.2);
+      g.stroke();
     }
-    const topX = segs * 1.4;
-    const topY = -segs * 22;
-    g.fillStyle = '#4e8a42';
-    const fronds = isFan ? 9 : 6;
+    const topX = cx;
+    const topY = -segs * 17 + 2;
+    const fronds = isFan ? 10 : 7;
     for (let i = 0; i < fronds; i++) {
-      const a = -Math.PI + (i / (fronds - 1)) * Math.PI * 1.15 - 0.1;
+      const a = -Math.PI + (i / (fronds - 1)) * Math.PI * 1.18 - 0.08;
+      const len = (isFan ? 58 : 68) + rnd() * 9;
       g.save();
       g.translate(topX, topY);
       g.rotate(a);
       g.beginPath();
       g.moveTo(0, 0);
-      g.quadraticCurveTo(36, -24, 72, 10);
-      g.quadraticCurveTo(36, -4, 0, 6);
+      g.quadraticCurveTo(len * 0.42, -13 - rnd() * 5, len, -2 + rnd() * 3);
+      g.quadraticCurveTo(len * 0.46, 3.5, 0, 7);
       g.closePath();
+      g.fillStyle = i % 3 === 1 ? '#3f7a36' : i % 3 === 2 ? '#4f9142' : '#467f3a';
       g.fill();
+      g.strokeStyle = ink;
+      g.lineWidth = 1.1;
       g.stroke();
+      // Leaf rib + individual leaflets.
+      g.strokeStyle = 'rgba(219, 238, 185, 0.34)';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(2, 3);
+      g.quadraticCurveTo(len * 0.42, -5.5, len - 2, -1.5);
+      g.stroke();
+      g.strokeStyle = 'rgba(30, 58, 28, 0.4)';
+      g.lineWidth = 0.8;
+      for (let t = 0.22; t < 0.9; t += 0.12) {
+        const lx = len * t;
+        const ly = -5.5 * t + 3 * (1 - t);
+        const spread = (1 - t) * 9 + 2.5;
+        g.beginPath();
+        g.moveTo(lx, ly);
+        g.lineTo(lx + 5, ly - spread);
+        g.moveTo(lx + 5, ly + spread * 0.9);
+        g.lineTo(lx + 9, ly + 1);
+        g.stroke();
+      }
       g.restore();
     }
+    // Coconuts tucked under the crown.
+    g.fillStyle = '#5b4429';
+    g.strokeStyle = ink;
+    g.lineWidth = 1;
+    for (let i = 0; i < 3; i++) {
+      g.beginPath();
+      g.arc(topX - 6 + i * 6, topY + 9 + (i % 2) * 3, 3.4, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+    }
   } else if (kind === 'everTree') {
-    g.fillStyle = '#5c462e';
-    g.fillRect(-7, -38, 14, 38);
-    g.strokeRect(-7, -38, 14, 38);
-    for (let tier = 0; tier < 3; tier++) {
-      const ty = -30 - tier * 36;
-      const w = 52 - tier * 10;
-      g.fillStyle = '#385e43';
+    // Bark trunk with split tone + grain.
+    g.fillStyle = '#4e3823';
+    g.strokeStyle = ink;
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.roundRect(-8, -44, 16, 44, 3);
+    g.fill();
+    g.stroke();
+    g.fillStyle = 'rgba(214, 184, 136, 0.22)';
+    g.fillRect(-6.5, -43, 4, 42);
+    g.strokeStyle = 'rgba(30, 22, 14, 0.45)';
+    g.lineWidth = 1;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.moveTo(-5 + (i % 2) * 7, -38 + i * 7);
+      g.lineTo(-2 + (i % 2) * 7, -34 + i * 7);
+      g.stroke();
+    }
+    for (let tier = 0; tier < 4; tier++) {
+      const ty = -36 - tier * 32;
+      const w = 50 - tier * 9;
+      // Dark under-layer.
+      g.fillStyle = tier % 2 === 0 ? '#2c4a37' : '#33573e';
+      g.strokeStyle = ink;
+      g.lineWidth = 1.2;
       g.beginPath();
       g.moveTo(0, ty - 48);
       g.lineTo(w, ty);
-      g.lineTo(-w, ty);
+      g.quadraticCurveTo(w * 0.55, ty + 7, w * 0.25, ty + 2);
+      g.quadraticCurveTo(0, ty + 10, -w * 0.25, ty + 2);
+      g.quadraticCurveTo(-w * 0.55, ty + 7, -w, ty);
       g.closePath();
       g.fill();
       g.stroke();
-      // Snow cap
-      g.fillStyle = '#f1f7fc';
+      // Lit crown.
+      g.fillStyle = 'rgba(126, 190, 126, 0.18)';
       g.beginPath();
-      g.moveTo(0, ty - 48);
-      g.lineTo(w * 0.52, ty - 23);
-      g.lineTo(0, ty - 28);
-      g.lineTo(-w * 0.52, ty - 23);
+      g.moveTo(0, ty - 46);
+      g.lineTo(w * 0.72, ty - 10);
+      g.lineTo(0, ty - 2);
+      g.lineTo(-w * 0.72, ty - 10);
       g.closePath();
       g.fill();
-      g.stroke();
+      if (snow) {
+        g.fillStyle = '#f4f9ff';
+        g.strokeStyle = 'rgba(120, 150, 175, 0.7)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(0, ty - 48);
+        g.lineTo(w * 0.5, ty - 22);
+        g.quadraticCurveTo(w * 0.22, ty - 18, 0, ty - 24);
+        g.quadraticCurveTo(-w * 0.22, ty - 18, -w * 0.5, ty - 22);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
     }
   } else if (kind === 'obelisk') {
-    g.fillStyle = '#c4ae78';
+    // Stone plinth.
+    g.fillStyle = moon ? '#4b5266' : desert ? '#b49b63' : '#8d897c';
+    g.strokeStyle = ink;
+    g.lineWidth = 1.4;
     g.beginPath();
-    g.moveTo(-20, 0);
-    g.lineTo(-12, -138);
-    g.lineTo(0, -162);
-    g.lineTo(12, -138);
-    g.lineTo(20, 0);
+    g.roundRect(-24, -15, 48, 16, 3);
+    g.fill();
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    g.fillRect(-22, -14, 44, 3);
+    // Tapered rune stone with split lighting.
+    const stone = moon ? '#6d7488' : desert ? '#ceb77e' : '#b6ac90';
+    g.fillStyle = stone;
+    g.beginPath();
+    g.moveTo(-19, -15);
+    g.lineTo(-11, -138);
+    g.lineTo(0, -164);
+    g.lineTo(11, -138);
+    g.lineTo(19, -15);
     g.closePath();
     g.fill();
     g.stroke();
+    g.fillStyle = 'rgba(0,0,0,0.22)';
     g.beginPath();
-    g.moveTo(-14, -44); g.lineTo(14, -44);
-    g.moveTo(-13, -92); g.lineTo(13, -92);
+    g.moveTo(-19, -15);
+    g.lineTo(-11, -138);
+    g.lineTo(0, -164);
+    g.lineTo(0, -15);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    g.beginPath();
+    g.moveTo(0, -15);
+    g.lineTo(0, -164);
+    g.lineTo(11, -138);
+    g.lineTo(19, -15);
+    g.closePath();
+    g.fill();
+    // Weathering cracks + carved bands.
+    g.strokeStyle = 'rgba(40, 36, 28, 0.45)';
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(-10, -34); g.lineTo(-4, -50); g.lineTo(-7, -66);
+    g.moveTo(6, -86); g.lineTo(10, -102); g.lineTo(5, -118);
+    g.moveTo(-14, -60); g.lineTo(14, -60);
+    g.moveTo(-13, -112); g.lineTo(13, -112);
     g.stroke();
-  } else {
-    // bushPalm, bushFan, bushLeaf
-    g.fillStyle = kind === 'bushLeaf' ? '#497352' : '#508a42';
-    for (let i = -2; i <= 2; i++) {
+    // Moss / mineral glow at the base.
+    g.fillStyle = moon ? 'rgba(93, 240, 255, 0.5)' : 'rgba(92, 148, 79, 0.55)';
+    for (let i = 0; i < 5; i++) {
       g.beginPath();
-      g.ellipse(i * 12, -10 - Math.abs(i % 2) * 8, 14, 22, i * 0.35, 0, Math.PI * 2);
+      g.ellipse(-14 + rnd() * 28, -8 - rnd() * 10, 3 + rnd() * 4, 1.6 + rnd() * 2, rnd(), 0, Math.PI * 2);
+      g.fill();
+    }
+  } else {
+    // Bush clusters with layered leaves, berries and a lit crown.
+    const base = kind === 'bushLeaf' ? '#48704e' : '#4f8542';
+    const dark = kind === 'bushLeaf' ? '#2d4a34' : '#35602f';
+    const lit = kind === 'bushLeaf' ? '#6b9b6f' : '#7ab15c';
+    const clumps = [];
+    for (let i = -2; i <= 2; i++) {
+      const bx = i * 11 + (rnd() - 0.5) * 3;
+      const by = -10 - Math.abs(i % 2) * 7 - rnd() * 4;
+      const rx = 12 + rnd() * 4;
+      const ry = 16 + rnd() * 6;
+      clumps.push({ bx, by, rx, ry, rot: i * 0.32 });
+      g.fillStyle = dark;
+      g.strokeStyle = ink;
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.ellipse(bx, by + 2.5, rx, ry, i * 0.32, 0, Math.PI * 2);
       g.fill();
       g.stroke();
+      g.fillStyle = base;
+      g.beginPath();
+      g.ellipse(bx - 1, by - 1, rx * 0.9, ry * 0.87, i * 0.32, 0, Math.PI * 2);
+      g.fill();
+    }
+    // Individual leaf lobes break the smooth blob silhouette.
+    for (const c of clumps) {
+      for (let leaf = 0; leaf < 16; leaf++) {
+        const a = rnd() * Math.PI * 2;
+        const rad = rnd();
+        const lx = c.bx + Math.cos(a) * c.rx * 0.92 * rad;
+        const ly = c.by + Math.sin(a) * c.ry * 0.86 * rad;
+        const lw = 2.2 + rnd() * 3.2;
+        const lh = lw * (0.5 + rnd() * 0.35);
+        g.fillStyle = rnd() > 0.55 ? lit : base;
+        g.globalAlpha = 0.5 + rnd() * 0.45;
+        g.beginPath();
+        g.ellipse(lx, ly, lw, lh, a + Math.PI * 0.25, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+    // Sunlit crown wash.
+    g.fillStyle = 'rgba(176, 224, 138, 0.16)';
+    g.beginPath();
+    g.ellipse(-14, -28, 30, 13, -0.1, 0, Math.PI * 2);
+    g.fill();
+    for (let i = 0; i < 5; i++) {
+      g.fillStyle = i % 2 ? 'rgba(228, 78, 78, 0.9)' : 'rgba(245, 200, 80, 0.9)';
+      g.beginPath();
+      g.arc(-16 + rnd() * 32, -14 - rnd() * 16, 1.5 + rnd() * 1.2, 0, Math.PI * 2);
+      g.fill();
     }
   }
   g.restore();
@@ -7383,7 +7791,7 @@ class GameRenderer {
 
     // 0. Back Props (Trees, Obelisks)
     for (const pr of map.props || []) {
-      if (!pr.fg) drawMapProp(g, pr);
+      if (!pr.fg) drawMapProp(g, { ...pr, y: propGroundY(map, pr) }, map.theme);
     }
 
     // 1. Background cave / bunker walls / windows
@@ -7526,6 +7934,63 @@ class GameRenderer {
           g.fill();
           g.clip();
 
+          // Fine dirt/stone grain so large ground masses never look like flat blocks.
+          {
+            const rnd = makePropRng((tx * 374761393) ^ (ty * 668265263));
+            const grainDark = map.theme === 'snow' ? 'rgba(52, 70, 88, 0.12)'
+              : map.theme === 'moon' ? 'rgba(8, 12, 24, 0.22)'
+                : map.theme === 'desert' ? 'rgba(120, 88, 38, 0.13)' : 'rgba(38, 28, 16, 0.14)';
+            const grainLight = map.theme === 'snow' ? 'rgba(255, 255, 255, 0.34)'
+              : map.theme === 'moon' ? 'rgba(180, 200, 255, 0.10)'
+                : map.theme === 'desert' ? 'rgba(255, 240, 190, 0.20)' : 'rgba(235, 220, 190, 0.13)';
+            for (let i = 0; i < 2; i++) {
+              g.fillStyle = i % 2 ? grainDark : grainLight;
+              g.beginPath();
+              g.ellipse(ox + rnd() * ts, oy + rnd() * ts, 8 + rnd() * 20, 5 + rnd() * 13, rnd() * 3, 0, Math.PI * 2);
+              g.fill();
+            }
+            for (let i = 0; i < 13; i++) {
+              const px = ox + rnd() * ts;
+              const py = oy + rnd() * ts;
+              g.fillStyle = rnd() > 0.5 ? grainDark : grainLight;
+              g.beginPath();
+              g.arc(px, py, 0.6 + rnd() * 1.5, 0, Math.PI * 2);
+              g.fill();
+            }
+            // Angular mineral flecks / buried stones.
+            if (rnd() > 0.45) {
+              const px = ox + 8 + rnd() * (ts - 16);
+              const py = oy + 10 + rnd() * (ts - 20);
+              const rw = 2.5 + rnd() * 4;
+              g.fillStyle = map.theme === 'snow' ? 'rgba(190, 225, 245, 0.55)' : th.pebble;
+              g.strokeStyle = 'rgba(25, 22, 16, 0.35)';
+              g.lineWidth = 1;
+              g.beginPath();
+              g.moveTo(px - rw, py);
+              g.lineTo(px - rw * 0.3, py - rw * 0.9);
+              g.lineTo(px + rw * 0.8, py - rw * 0.4);
+              g.lineTo(px + rw * 0.4, py + rw * 0.6);
+              g.closePath();
+              g.fill();
+              g.stroke();
+            }
+            // Thin weathering cracks.
+            if (rnd() > 0.68) {
+              g.strokeStyle = grainDark;
+              g.lineWidth = 1;
+              g.beginPath();
+              let cx0 = ox + rnd() * ts;
+              let cy0 = oy + rnd() * ts;
+              g.moveTo(cx0, cy0);
+              for (let s = 0; s < 3; s++) {
+                cx0 += (rnd() - 0.5) * 16;
+                cy0 += 4 + rnd() * 10;
+                g.lineTo(cx0, cy0);
+              }
+              g.stroke();
+            }
+          }
+
           if (!above || !below || !left || !right) {
             const s1 = ((tx * 29 + ty * 17) % 24) + 10;
             const s2 = ((tx * 13 + ty * 37) % 28) + 26;
@@ -7602,6 +8067,11 @@ class GameRenderer {
         const botEmpty = ty === map.height - 1 || !map.tiles[(ty + 1) * map.width + tx];
         const leftEmpty = tx === 0 || !map.tiles[ty * map.width + (tx - 1)];
         const rightEmpty = tx === map.width - 1 || !map.tiles[ty * map.width + (tx + 1)];
+        const buried = !topEmpty && !botEmpty && !leftEmpty && !rightEmpty;
+
+        // Interior seams make big terrain masses look like tiles; only outline
+        // exposed silhouettes. Buried tiles are already fully painted.
+        if (buried) continue;
 
         // Hanging icicles on Snow exposed ceilings
         if (map.theme === 'snow' && botEmpty && type === 1 && ((tx + ty) % 2 === 0)) {
@@ -7643,9 +8113,12 @@ class GameRenderer {
       }
     }
 
-    // 4. Foreground Props (Bushes / Rocks)
+    // 4. Ground scatter (grass tufts, flowers, pebbles) for natural terrain
+    drawGroundDecor(g, map);
+
+    // 5. Foreground Props (Bushes / Rocks)
     for (const pr of map.props || []) {
-      if (pr.fg) drawMapProp(g, pr);
+      if (pr.fg) drawMapProp(g, { ...pr, y: propGroundY(map, pr) }, map.theme);
     }
 
     this.tileCache = off;
@@ -8612,7 +9085,7 @@ class GameEngine {
 
     this.accumulator = 0;
     this.renderAlpha = 1;
-    this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
+    this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0, zoomDir: 1 };
 
     // Multiplayer & buffered input state
     this.netMode = 'local'; // 'local' | 'host' | 'client'
@@ -8684,7 +9157,7 @@ class GameEngine {
     } else {
       this.player.weapons[this.player.activeSlot] = makeWeaponInstance(weaponId);
       this.player.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
     }
     sfx.playPickup();
     this.emitHud();
@@ -8795,6 +9268,7 @@ class GameEngine {
     this.camera.zoom = 1.0;
     this.camera.prevZoom = 1.0;
     this.camera.zoomIdx = 0;
+    this.camera.zoomDir = 1;
     this.accumulator = 0;
     this.renderAlpha = 1;
 
@@ -8872,6 +9346,7 @@ class GameEngine {
     this.camera.zoom = 1.0;
     this.camera.prevZoom = 1.0;
     this.camera.zoomIdx = 0;
+    this.camera.zoomDir = 1;
     this.accumulator = 0;
     this.renderAlpha = 1;
 
@@ -9102,9 +9577,7 @@ class GameEngine {
     if (this.player) {
       this.player.aimAngle = inp.aimAngle;
       if (inp.zoom) {
-        const wpn = this.player.weapons[this.player.activeSlot];
-        const cfg = this.getZoomConfig(wpn?.id);
-        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+        this.cycleZoom();
         sfx.playZoom();
         this.emitHud();
       }
@@ -9397,19 +9870,17 @@ class GameEngine {
       }
     }
 
-    // Switch weapon slot
+    // Switch weapon slot (keep the player's chosen zoom level)
     if (inp.switchWeapon && s.weapons[1]) {
       s.activeSlot = 1 - s.activeSlot;
       s.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
       if (s.isPlayer) sfx.playSwitch();
     }
 
     // Zoom cycle (player)
     if (s.isPlayer && inp.zoom) {
-      const wpn = s.weapons[s.activeSlot];
-      const cfg = this.getZoomConfig(wpn?.id);
-      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+      this.cycleZoom();
       sfx.playZoom();
       this.emitHud();
     }
@@ -9651,7 +10122,7 @@ class GameEngine {
       const oldId = cur?.id;
       s.weapons[s.activeSlot] = makeWeaponInstance(item);
       s.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
       if (oldId && oldId !== item) {
         nearPickup.itemId = oldId;
       } else {
@@ -10430,22 +10901,40 @@ class GameEngine {
     }
   }
 
+  cycleZoom() {
+    if (!this.player) return;
+    const wpn = this.player.weapons[this.player.activeSlot];
+    const cfg = this.getZoomConfig(wpn?.id);
+    const max = Math.max(0, cfg.scales.length - 1);
+    if (!Number.isFinite(this.camera.zoomDir) || this.camera.zoomDir === 0) this.camera.zoomDir = 1;
+    this.camera.zoomIdx = Math.min(max, Math.max(0, this.camera.zoomIdx | 0));
+    // Bounce at the ends instead of wrapping 3x straight back to 1x.
+    if (this.camera.zoomIdx >= max) this.camera.zoomDir = -1;
+    else if (this.camera.zoomIdx <= 0) this.camera.zoomDir = 1;
+    this.camera.zoomIdx = Math.min(max, Math.max(0, this.camera.zoomIdx + this.camera.zoomDir));
+  }
+
+  clampZoomToWeapon() {
+    if (!this.player) return;
+    const wpn = this.player.weapons[this.player.activeSlot];
+    const cfg = this.getZoomConfig(wpn?.id);
+    this.camera.zoomIdx = Math.min(cfg.scales.length - 1, Math.max(0, this.camera.zoomIdx | 0));
+  }
+
   getZoomConfig(wpnId) {
     const st = WEAPONS[wpnId] || WEAPONS.deagle;
-    const rawS = st.zoomScales || [1];
-    const rawL = st.zoomLabels || [1];
-    if (rawS.length < 3) {
-      return {
-        scales: [1, 0.72, 0.52],
-        labels: rawL.length >= 2 ? [1, rawL[1], 5] : [1, 2, 3],
-      };
+    const rawL = Array.isArray(st.zoomLabels) && st.zoomLabels.length ? st.zoomLabels : [1, 2, 3];
+    // Always expose 3 stages (4 for high-power optics) and convert the data
+    // labels into real camera magnifications. Zooming in must show a larger
+    // world, not the old inverted zoom-out behaviour.
+    const stages = rawL.length >= 4 ? 4 : 3;
+    const maxZoom = Math.min(3, Math.max(2, Number(rawL[rawL.length - 1]) || 3));
+    const scales = [];
+    for (let i = 0; i < stages; i++) {
+      const t = i / Math.max(1, stages - 1);
+      scales.push(Number((1 + (maxZoom - 1) * t).toFixed(2)));
     }
-    const scales = rawS.map((v, i) => {
-      if (i === 1 && v > 0.78) return 0.74;
-      if (i === 2 && v > 0.64) return 0.54;
-      return v;
-    });
-    return { scales, labels: rawL };
+    return { scales, labels: scales };
   }
 
   showChatBubble(senderName, text, peerId = null) {

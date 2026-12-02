@@ -87,7 +87,7 @@ export class GameEngine {
 
     this.accumulator = 0;
     this.renderAlpha = 1;
-    this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
+    this.camera = { x: 400, y: 300, prevX: 400, prevY: 300, zoom: 1.0, prevZoom: 1.0, targetZoom: 1.0, zoomIdx: 0, zoomDir: 1 };
 
     // Multiplayer & buffered input state
     this.netMode = 'local'; // 'local' | 'host' | 'client'
@@ -159,7 +159,7 @@ export class GameEngine {
     } else {
       this.player.weapons[this.player.activeSlot] = makeWeaponInstance(weaponId);
       this.player.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
     }
     sfx.playPickup();
     this.emitHud();
@@ -270,6 +270,7 @@ export class GameEngine {
     this.camera.zoom = 1.0;
     this.camera.prevZoom = 1.0;
     this.camera.zoomIdx = 0;
+    this.camera.zoomDir = 1;
     this.accumulator = 0;
     this.renderAlpha = 1;
 
@@ -347,6 +348,7 @@ export class GameEngine {
     this.camera.zoom = 1.0;
     this.camera.prevZoom = 1.0;
     this.camera.zoomIdx = 0;
+    this.camera.zoomDir = 1;
     this.accumulator = 0;
     this.renderAlpha = 1;
 
@@ -577,9 +579,7 @@ export class GameEngine {
     if (this.player) {
       this.player.aimAngle = inp.aimAngle;
       if (inp.zoom) {
-        const wpn = this.player.weapons[this.player.activeSlot];
-        const cfg = this.getZoomConfig(wpn?.id);
-        this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+        this.cycleZoom();
         sfx.playZoom();
         this.emitHud();
       }
@@ -872,19 +872,17 @@ export class GameEngine {
       }
     }
 
-    // Switch weapon slot
+    // Switch weapon slot (keep the player's chosen zoom level)
     if (inp.switchWeapon && s.weapons[1]) {
       s.activeSlot = 1 - s.activeSlot;
       s.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
       if (s.isPlayer) sfx.playSwitch();
     }
 
     // Zoom cycle (player)
     if (s.isPlayer && inp.zoom) {
-      const wpn = s.weapons[s.activeSlot];
-      const cfg = this.getZoomConfig(wpn?.id);
-      this.camera.zoomIdx = (this.camera.zoomIdx + 1) % cfg.scales.length;
+      this.cycleZoom();
       sfx.playZoom();
       this.emitHud();
     }
@@ -1126,7 +1124,7 @@ export class GameEngine {
       const oldId = cur?.id;
       s.weapons[s.activeSlot] = makeWeaponInstance(item);
       s.dualWeapon = null;
-      this.camera.zoomIdx = 0;
+      this.clampZoomToWeapon();
       if (oldId && oldId !== item) {
         nearPickup.itemId = oldId;
       } else {
@@ -1905,22 +1903,40 @@ export class GameEngine {
     }
   }
 
+  cycleZoom() {
+    if (!this.player) return;
+    const wpn = this.player.weapons[this.player.activeSlot];
+    const cfg = this.getZoomConfig(wpn?.id);
+    const max = Math.max(0, cfg.scales.length - 1);
+    if (!Number.isFinite(this.camera.zoomDir) || this.camera.zoomDir === 0) this.camera.zoomDir = 1;
+    this.camera.zoomIdx = Math.min(max, Math.max(0, this.camera.zoomIdx | 0));
+    // Bounce at the ends instead of wrapping 3x straight back to 1x.
+    if (this.camera.zoomIdx >= max) this.camera.zoomDir = -1;
+    else if (this.camera.zoomIdx <= 0) this.camera.zoomDir = 1;
+    this.camera.zoomIdx = Math.min(max, Math.max(0, this.camera.zoomIdx + this.camera.zoomDir));
+  }
+
+  clampZoomToWeapon() {
+    if (!this.player) return;
+    const wpn = this.player.weapons[this.player.activeSlot];
+    const cfg = this.getZoomConfig(wpn?.id);
+    this.camera.zoomIdx = Math.min(cfg.scales.length - 1, Math.max(0, this.camera.zoomIdx | 0));
+  }
+
   getZoomConfig(wpnId) {
     const st = WEAPONS[wpnId] || WEAPONS.deagle;
-    const rawS = st.zoomScales || [1];
-    const rawL = st.zoomLabels || [1];
-    if (rawS.length < 3) {
-      return {
-        scales: [1, 0.72, 0.52],
-        labels: rawL.length >= 2 ? [1, rawL[1], 5] : [1, 2, 3],
-      };
+    const rawL = Array.isArray(st.zoomLabels) && st.zoomLabels.length ? st.zoomLabels : [1, 2, 3];
+    // Always expose 3 stages (4 for high-power optics) and convert the data
+    // labels into real camera magnifications. Zooming in must show a larger
+    // world, not the old inverted zoom-out behaviour.
+    const stages = rawL.length >= 4 ? 4 : 3;
+    const maxZoom = Math.min(3, Math.max(2, Number(rawL[rawL.length - 1]) || 3));
+    const scales = [];
+    for (let i = 0; i < stages; i++) {
+      const t = i / Math.max(1, stages - 1);
+      scales.push(Number((1 + (maxZoom - 1) * t).toFixed(2)));
     }
-    const scales = rawS.map((v, i) => {
-      if (i === 1 && v > 0.78) return 0.74;
-      if (i === 2 && v > 0.64) return 0.54;
-      return v;
-    });
-    return { scales, labels: rawL };
+    return { scales, labels: scales };
   }
 
   showChatBubble(senderName, text, peerId = null) {
