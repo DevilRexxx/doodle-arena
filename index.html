@@ -287,6 +287,14 @@
               <option value="machete">Machete (100 DMG)</option>
             </select>
           </div>
+          <div class="setup-pill mod-pill">
+            <span>Mods</span>
+            <div class="mod-row" id="setupModsRow">
+              <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+              <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
+              <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+            </div>
+          </div>
         </div>
 
         <div id="mapGrid" class="map-grid-large"></div>
@@ -369,6 +377,14 @@
     <div id="pauseOverlay" class="overlay hidden">
       <div class="panel small-panel center">
         <h2>PAUSED</h2>
+        <div class="pause-mods">
+          <div class="pause-mods-lbl">MOD TOGGLES</div>
+          <div class="mod-row" id="pauseModsRow">
+            <button type="button" class="mod-btn active" data-mod="unlimitedAmmo">∞ Ammo</button>
+            <button type="button" class="mod-btn active" data-mod="unlimitedNitro">∞ Nitro</button>
+            <button type="button" class="mod-btn active" data-mod="unlimitedBombs">∞ Bombs</button>
+          </div>
+        </div>
         <div class="btn-stack">
           <button id="btnResume" class="btn primary">RESUME BATTLE</button>
           <button id="btnRestart" class="btn secondary">RESTART MATCH</button>

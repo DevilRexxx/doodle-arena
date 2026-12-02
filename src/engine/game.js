@@ -69,6 +69,11 @@ export class GameEngine {
     this.hudSyncTimer = 0;
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.mods = {
+      unlimitedAmmo: true,
+      unlimitedNitro: true,
+      unlimitedBombs: true,
+    };
 
     this.camera = { x: 400, y: 300, zoom: 1.0, targetZoom: 1.0, zoomIdx: 0 };
 
@@ -107,7 +112,26 @@ export class GameEngine {
     else this.useTouchControls = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   }
 
-  startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName }) {
+  setMods(nextMods) {
+    this.mods = { ...this.mods, ...(nextMods || {}) };
+    if (this.player) {
+      if (this.mods.unlimitedNitro) this.player.fuel = this.player.maxFuel;
+      if (this.mods.unlimitedAmmo) {
+        for (const w of [...this.player.weapons, this.player.dualWeapon]) {
+          if (!w) continue;
+          const cap = WEAPONS[w.id]?.ammoCapacity || 0;
+          if (cap > 0 && w.ammo <= 0) w.ammo = cap;
+          w.reloading = false;
+        }
+      }
+    }
+    this.emitHud();
+  }
+
+  startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName, mods }) {
+    if (mods) {
+      this.mods = { ...this.mods, ...mods };
+    }
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.difficulty = difficulty || 'veteran';
@@ -486,10 +510,12 @@ export class GameEngine {
     // Cycle grenade
     if (inp.cycleNade) {
       const idx = NADE_ORDER.indexOf(s.activeGrenade);
+      const infBombs = s.isPlayer && this.mods.unlimitedBombs;
       for (let i = 1; i <= NADE_ORDER.length; i++) {
         const cand = NADE_ORDER[(idx + i) % NADE_ORDER.length];
-        if (s.grenades[cand] > 0) {
+        if (infBombs || s.grenades[cand] > 0) {
           s.activeGrenade = cand;
+          if (s.isPlayer) sfx.playSwitch();
           break;
         }
       }
@@ -500,6 +526,7 @@ export class GameEngine {
       s.activeSlot = 1 - s.activeSlot;
       s.dualWeapon = null;
       this.camera.zoomIdx = 0;
+      if (s.isPlayer) sfx.playSwitch();
     }
 
     // Zoom cycle (player)
@@ -507,6 +534,7 @@ export class GameEngine {
       const wpn = s.weapons[s.activeSlot];
       const scales = WEAPONS[wpn?.id]?.zoomScales || [1];
       this.camera.zoomIdx = (this.camera.zoomIdx + 1) % scales.length;
+      if (scales.length > 1) sfx.playZoom();
     }
 
     const wpn = s.weapons[s.activeSlot];
@@ -525,15 +553,21 @@ export class GameEngine {
 
     s.vy += grav * dt;
 
-    // Jetpack
-    const canJet = inp.jet && s.fuel > 0 && s.empTimer <= 0;
+    // Jetpack (Unlimited Nitro mod keeps fuel locked at maxFuel)
+    const infNitro = s.isPlayer && this.mods.unlimitedNitro;
+    if (infNitro) {
+      s.fuel = s.maxFuel;
+    }
+    const canJet = inp.jet && (infNitro || (s.fuel > 0 && s.empTimer <= 0));
     s.jetActive = canJet;
     if (canJet) {
       const thrust = 1950 * (0.7 + 0.3 * weight);
       s.vy -= thrust * dt;
       if (s.vy < -470) s.vy = -470;
-      s.fuel = Math.max(0, s.fuel - 35 * dt);
-      s.fuelPause = 0.38;
+      if (!infNitro) {
+        s.fuel = Math.max(0, s.fuel - 35 * dt);
+        s.fuelPause = 0.38;
+      }
 
       if (Math.random() < 0.45) {
         this.particles.push({
@@ -708,11 +742,13 @@ export class GameEngine {
   }
 
   tryFireWeapon(s, wpn, isDual) {
+    const isInfAmmo = s.isPlayer && this.mods.unlimitedAmmo;
+    if (isInfAmmo) wpn.reloading = false;
     if (wpn.reloading || wpn.cooldown > 0) return;
     const st = WEAPONS[wpn.id];
     if (!st) return;
 
-    if (st.ammoCapacity > 0 && wpn.ammo <= 0) {
+    if (!isInfAmmo && st.ammoCapacity > 0 && wpn.ammo <= 0) {
       if (wpn.reserve > 0) {
         this.startReload(s, wpn);
       } else if (s.isPlayer && !isDual) {
@@ -722,7 +758,7 @@ export class GameEngine {
       return;
     }
 
-    if (st.ammoCapacity > 0) wpn.ammo--;
+    if (!isInfAmmo && st.ammoCapacity > 0) wpn.ammo--;
     wpn.cooldown = st.rof;
 
     const distToPlayer = this.player ? Math.hypot(s.x - this.player.x, s.y - this.player.y) : 0;
@@ -888,7 +924,7 @@ export class GameEngine {
       }
     }
 
-    if (wpn.ammo === 0 && wpn.reserve > 0 && st.ammoCapacity > 0) {
+    if (!isInfAmmo && wpn.ammo === 0 && wpn.reserve > 0 && st.ammoCapacity > 0) {
       this.startReload(s, wpn);
     }
   }
@@ -918,9 +954,11 @@ export class GameEngine {
 
   throwGrenade(s) {
     const type = s.activeGrenade;
-    if (!s.grenades[type] || s.grenades[type] <= 0) return;
-    s.grenades[type]--;
-    s.grenadeTimer = 0.65;
+    const isInfBombs = s.isPlayer && this.mods.unlimitedBombs;
+    if (!isInfBombs && (!s.grenades[type] || s.grenades[type] <= 0)) return;
+    if (!isInfBombs) s.grenades[type]--;
+    s.grenadeTimer = isInfBombs ? 0.35 : 0.65;
+    if (s.isPlayer) sfx.playGrenadeThrow();
 
     const speed = type === 'proxynade' ? 420 : 620;
     this.grenades.push({
@@ -936,7 +974,7 @@ export class GameEngine {
       stuck: false,
     });
 
-    if (s.grenades[type] === 0) {
+    if (!isInfBombs && s.grenades[type] === 0) {
       for (const next of NADE_ORDER) {
         if (s.grenades[next] > 0) {
           s.activeGrenade = next;
@@ -1051,6 +1089,10 @@ export class GameEngine {
           this.triggerEmp(wallHit.x, wallHit.y, 95, p.damage, owner);
         } else {
           this.spawnWallSparks(wallHit.x, wallHit.y, wallHit.nx, wallHit.ny);
+          if (p.kind === 'bullet' && Math.random() < 0.35 && this.player) {
+            const f = Math.max(0, 1 - Math.hypot(wallHit.x - this.player.x, wallHit.y - this.player.y) / 700);
+            if (f > 0.06) sfx.playRicochet(f);
+          }
         }
         this.projectiles.splice(i, 1);
         continue;
@@ -1074,6 +1116,10 @@ export class GameEngine {
         gr.y += gr.vy * dt;
         gr.angle += gr.vx * 0.015 * dt * 60;
         const hit = resolveMapCircle(this.map, gr, 7, gr.type === 'proxynade' ? 0 : 0.45, 2);
+        if (hit.hitWall && Math.hypot(gr.vx, gr.vy) > 95 && this.player) {
+          const f = Math.max(0, 1 - Math.hypot(gr.x - this.player.x, gr.y - this.player.y) / 750);
+          if (f > 0.06) sfx.playGrenadeBounce(f);
+        }
         if (hit.hitWall && gr.type === 'proxynade') {
           gr.stuck = true;
           gr.vx = 0;
@@ -1263,6 +1309,9 @@ export class GameEngine {
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : 3.0;
 
     if (victim.isPlayer) sfx.setJetpack(false);
+    if (victim.isPlayer || (this.player && Math.hypot(victim.x - this.player.x, victim.y - this.player.y) < 750)) {
+      sfx.playDeath();
+    }
 
     // Burst particles
     for (let i = 0; i < 16; i++) {
@@ -1392,6 +1441,7 @@ export class GameEngine {
     this.emitHud();
     if (this.onMatchEnd) {
       const sorted = [...this.soldiers].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+      if (sorted[0]?.isPlayer && this.mode === 'deathmatch') sfx.playVictory();
       this.onMatchEnd({
         mode: this.mode,
         wave: this.wave,
@@ -1423,6 +1473,7 @@ export class GameEngine {
       reloadProgress: wpn?.reloading && wpn?.reloadTotal ? Math.max(0, Math.min(1, 1 - wpn.reloadTimer / wpn.reloadTotal)) : 0,
       ammoCapacity: st.ammoCapacity || 0,
       streakBanner: this.streakBanner ? this.streakBanner.text : null,
+      mods: { ...this.mods },
       grenadeType: p.activeGrenade,
       grenadeName: WEAPONS[p.activeGrenade]?.name || p.activeGrenade,
       grenadeCount: p.grenades[p.activeGrenade] || 0,

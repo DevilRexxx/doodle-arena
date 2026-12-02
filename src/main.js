@@ -76,6 +76,11 @@ const DEFAULT_PROFILE = {
   kills: 0,
   matches: 0,
   starter: 'uzi',
+  mods: {
+    unlimitedAmmo: true,
+    unlimitedNitro: true,
+    unlimitedBombs: true,
+  },
   avatar: {
     skin: 'peach',
     suit: 'olive',
@@ -96,6 +101,7 @@ function loadProfile() {
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
+      mods: { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
     };
   } catch {
@@ -150,6 +156,8 @@ syncHomeRankCard();
 // ================== SCREEN ROUTER ==================
 let activeScreen = 'home';
 function showScreen(name) {
+  sfx.ensureContext();
+  sfx.playUiClick();
   activeScreen = name;
   Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
   if (name === 'home') syncHomeRankCard();
@@ -509,10 +517,11 @@ window.addEventListener('orientationchange', syncLandscapeStage);
 syncLandscapeStage();
 
 function updateHud(info) {
+  const mods = info.mods || {};
   hpBar.style.width = `${Math.max(0, Math.min(100, (info.hp / info.maxHp) * 100))}%`;
   hpVal.textContent = info.hp;
-  fuelBar.style.width = `${Math.max(0, Math.min(100, (info.fuel / info.maxFuel) * 100))}%`;
-  fuelVal.textContent = info.fuel;
+  fuelBar.style.width = `${mods.unlimitedNitro ? 100 : Math.max(0, Math.min(100, (info.fuel / info.maxFuel) * 100))}%`;
+  fuelVal.textContent = mods.unlimitedNitro ? '∞' : info.fuel;
 
   scoreBadge.textContent = `K: ${info.kills} / D: ${info.deaths}`;
   if (info.mode === 'survival') {
@@ -524,18 +533,22 @@ function updateHud(info) {
   }
 
   weaponNameEl.textContent = info.weaponName;
-  if (info.reloading) {
+  if (info.reloading && !mods.unlimitedAmmo) {
     ammoValEl.textContent = 'RELOAD...';
     reloadBarWrap.classList.remove('hidden');
     reloadBarFill.style.width = `${Math.round((info.reloadProgress || 0) * 100)}%`;
   } else {
     reloadBarWrap.classList.add('hidden');
-    ammoValEl.textContent = info.ammoCapacity > 0 ? `${info.ammo}/${info.reserve}` : 'MELEE';
+    if (info.ammoCapacity > 0) {
+      ammoValEl.textContent = mods.unlimitedAmmo ? '∞ / ∞' : `${info.ammo}/${info.reserve}`;
+    } else {
+      ammoValEl.textContent = 'MELEE';
+    }
   }
 
   renderHudIcons(info);
 
-  nadeValEl.textContent = `${info.grenadeName} x${info.grenadeCount}`;
+  nadeValEl.textContent = mods.unlimitedBombs ? `${info.grenadeName} x∞` : `${info.grenadeName} x${info.grenadeCount}`;
   zoomValEl.textContent = `${info.zoomLabel}x`;
   zoomValTouchEl.textContent = `${info.zoomLabel}x`;
 
@@ -680,8 +693,36 @@ function syncTouchVisibility() {
   document.getElementById('btnCtrlMode').textContent = game.useTouchControls ? '📱' : '🖱';
 }
 
+function syncModButtons() {
+  document.querySelectorAll('.mod-btn').forEach((btn) => {
+    const key = btn.dataset.mod;
+    btn.classList.toggle('active', Boolean(profile.mods[key]));
+  });
+}
+
+document.querySelectorAll('.mod-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sfx.ensureContext();
+    sfx.playUiClick();
+    const key = btn.dataset.mod;
+    profile.mods[key] = !profile.mods[key];
+    saveProfile();
+    syncModButtons();
+    if (game.state === 'playing' || game.state === 'paused') {
+      game.setMods(profile.mods);
+    }
+  });
+});
+syncModButtons();
+
+menuOverlay.addEventListener('pointerdown', () => {
+  sfx.ensureContext();
+  if (game.state === 'menu') sfx.setMenuMusic(true);
+});
+
 function launchGame() {
   sfx.ensureContext();
+  sfx.setMenuMusic(false);
   enterLandscapeFullscreen();
   menuOverlay.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
@@ -700,6 +741,7 @@ function launchGame() {
     starterWeapon: starterSelect.value,
     avatar: { ...profile.avatar },
     playerName: profile.name || 'Commando',
+    mods: { ...profile.mods },
   });
   syncTouchVisibility();
 }
@@ -750,12 +792,14 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   hud.classList.add('hidden');
   game.state = 'menu';
   menuOverlay.classList.remove('hidden');
+  sfx.setMenuMusic(true);
   showScreen('home');
 });
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
   menuOverlay.classList.remove('hidden');
+  sfx.setMenuMusic(true);
   showScreen('home');
 });
 

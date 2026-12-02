@@ -109,6 +109,32 @@ for (const m of MAPS) {
   assert.ok(lastHud !== null, `${m.id} should emit HUD`);
 }
 
+// 5b. Verify Unlimited Ammo / Nitro / Bombs ON by default and toggleable OFF
+sim.startMatch({
+  mapId: 'outpost',
+  mode: 'deathmatch',
+  difficulty: 'veteran',
+  botCount: 2,
+  starterWeapon: 'uzi',
+  playerName: 'ModTest',
+});
+const startAmmo = sim.player.weapons[0].ammo;
+const startNades = sim.player.grenades.fragnade;
+sim.input.mouseDown = true;
+sim.input.keys.add('KeyW');
+sim.input.wantGrenade = true;
+for (let f = 0; f < 45; f++) sim.step(1 / 60);
+assert.equal(sim.player.weapons[0].ammo, startAmmo, 'Unlimited Ammo should keep clip full');
+assert.equal(sim.player.fuel, sim.player.maxFuel, 'Unlimited Nitro should keep fuel full');
+assert.equal(sim.player.grenades.fragnade, startNades, 'Unlimited Bombs should keep bomb count full');
+
+sim.setMods({ unlimitedAmmo: false, unlimitedNitro: false, unlimitedBombs: false });
+sim.input.wantGrenade = true;
+for (let f = 0; f < 25; f++) sim.step(1 / 60);
+assert.ok(sim.player.weapons[0].ammo < startAmmo, 'Classic Ammo should decrement when mod is OFF');
+assert.ok(sim.player.fuel < sim.player.maxFuel, 'Classic Nitro should consume fuel when mod is OFF');
+assert.ok(sim.player.grenades.fragnade < startNades, 'Classic Bombs should decrement count when mod is OFF');
+
 // 6. Verify built dist/index.html parses cleanly in JS VM
 const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
 const scriptMatch = distHtml.match(/<script>([\s\S]*)<\/script>/);

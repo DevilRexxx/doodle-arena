@@ -987,3 +987,43 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .end-row:last-child { border-bottom: none; }
 .end-row.me { color: #fbbf24; font-weight: 900; }
 .sub { color: #cbd5e1; font-size: 12px; margin-top: 3px; }
+
+/* Mod Toggles (∞ Ammo / Nitro / Bombs) */
+.mod-row {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+}
+
+.mod-btn {
+  background: #141915;
+  border: 1.8px solid #0e1116;
+  border-radius: 6px;
+  padding: 3px 8px;
+  color: #9ba8a0;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mod-btn.active {
+  background: linear-gradient(180deg, #4b8f38, #306321);
+  border-color: #fde047;
+  color: #fde047;
+}
+
+.pause-mods {
+  margin-top: 10px;
+  background: #151a16;
+  border: 2px solid #0e1116;
+  border-radius: 9px;
+  padding: 8px;
+}
+
+.pause-mods-lbl {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #fbbf24;
+  letter-spacing: 0.9px;
+  margin-bottom: 6px;
+}
