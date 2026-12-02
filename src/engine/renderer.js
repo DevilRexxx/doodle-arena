@@ -1490,6 +1490,29 @@ function drawHeroHead(ctx, heroId, facing, suit, avatar, elapsed, female) {
   ctx.restore();
 }
 
+// Sculpted skull with a defined jaw. Female faces taper to a softer chin.
+function traceCommandoHead(ctx, female) {
+  ctx.beginPath();
+  if (female) {
+    ctx.moveTo(-11.2, -25.0);
+    ctx.quadraticCurveTo(-11.6, -33.6, 0, -33.3);
+    ctx.quadraticCurveTo(11.6, -33.6, 11.3, -25.0);
+    ctx.quadraticCurveTo(11.0, -15.4, 5.4, -10.1);
+    ctx.quadraticCurveTo(2.2, -7.0, 0, -7.0);
+    ctx.quadraticCurveTo(-2.2, -7.0, -5.4, -10.1);
+    ctx.quadraticCurveTo(-11.0, -15.4, -11.2, -25.0);
+  } else {
+    ctx.moveTo(-12.5, -25.0);
+    ctx.quadraticCurveTo(-12.8, -34.0, 0, -33.6);
+    ctx.quadraticCurveTo(12.8, -34.0, 12.5, -25.0);
+    ctx.quadraticCurveTo(12.2, -14.6, 6.4, -9.4);
+    ctx.quadraticCurveTo(2.6, -6.4, 0, -6.7);
+    ctx.quadraticCurveTo(-2.6, -6.4, -6.4, -9.4);
+    ctx.quadraticCurveTo(-12.2, -14.6, -12.5, -25.0);
+  }
+  ctx.closePath();
+}
+
 function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   const hero = avatar.hero && HERO_PRESETS[avatar.hero] ? HERO_PRESETS[avatar.hero] : null;
   const female = (avatar.gender || (hero ? hero.gender : 'male')) === 'female';
@@ -1536,17 +1559,13 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     : hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 1.9;
-  ctx.beginPath();
-  if (female) ctx.ellipse(0, -20.5, 12.0, 12.7, 0, 0, Math.PI * 2);
-  else ctx.arc(0, -20.5, 12.6, 0, Math.PI * 2);
+  traceCommandoHead(ctx, female);
   ctx.fill();
   ctx.stroke();
 
   // Spherical face shading: lit brow, shaded jaw.
   ctx.save();
-  ctx.beginPath();
-  if (female) ctx.ellipse(0, -20.5, 11.8, 12.5, 0, 0, Math.PI * 2);
-  else ctx.arc(0, -20.5, 12.4, 0, Math.PI * 2);
+  traceCommandoHead(ctx, female);
   ctx.clip();
   const faceShade = ctx.createRadialGradient(-4.5, -26, 2.5, 0, -20, 15);
   faceShade.addColorStop(0, 'rgba(255,255,255,0.24)');
@@ -1554,6 +1573,15 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   faceShade.addColorStop(1, 'rgba(0,0,0,0.30)');
   ctx.fillStyle = faceShade;
   ctx.fillRect(-13, -34, 26, 27);
+  // Cheekbone lift and a soft jaw contour give the face readable structure.
+  ctx.fillStyle = 'rgba(255, 244, 226, 0.13)';
+  ctx.beginPath();
+  ctx.ellipse(facing * 6.1, -18.6, 3.1, 2.5, facing * 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(74, 38, 26, 0.11)';
+  ctx.beginPath();
+  ctx.ellipse(-facing * 3.6, -12.0, 5.0, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
 
   // Superhero heads replace all normal facial gear/hair.
@@ -1573,6 +1601,11 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.beginPath();
     ctx.arc(-facing * 10.5, -19.5, 3.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(60, 32, 20, 0.45)';
+    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.arc(-facing * 10.5, -19.6, 1.7, Math.PI * 0.2, Math.PI * 1.5);
     ctx.stroke();
     ctx.strokeStyle = '#1e222b';
     ctx.lineWidth = 1.2;
@@ -1713,48 +1746,88 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.arc(eyeCx + facing * 1, -21.5, 1.5, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      ctx.fillStyle = '#fff';
-      ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 1.1;
+      // Sculpted eye socket: slight shadow, almond sclera, layered iris.
+      ctx.fillStyle = 'rgba(58, 32, 22, 0.10)';
       ctx.beginPath();
-      ctx.ellipse(eyeCx - 0.5, -21.5, 3.3, 2.7, 0, 0, Math.PI * 2);
+      ctx.ellipse(eyeCx, -22.1, 4.5, 3.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f6f2ea';
+      ctx.strokeStyle = '#1a1d24';
+      ctx.lineWidth = 0.72;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 3.5, -21.6);
+      ctx.quadraticCurveTo(eyeCx - 0.3, -24.5, eyeCx + 3.4, -21.7);
+      ctx.quadraticCurveTo(eyeCx + 0.2, -19.2, eyeCx - 3.5, -21.6);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#2563eb';
+
+      const irisX = eyeCx + facing * 0.9;
+      const iris = ctx.createRadialGradient(irisX - 0.4, -22.5, 0.2, irisX, -21.5, 2.0);
+      iris.addColorStop(0, '#8ec0ff');
+      iris.addColorStop(0.5, '#2b6be0');
+      iris.addColorStop(1, '#12306e');
+      ctx.fillStyle = iris;
       ctx.beginPath();
-      ctx.arc(eyeCx + facing * 0.8, -21.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(irisX, -21.5, 1.8, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#0b1220';
       ctx.beginPath();
-      ctx.arc(eyeCx + facing * 1.1, -21.5, 0.9, 0, Math.PI * 2);
+      ctx.arc(irisX + facing * 0.1, -21.5, 0.82, 0, Math.PI * 2);
       ctx.fill();
-      // Catchlight makes the eye feel wet and alive.
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      // Wet catchlights.
+      ctx.fillStyle = 'rgba(255,255,255,0.95)';
       ctx.beginPath();
-      ctx.arc(eyeCx + facing * 1.6, -22.4, 0.55, 0, Math.PI * 2);
+      ctx.arc(irisX - facing * 0.35, -22.35, 0.6, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(190, 225, 255, 0.55)';
+      ctx.beginPath();
+      ctx.arc(irisX + facing * 0.55, -20.85, 0.32, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Upper eyelid defines the gaze; a crease above keeps the eye adult.
+      ctx.strokeStyle = '#12151b';
+      ctx.lineWidth = female ? 1.1 : 1.28;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 3.6, -21.6);
+      ctx.quadraticCurveTo(eyeCx - 0.4, -24.9, eyeCx + 3.5, -21.7);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(92, 54, 40, 0.36)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 3.1, -24.0);
+      ctx.quadraticCurveTo(eyeCx - 0.2, -26.4, eyeCx + 3.0, -24.2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(120, 70, 55, 0.40)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(eyeCx - 2.9, -20.3);
+      ctx.quadraticCurveTo(eyeCx + 0.1, -19.2, eyeCx + 3.0, -20.5);
+      ctx.stroke();
       if (female) {
         ctx.strokeStyle = '#12151b';
-        ctx.lineWidth = 1.3;
+        ctx.lineWidth = 1.15;
         ctx.beginPath();
-        ctx.moveTo(eyeCx + facing * 3.2, -22.2);
-        ctx.lineTo(eyeCx + facing * 5.2, -23.5);
-        ctx.moveTo(eyeCx + facing * 3.0, -21.4);
-        ctx.lineTo(eyeCx + facing * 5.0, -21.2);
+        ctx.moveTo(eyeCx + facing * 3.1, -22.3);
+        ctx.quadraticCurveTo(eyeCx + facing * 4.4, -23.2, eyeCx + facing * 5.3, -23.7);
+        ctx.moveTo(eyeCx + facing * 2.9, -21.5);
+        ctx.quadraticCurveTo(eyeCx + facing * 4.3, -21.2, eyeCx + facing * 5.1, -21.3);
         ctx.stroke();
       }
-      // Eyebrow follows the skull, with a thinner female arch.
-      ctx.strokeStyle = 'rgba(26, 22, 20, 0.95)';
-      ctx.lineWidth = female ? 1.5 : 2.2;
+      // Tapered brow: thicker at the nose, fine at the temple.
+      const browOuterX = eyeCx - facing * 3.9;
+      const browInnerX = eyeCx + facing * 3.5;
+      const browOuterY = -25.0;
+      const browInnerY = female ? -25.6 : -26.0;
+      const browArchY = female ? -26.9 : -26.35;
+      ctx.fillStyle = 'rgba(38, 30, 26, 0.92)';
       ctx.beginPath();
-      if (female) {
-        ctx.moveTo(eyeCx - 3.7, -25.3);
-        ctx.quadraticCurveTo(eyeCx + 0.2, -27.0, eyeCx + 4.1, -25.0);
-      } else {
-        ctx.moveTo(eyeCx - 3.9, -25.4);
-        ctx.lineTo(eyeCx + 4.3, facing > 0 ? -24.2 : -26.3);
-      }
-      ctx.stroke();
+      ctx.moveTo(browOuterX, browOuterY);
+      ctx.quadraticCurveTo((browOuterX + browInnerX) * 0.5, browArchY - 0.3, browInnerX, browInnerY);
+      ctx.lineTo(browInnerX, browInnerY + (female ? 0.5 : 0.75));
+      ctx.quadraticCurveTo((browOuterX + browInnerX) * 0.5, browArchY + (female ? 0.75 : 1.15), browOuterX, browOuterY + 0.95);
+      ctx.closePath();
+      ctx.fill();
     }
   }
 
@@ -1781,13 +1854,21 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.fillRect(facing * 8, -1.5, facing * 2, 3);
       ctx.restore();
     } else if (beard !== 'beard') {
-      // Sculpted nose underside (adds depth without a hard cartoon line).
-      ctx.strokeStyle = 'rgba(30, 18, 12, 0.38)';
-      ctx.lineWidth = 1.1;
+      // Nose bridge highlight + nostril + soft underside shadow.
+      ctx.fillStyle = 'rgba(255,255,255,0.13)';
       ctx.beginPath();
-      ctx.moveTo(facing * 2.4, -19.2);
-      ctx.quadraticCurveTo(facing * 5.1, -17.2, facing * 2.6, -16.2);
+      ctx.ellipse(facing * 4.0, -19.0, 1.05, 3.0, facing * 0.16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(30, 18, 12, 0.40)';
+      ctx.lineWidth = 1.05;
+      ctx.beginPath();
+      ctx.moveTo(facing * 2.5, -19.4);
+      ctx.quadraticCurveTo(facing * 5.3, -17.3, facing * 2.8, -16.2);
       ctx.stroke();
+      ctx.fillStyle = 'rgba(42, 22, 14, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(facing * 4.55, -16.55, 0.85, 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
       // Lips: soft cupid's bow; female lips stay rosy and compact.
       const mouthX = facing * 2.2;
       ctx.strokeStyle = female ? 'rgba(128, 62, 72, 0.62)' : 'rgba(70, 32, 30, 0.75)';
@@ -1806,6 +1887,19 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
         ctx.ellipse(mouthX - 0.5, -13.25, 1.4, 0.35, 0, 0, Math.PI * 2);
         ctx.fill();
       }
+      // Philtrum + lower-lip sheen.
+      ctx.strokeStyle = 'rgba(90, 48, 40, 0.26)';
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(mouthX, -15.4);
+      ctx.lineTo(mouthX + facing * 0.2, -14.2);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 210, 205, 0.24)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(mouthX - 1.1, -12.55);
+      ctx.quadraticCurveTo(mouthX, -12.35, mouthX + 1.0, -12.6);
+      ctx.stroke();
       // Chin crease.
       ctx.strokeStyle = 'rgba(0,0,0,0.12)';
       ctx.lineWidth = 0.9;
@@ -1822,34 +1916,61 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.lineWidth = 2;
     if (hair === 'spiky') {
       ctx.beginPath();
-      ctx.moveTo(-11, -25);
-      ctx.lineTo(-10, -35);
+      ctx.moveTo(-11, -27.2);
+      ctx.lineTo(-10, -36.5);
       ctx.lineTo(-4, -31);
       ctx.lineTo(0, -38);
       ctx.lineTo(5, -31);
       ctx.lineTo(10, -35);
-      ctx.lineTo(11, -25);
+      ctx.lineTo(11, -27.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (hair === 'mohawk') {
       ctx.beginPath();
-      ctx.roundRect(-3.5, -39, 7, 15, 2);
+      ctx.roundRect(-3.5, -40.5, 7, 14, 2);
       ctx.fill();
       ctx.stroke();
     } else if (hair === 'afro') {
       ctx.beginPath();
-      ctx.arc(0, -29, 13.5, Math.PI * 0.85, Math.PI * 2.15);
+      ctx.arc(0, -31.2, 13.5, Math.PI * 0.88, Math.PI * 2.12);
       ctx.fill();
       ctx.stroke();
     } else if (hair === 'short' || hair === 'flow') {
+      // Swept side-part with a lifted hairline so the brow stays readable.
       ctx.beginPath();
-      ctx.arc(0, -24.5, 12.6, Math.PI * 0.95, Math.PI * 2.05);
+      ctx.moveTo(-11.9, -27.8);
+      ctx.quadraticCurveTo(-11.2, -38.2, 0.4, -38.0);
+      ctx.quadraticCurveTo(11.8, -37.8, 12.3, -28.2);
+      ctx.quadraticCurveTo(8.6, -32.2, 2.2, -31.6);
+      ctx.quadraticCurveTo(-4.4, -31.0, -7.4, -32.4);
+      ctx.quadraticCurveTo(-9.8, -30.4, -11.9, -27.8);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+      // Part line + swept strand grooves.
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 0.95;
+      ctx.beginPath();
+      ctx.moveTo(1.6, -37.2);
+      ctx.quadraticCurveTo(0.4, -34.0, 1.8, -31.4);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+      ctx.lineWidth = 0.75;
+      ctx.beginPath();
+      ctx.moveTo(-8.2, -35.6);
+      ctx.quadraticCurveTo(-6.0, -33.6, -4.6, -32.0);
+      ctx.moveTo(5.2, -36.4);
+      ctx.quadraticCurveTo(7.0, -34.0, 8.6, -31.4);
       ctx.stroke();
     } else if (hair === 'ponytail') {
       ctx.beginPath();
-      ctx.arc(0, -25.2, 12.4, Math.PI * 0.97, Math.PI * 2.03);
+      ctx.moveTo(-11.9, -26.2);
+      ctx.quadraticCurveTo(-11.6, -36.6, 0, -36.4);
+      ctx.quadraticCurveTo(11.7, -36.2, 12.2, -26.8);
+      ctx.quadraticCurveTo(6.8, -29.6, 0, -29.0);
+      ctx.quadraticCurveTo(-6.8, -28.6, -11.9, -26.2);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.beginPath();
@@ -1866,19 +1987,20 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     } else if (hair === 'bob') {
       // Glossy bob: cap sits above the brows, side locks frame the jaw.
       ctx.beginPath();
-      ctx.arc(0, -24.8, 12.7, Math.PI * 1.02, Math.PI * 1.98);
-      ctx.quadraticCurveTo(13.2, -18, 12.2, -12.2);
-      ctx.quadraticCurveTo(11.0, -13.6, 10.3, -25.2);
-      ctx.quadraticCurveTo(0, -23.9, -10.3, -25.2);
-      ctx.quadraticCurveTo(-11.0, -13.6, -12.2, -12.2);
-      ctx.quadraticCurveTo(-13.2, -18, -12.7, -24.8);
+      ctx.arc(0, -27.8, 12.7, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(13.4, -19, 12.4, -12.0);
+      ctx.quadraticCurveTo(11.3, -15.2, 10.6, -28.4);
+      ctx.quadraticCurveTo(4.2, -27.0, 0.6, -27.2);
+      ctx.quadraticCurveTo(-4.2, -26.2, -10.6, -28.4);
+      ctx.quadraticCurveTo(-11.3, -15.2, -12.4, -12.0);
+      ctx.quadraticCurveTo(-13.4, -19, -12.7, -27.8);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
       ctx.strokeStyle = 'rgba(255,255,255,0.22)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(0, -25.2, 10.4, Math.PI * 1.16, Math.PI * 1.62);
+      ctx.arc(0, -28.0, 10.5, Math.PI * 1.16, Math.PI * 1.62);
       ctx.stroke();
     } else if (hair === 'wavy') {
       // Soft waves with a lifted hairline so the eyes stay readable.
@@ -1889,27 +2011,52 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
         ctx.quadraticCurveTo(x + 3.4, -34.5 - (i % 2) * 1.6, x + 8.4, -30 + (i % 2) * 1.4);
       }
       ctx.quadraticCurveTo(13.2, -26, 12.2, -16);
-      ctx.quadraticCurveTo(10.8, -22, 9.4, -22.6);
-      ctx.quadraticCurveTo(0, -21.6, -9.4, -22.6);
-      ctx.quadraticCurveTo(-10.8, -22, -12.2, -16);
+      ctx.quadraticCurveTo(11.2, -25.2, 9.8, -26.6);
+      ctx.quadraticCurveTo(0, -25.4, -9.8, -26.6);
+      ctx.quadraticCurveTo(-11.2, -25.2, -12.2, -16);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (hair === 'pixie') {
       ctx.beginPath();
-      ctx.moveTo(-11.9, -23.5);
-      ctx.quadraticCurveTo(-9.5, -35, 2, -34.2);
-      ctx.quadraticCurveTo(12.8, -33.4, 12.1, -23.6);
-      ctx.quadraticCurveTo(6.5, -25.2, 2.4, -24.4);
-      ctx.quadraticCurveTo(-4.6, -22.8, -11.9, -23.5);
+      ctx.moveTo(-11.9, -26.6);
+      ctx.quadraticCurveTo(-9.5, -36.6, 2, -35.8);
+      ctx.quadraticCurveTo(12.8, -35.0, 12.1, -26.6);
+      ctx.quadraticCurveTo(6.5, -28.6, 2.4, -27.8);
+      ctx.quadraticCurveTo(-4.6, -26.2, -11.9, -26.6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (hair === 'buzz') {
       ctx.beginPath();
-      ctx.arc(0, -23.2, 12.2, Math.PI, 0);
+      ctx.arc(0, -26.4, 12.2, Math.PI, 0);
       ctx.fill();
     }
+  }
+
+  // Glossy hair sheen and sideburns keep the hair from reading as a flat cap.
+  if (!isMaskedHead && (hat === 'none' || hat === 'bandana') && hair !== 'none' && hair !== 'buzz' && hair !== 'afro') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1.35;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(0, -28.0, 10.1, Math.PI * 1.06, Math.PI * 1.55);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.arc(-2.2, -29.0, 7.2, Math.PI * 1.12, Math.PI * 1.52);
+    ctx.stroke();
+  }
+  if (!isMaskedHead && !female && (hat === 'none' || hat === 'bandana')) {
+    ctx.fillStyle = hairCol;
+    ctx.beginPath();
+    ctx.moveTo(-11.6, -23.5);
+    ctx.quadraticCurveTo(-12.4, -18.5, -11.2, -15.8);
+    ctx.lineTo(-9.2, -16.5);
+    ctx.quadraticCurveTo(-9.9, -19.5, -9.4, -23.0);
+    ctx.closePath();
+    ctx.fill();
   }
 
   // Headgear / Hats (all 12 types!)
@@ -2502,18 +2649,34 @@ function drawGroundDecor(g, map) {
     g.beginPath();
     g.ellipse(cx, cy, 7 * scale, 1.8 * scale, 0, 0, Math.PI * 2);
     g.fill();
-    const n = 5 + Math.floor(rand() * 4);
+    const n = 7 + Math.floor(rand() * 5);
     for (let i = 0; i < n; i++) {
-      const off = (i - (n - 1) / 2) * 2.1 * scale + (rand() - 0.5) * 2.2;
-      const h = (6 + rand() * 9) * scale;
-      const bend = (rand() - 0.5) * 8 * scale;
-      g.strokeStyle = blades[i % blades.length];
-      g.lineWidth = Math.max(0.9, 1.6 * scale);
+      const off = (i - (n - 1) / 2) * 1.9 * scale + (rand() - 0.5) * 2.2;
+      const h = (7 + rand() * 11) * scale;
+      const bend = (rand() - 0.5) * 9 * scale;
+      const tipX = cx + off + bend;
+      const tipY = cy - h;
       g.lineCap = 'round';
+      // Dark backing stroke then a slimmer lit stroke = lush volume.
+      g.strokeStyle = blades[0];
+      g.lineWidth = Math.max(1.2, 2.2 * scale);
       g.beginPath();
       g.moveTo(cx + off, cy);
-      g.quadraticCurveTo(cx + off + bend * 0.35, cy - h * 0.62, cx + off + bend, cy - h);
+      g.quadraticCurveTo(cx + off + bend * 0.32, cy - h * 0.6, tipX, tipY);
       g.stroke();
+      g.strokeStyle = blades[1 + (i % 3)];
+      g.lineWidth = Math.max(0.8, 1.25 * scale);
+      g.beginPath();
+      g.moveTo(cx + off, cy);
+      g.quadraticCurveTo(cx + off + bend * 0.34, cy - h * 0.62, tipX, tipY);
+      g.stroke();
+      // Seed head on a few tall blades.
+      if (i % 4 === 0 && h > 11 * scale) {
+        g.fillStyle = 'rgba(224, 232, 180, 0.55)';
+        g.beginPath();
+        g.ellipse(tipX, tipY - 1, 0.85 * scale, 2.1 * scale, bend * 0.03, 0, Math.PI * 2);
+        g.fill();
+      }
     }
   };
 
@@ -2536,13 +2699,40 @@ function drawGroundDecor(g, map) {
       g.closePath();
       g.fill();
       g.stroke();
-      g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      // Lit top facet.
+      g.fillStyle = 'rgba(255, 255, 255, 0.30)';
       g.beginPath();
       g.moveTo(rx - rw * 0.45, ry - rh * 0.72);
       g.lineTo(rx + rw * 0.05, ry - rh * 0.86);
       g.lineTo(rx + rw * 0.42, ry - rh * 0.4);
       g.closePath();
       g.fill();
+      // Shaded side facet.
+      g.fillStyle = 'rgba(20, 24, 30, 0.22)';
+      g.beginPath();
+      g.moveTo(rx + rw * 0.42, ry - rh * 0.4);
+      g.lineTo(rx + rw, ry - rh * 0.35);
+      g.lineTo(rx + rw * 0.7, ry);
+      g.lineTo(rx + rw * 0.2, ry);
+      g.closePath();
+      g.fill();
+      // Hairline crack.
+      if (rw > 4.4) {
+        g.strokeStyle = 'rgba(20, 24, 30, 0.35)';
+        g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(rx - rw * 0.15, ry - rh * 0.7);
+        g.lineTo(rx + rw * 0.05, ry - rh * 0.3);
+        g.lineTo(rx - rw * 0.1, ry - 0.5);
+        g.stroke();
+      }
+      // Moss cap on the shaded shoulder.
+      if (theme === 'jungle' && rand() > 0.55) {
+        g.fillStyle = 'rgba(88, 138, 62, 0.6)';
+        g.beginPath();
+        g.ellipse(rx - rw * 0.3, ry - rh * 0.82, rw * 0.42, rh * 0.24, -0.3, 0, Math.PI * 2);
+        g.fill();
+      }
     }
   };
 
@@ -2565,14 +2755,14 @@ function drawGroundDecor(g, map) {
       };
 
       // Sparse organic scatter so terrain never reads as flat blocks.
-      const grassChance = theme === 'snow' ? 0.62 : 0.34;
+      const grassChance = theme === 'snow' ? 0.7 : 0.5;
       if (theme !== 'moon' && rand() > grassChance) {
         tuftAt(6 + rand() * (ts - 12), 1.35 + rand() * 0.75);
       }
-      if (theme !== 'moon' && rand() > 0.58) {
+      if (theme !== 'moon' && rand() > 0.38) {
         tuftAt(4 + rand() * (ts - 8), 1.0 + rand() * 0.6);
       }
-      if (theme !== 'moon' && rand() > 0.76) {
+      if (theme !== 'moon' && rand() > 0.6) {
         tuftAt(3 + rand() * (ts - 6), 0.8 + rand() * 0.5);
       }
       if (theme === 'jungle' || theme === 'desert') {
@@ -2735,6 +2925,19 @@ function drawMapProp(g, prop, theme = 'jungle') {
       g.stroke();
     }
   } else if (kind === 'everTree') {
+    // Flared root base anchors the trunk to the soil.
+    g.fillStyle = '#3c2a1a';
+    g.strokeStyle = ink;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.ellipse(0, -2, 14, 5.5, 0, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#4e3823';
+    g.beginPath();
+    g.ellipse(-8, -3, 5.5, 3.4, -0.35, 0, Math.PI * 2);
+    g.ellipse(8, -3, 5.5, 3.4, 0.35, 0, Math.PI * 2);
+    g.fill();
     // Bark trunk with split tone + grain.
     g.fillStyle = '#4e3823';
     g.strokeStyle = ink;
@@ -2778,6 +2981,13 @@ function drawMapProp(g, prop, theme = 'jungle') {
       g.lineTo(-w * 0.72, ty - 10);
       g.closePath();
       g.fill();
+      // Dappled light on the canopy edge.
+      g.strokeStyle = 'rgba(168, 220, 150, 0.35)';
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(-w * 0.62, ty - 8);
+      g.quadraticCurveTo(-w * 0.2, ty - 42, w * 0.34, ty - 34);
+      g.stroke();
       if (snow) {
         g.fillStyle = '#f4f9ff';
         g.strokeStyle = 'rgba(120, 150, 175, 0.7)';
@@ -3052,6 +3262,7 @@ export class GameRenderer {
     this.canvas = canvas;
     this.tileCache = null;
     this.cachedMapId = null;
+    this.fgGrass = [];
     this.viewW = 960;
     this.viewH = 540;
     this.uiCanvas = typeof document !== 'undefined' ? document.getElementById('uiCanvas') : null;
@@ -3438,6 +3649,9 @@ export class GameRenderer {
 
     // 4. Ground scatter (grass tufts, flowers, pebbles) for natural terrain
     drawGroundDecor(g, map);
+    // Tall grass clusters are kept as data and drawn *in front* of soldiers so
+    // players can actually break line of sight by crouching in them.
+    this.buildForegroundGrass(map);
 
     // 5. Foreground Props (Bushes / Rocks)
     for (const pr of map.props || []) {
@@ -3446,6 +3660,98 @@ export class GameRenderer {
 
     this.tileCache = off;
     this.cachedMapId = map.id + '_' + map.width;
+  }
+
+  buildForegroundGrass(map) {
+    const ts = map.tileSize;
+    const theme = map.theme || 'jungle';
+    const palettes = {
+      jungle: ['#2f5f25', '#3f7a32', '#549a3d', '#6fb84c'],
+      desert: ['#7d6a34', '#9c8443', '#bba15c', '#d6c078'],
+      snow: ['#6d8176', '#82968b', '#9db0a1', '#b8c9b8'],
+    };
+    const colors = palettes[theme] || palettes.jungle;
+    const clusters = [];
+    this.fgGrassColors = colors;
+    if (theme === 'moon') { this.fgGrass = clusters; return; }
+
+    const rand = makePropRng(((map.width || 1) * 2246822519) ^ ((map.height || 1) * 3266489917) ^ 0x9e3779b9);
+    const avoid = [];
+    for (const p of map.spawns || []) avoid.push(p);
+    for (const p of map.pickups || []) avoid.push(p);
+    const tooCloseToGameplay = (x, y) => {
+      for (const a of avoid) if (Math.abs(a.x - x) < 46 && Math.abs(a.y - y) < 58) return true;
+      return false;
+    };
+    const chance = theme === 'jungle' ? 0.44 : theme === 'desert' ? 0.18 : 0.13;
+
+    for (let ty = 0; ty < map.height; ty++) {
+      for (let tx = 0; tx < map.width; tx++) {
+        const i = ty * map.width + tx;
+        if (!map.tiles[i]) continue;
+        const above = ty > 0 ? map.tiles[(ty - 1) * map.width + tx] : 0;
+        if (above) continue;
+        if (map.bgTiles && map.bgTiles[i] === 1) continue;
+        if (rand() > chance) continue;
+        const lx = 12 + rand() * (ts - 24);
+        const poly = TILE_POLYGONS[map.tiles[i]] || TILE_POLYGONS[1];
+        const top = polyTopAt(poly, lx);
+        if (top === null) continue;
+        const x = tx * ts + lx;
+        const y = ty * ts + top + 3;
+        if (tooCloseToGameplay(x, y)) continue;
+
+        const scale = 0.9 + rand() * 0.75;
+        const blades = [];
+        const count = 13 + Math.floor(rand() * 11);
+        for (let b = 0; b < count; b++) {
+          blades.push({
+            dx: (b - (count - 1) / 2) * 2.6 + (rand() - 0.5) * 3.4,
+            h: (30 + rand() * 32) * scale,
+            bend: (rand() - 0.5) * 17,
+            w: (1.15 + rand() * 1.35) * scale,
+            c: b % colors.length,
+          });
+        }
+        clusters.push({ x, y, scale, blades, seed: rand() * 6.28 });
+      }
+    }
+    this.fgGrass = clusters;
+  }
+
+  drawForegroundGrass(ctx, game, camX, camY, halfViewW, halfViewH) {
+    const list = this.fgGrass;
+    if (!list || !list.length) return;
+    const colors = this.fgGrassColors || ['#2f5f25', '#3f7a32', '#549a3d', '#6fb84c'];
+    const px = game.player ? game.player.x : null;
+    const py = game.player ? game.player.y : null;
+    const left = camX - halfViewW - 90;
+    const right = camX + halfViewW + 90;
+    const top = camY - halfViewH - 90;
+    const bottom = camY + halfViewH + 90;
+
+    for (const cl of list) {
+      if (cl.x < left || cl.x > right || cl.y < top || cl.y > bottom) continue;
+      const nearPlayer = px !== null && Math.abs(cl.x - px) < 54 && Math.abs(cl.y - py) < 34;
+      ctx.save();
+      ctx.translate(cl.x, cl.y);
+      ctx.globalAlpha = nearPlayer ? 0.42 : 0.95;
+      ctx.lineCap = 'round';
+      // Base shadow.
+      ctx.fillStyle = 'rgba(8, 14, 8, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 19 * cl.scale, 4 * cl.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      for (const b of cl.blades) {
+        ctx.strokeStyle = colors[b.c];
+        ctx.lineWidth = b.w;
+        ctx.beginPath();
+        ctx.moveTo(b.dx, 0);
+        ctx.quadraticCurveTo(b.dx + b.bend * 0.33, -b.h * 0.6, b.dx + b.bend, -b.h);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
   drawCinematicOverlay(ctx, game, w, h) {
@@ -3721,6 +4027,10 @@ export class GameRenderer {
       ctx.strokeRect(-3.2, -1.4, 6.4, 2.8);
       ctx.restore();
     }
+
+    // Tall foreground grass breaks line of sight and sells the jungle depth.
+    // Rendered BEFORE the character roster so blades sit under soldier feet.
+    this.drawForegroundGrass(ctx, game, camX, camY, halfViewW, halfViewH);
 
     for (const s of game.soldiers) {
       if (!s.alive) continue;

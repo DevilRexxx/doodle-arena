@@ -34,6 +34,18 @@ export function createAIState() {
   };
 }
 
+// Tall grass only hides a soldier who is actually crouching inside a cluster.
+// Crouching keeps the movement slug slow, so stealth is a real trade-off.
+function isConcealed(game, soldier) {
+  if (!soldier.crouching) return false;
+  const list = game?.renderer?.fgGrass;
+  if (!list || !list.length) return false;
+  for (const cl of list) {
+    if (Math.abs(cl.x - soldier.x) < 30 * cl.scale && Math.abs(cl.y - soldier.y) < 20) return true;
+  }
+  return false;
+}
+
 export function updateAIController(bot, dt, game) {
   const ai = bot.ai;
   const cfg = DIFFICULTY_CFG[game.difficulty] || DIFFICULTY_CFG.veteran;
@@ -66,16 +78,21 @@ export function updateAIController(bot, dt, game) {
   let targetDist = Infinity;
   let targetVisible = false;
 
+  let targetConcealed = false;
   for (const other of game.soldiers) {
     if (!other.alive || other.id === bot.id) continue;
     if (game.mode === 'survival' && !other.isPlayer) continue;
     const d = Math.hypot(other.x - bot.x, other.y - bot.y);
-    const vis = d < 950 && hasLineOfSight(map, bot.x, bot.y - 8, other.x, other.y - 8);
-    const scoreDist = vis ? d * 0.65 : d;
+    const concealed = isConcealed(game, other);
+    // Hidden soldiers are only noticed at close range; beyond that bots lose the trail.
+    const sightRange = concealed ? 185 : 950;
+    const vis = d < sightRange && hasLineOfSight(map, bot.x, bot.y - 8, other.x, other.y - 8);
+    const scoreDist = vis ? d * 0.65 : d + (concealed ? 420 : 0);
     if (!target || scoreDist < targetDist) {
       target = other;
       targetDist = scoreDist;
       targetVisible = vis;
+      targetConcealed = concealed;
     }
   }
 
@@ -123,6 +140,7 @@ export function updateAIController(bot, dt, game) {
   if (ai.thinkTimer <= 0) {
     ai.thinkTimer = cfg.reaction * (0.75 + Math.random() * 0.5);
     ai.aimNoise = (Math.random() - 0.5) * 2 * cfg.aimJitter;
+    if (targetConcealed) ai.aimNoise += (Math.random() - 0.5) * cfg.aimJitter * 1.6;
 
     if (seekPoint && (!targetVisible || bot.hp < 45)) {
       ai.moveDir = seekPoint.x > bot.x + 18 ? 1 : seekPoint.x < bot.x - 18 ? -1 : 0;

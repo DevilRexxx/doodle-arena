@@ -125,6 +125,45 @@
 
       <!-- SCREEN 1: HOME PAGE -->
       <div id="screenHome" class="screen-view home-view">
+        <!-- Layered battlefield horizon: reads as a real place instead of a flat panel. -->
+        <div class="home-scene" aria-hidden="true">
+          <div class="home-stars"></div>
+          <div class="home-moon"></div>
+          <svg class="home-horizon" viewBox="0 0 940 300" preserveAspectRatio="xMidYMax slice">
+            <defs>
+              <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#2b4348"/><stop offset="1" stop-color="#182b2f"/>
+              </linearGradient>
+              <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1d3634"/><stop offset="1" stop-color="#101f21"/>
+              </linearGradient>
+              <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#122a26"/><stop offset="1" stop-color="#08110f"/>
+              </linearGradient>
+              <symbol id="pine" viewBox="0 0 40 80">
+                <path d="M20 0 L33 25 L26 25 L37 48 L28 48 L40 74 L0 74 L12 48 L3 48 L14 25 L7 25 Z"/>
+              </symbol>
+            </defs>
+            <path fill="url(#ridgeFar)" d="M0 214 L86 176 L150 196 L228 150 L300 188 L382 162 L470 200 L548 168 L628 194 L716 154 L800 190 L876 166 L940 192 L940 300 L0 300 Z"/>
+            <path fill="url(#ridgeMid)" d="M0 238 L70 210 L148 232 L236 198 L322 228 L410 202 L500 236 L590 206 L676 232 L762 200 L850 230 L940 208 L940 300 L0 300 Z"/>
+            <g fill="#0d1c1b" opacity="0.92">
+              <use href="#pine" x="34" y="196" width="26" height="52"/>
+              <use href="#pine" x="70" y="204" width="20" height="40"/>
+              <use href="#pine" x="180" y="188" width="30" height="60"/>
+              <use href="#pine" x="214" y="198" width="22" height="44"/>
+              <use href="#pine" x="352" y="192" width="28" height="56"/>
+              <use href="#pine" x="392" y="202" width="20" height="40"/>
+              <use href="#pine" x="540" y="188" width="30" height="60"/>
+              <use href="#pine" x="576" y="200" width="22" height="44"/>
+              <use href="#pine" x="700" y="194" width="26" height="52"/>
+              <use href="#pine" x="738" y="204" width="20" height="40"/>
+              <use href="#pine" x="860" y="190" width="28" height="56"/>
+            </g>
+            <path fill="url(#ridgeNear)" d="M0 268 L96 246 L190 266 L286 242 L386 268 L486 246 L586 270 L686 246 L786 268 L880 248 L940 262 L940 300 L0 300 Z"/>
+          </svg>
+          <div class="home-fog"></div>
+          <div class="home-dust"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
           <button id="homeRankCard" type="button" class="rank-card" title="Click to Edit Callsign & Avatar">
@@ -210,6 +249,12 @@
               <div class="hero-tag">
                 <span id="heroWpnLabel">Uzi SMG</span> • <span class="tap-dress">Customize ✎</span>
               </div>
+              <div class="hero-online"><span></span> READY FOR DEPLOYMENT</div>
+            </div>
+            <div class="hero-stat-row">
+              <div class="hero-stat"><b id="homeStatKills">0</b><span>KILLS</span></div>
+              <div class="hero-stat"><b id="homeStatMatches">0</b><span>MATCHES</span></div>
+              <div class="hero-stat"><b id="homeStatXp">0</b><span>XP</span></div>
             </div>
           </div>
 
@@ -217,6 +262,7 @@
           <div class="home-menu-col pro-menu-card">
             <div class="menu-deck-hdr">
               <span class="deck-dot"></span> COMBAT COMMAND DECK
+              <span class="deck-status">SECTOR 07 • ONLINE</span>
             </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
               <span class="mm-btn-ico">⚡</span>

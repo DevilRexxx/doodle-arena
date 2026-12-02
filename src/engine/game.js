@@ -283,6 +283,7 @@ export class GameEngine {
     this.renderAlpha = 1;
 
     this.state = 'playing';
+    this.resetTouchControls();
     this.emitHud();
   }
 
@@ -361,6 +362,7 @@ export class GameEngine {
     this.renderAlpha = 1;
 
     this.state = 'playing';
+    this.resetTouchControls();
     this.emitHud();
   }
 
@@ -493,6 +495,33 @@ export class GameEngine {
     };
   }
 
+  resetTouchControls() {
+    this.input.mouseDown = false;
+    this.input.rightMouseDown = false;
+    this.input.wantMelee = false;
+    this.input.wantGrenade = false;
+    this.input.wantCycleNade = false;
+    this.input.wantSwitch = false;
+    this.input.wantReload = false;
+    this.input.wantPickup = false;
+    this.input.wantZoom = false;
+    this.input.touchCrouch = false;
+    this.touch.left.active = false;
+    this.touch.left.id = null;
+    this.touch.left.dx = 0;
+    this.touch.left.dy = 0;
+    this.touch.left.curX = this.touch.left.baseX;
+    this.touch.left.curY = this.touch.left.baseY;
+    this.touch.right.active = false;
+    this.touch.right.id = null;
+    this.touch.right.dx = 0;
+    this.touch.right.dy = 0;
+    this.touch.right.curX = this.touch.right.baseX;
+    this.touch.right.curY = this.touch.right.baseY;
+    this.touch.rightFiring = false;
+    this.touch.lastAimAngle = 0;
+  }
+
   pickSpawnPoint() {
     const spawns = this.map.spawns;
     let best = spawns[0] || { x: 200, y: 120 };
@@ -541,6 +570,12 @@ export class GameEngine {
     ];
     s.activeSlot = 0;
     s.grenades = { fragnade: 3, gasnade: 1, proxynade: 1, empnade: 1 };
+    s.grounded = false;
+    s.crouching = false;
+    s.jetActive = false;
+    s.meleeTimer = 0;
+    s.meleeSwingTimer = 0;
+    s.grenadeTimer = 0;
   }
 
   step(dt) {
@@ -805,7 +840,7 @@ export class GameEngine {
     }
 
     if (this.input.wantPickup) {
-      this.pickupBufferTimer = 0.28;
+      this.pickupBufferTimer = 0.5;
     }
 
     const res = {
@@ -1087,74 +1122,81 @@ export class GameEngine {
   }
 
   handleSoldierPickups(s, manualPickup) {
-    let nearPickup = null;
-    let bestDist = 64;
+    // Wider interaction radius + sorted candidates so a nearby medkit can no
+    // longer mask the rifle the player is actually trying to pick up.
+    const PICKUP_RANGE = 86;
+    const candidates = [];
     for (const pk of this.pickups) {
       if (!pk.active) continue;
       const d = Math.hypot(pk.x - s.x, pk.y - s.y);
-      if (d < bestDist) {
-        bestDist = d;
-        nearPickup = pk;
+      if (d <= PICKUP_RANGE) candidates.push({ pk, d });
+    }
+    candidates.sort((a, b) => a.d - b.d);
+
+    // Consumables are picked up on contact - no button needed.
+    for (const { pk } of candidates) {
+      if (!pk.active) continue;
+      const item = pk.itemId;
+      if (item === 'healthpack') {
+        if (s.hp < s.maxHp) {
+          s.hp = Math.min(s.maxHp, s.hp + 50);
+          pk.active = false;
+          pk.respawnTimer = 14;
+          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+          this.spawnFloatText(s.x, s.y - 34, '+50 HP', '#43d96b');
+        }
+      } else if (item === 'boosttank') {
+        if (s.maxFuel < 160 || s.fuel < s.maxFuel) {
+          s.maxFuel = 160;
+          s.fuel = 160;
+          pk.active = false;
+          pk.respawnTimer = 18;
+          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+          this.spawnFloatText(s.x, s.y - 34, 'BOOST TANK!', '#38b6ff');
+        }
+      } else if (WEAPONS[item]?.category === 'nade') {
+        if ((s.grenades[item] || 0) < 5) {
+          s.grenades[item] = Math.min(5, (s.grenades[item] || 0) + 2);
+          s.activeGrenade = item;
+          pk.active = false;
+          pk.respawnTimer = 12;
+          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+          this.spawnFloatText(s.x, s.y - 34, `+2 ${WEAPONS[item].name}`, '#ffd147');
+        }
       }
     }
-    if (!nearPickup) {
-      s.nearPickup = null;
-      return;
-    }
-    s.nearPickup = nearPickup;
 
-    const item = nearPickup.itemId;
-    if (item === 'healthpack') {
-      if (s.hp < s.maxHp) {
-        s.hp = Math.min(s.maxHp, s.hp + 50);
-        nearPickup.active = false;
-        nearPickup.respawnTimer = 14;
-        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-        this.spawnFloatText(s.x, s.y - 34, '+50 HP', '#43d96b');
-      }
-      return;
-    }
-
-    if (item === 'boosttank') {
-      if (s.maxFuel < 160 || s.fuel < s.maxFuel) {
-        s.maxFuel = 160;
-        s.fuel = 160;
-        nearPickup.active = false;
-        nearPickup.respawnTimer = 18;
-        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-        this.spawnFloatText(s.x, s.y - 34, 'BOOST TANK!', '#38b6ff');
-      }
-      return;
-    }
-
-    if (WEAPONS[item]?.category === 'nade') {
-      if (s.grenades[item] < 5) {
-        s.grenades[item] = Math.min(5, (s.grenades[item] || 0) + 2);
-        s.activeGrenade = item;
-        nearPickup.active = false;
-        nearPickup.respawnTimer = 12;
-        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-        this.spawnFloatText(s.x, s.y - 34, `+2 ${WEAPONS[item].name}`, '#ffd147');
-      }
-      return;
-    }
-
-    // Gun pickup: manual button swaps or dual-wields; buffered tap ensures reliable pickup!
     const cur = s.weapons[s.activeSlot];
+    const isUsefulGun = (pk) => {
+      const stats = WEAPONS[pk.itemId];
+      if (!stats || stats.category === 'nade') return false;
+      // Standing on the same weapon only refills reserve ammo (auto-handed below).
+      if (cur && cur.id === pk.itemId) return false;
+      return true;
+    };
+
+    // Auto-refill reserve ammo when walking over your own weapon.
+    for (const { pk } of candidates) {
+      if (!pk.active || !cur || cur.id !== pk.itemId) continue;
+      const stats = WEAPONS[pk.itemId];
+      if (cur.reserve < stats.ammoReserve) {
+        cur.reserve = stats.ammoReserve;
+        pk.active = false;
+        pk.respawnTimer = 12;
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+        this.spawnFloatText(s.x, s.y - 34, `${stats.name} AMMO`, '#ffd147');
+      }
+    }
+
+    const near = candidates.find(({ pk }) => pk.active && isUsefulGun(pk));
+    s.nearPickup = near ? near.pk : null;
+    if (!near) return;
+    if (!manualPickup) return;
+
+    const nearPickup = near.pk;
+    const item = nearPickup.itemId;
     const stats = WEAPONS[item];
     if (!stats) return;
-
-    if (cur && cur.id === item && cur.reserve < stats.ammoReserve) {
-      cur.reserve = stats.ammoReserve;
-      nearPickup.active = false;
-      nearPickup.respawnTimer = 12;
-      if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-      this.spawnFloatText(s.x, s.y - 34, `${stats.name} AMMO`, '#ffd147');
-      return;
-    }
-
-    const shouldTake = manualPickup || (!s.isPlayer && !s.peerId && Math.random() < 0.08);
-    if (!shouldTake) return;
     if (s.isPlayer) this.pickupBufferTimer = 0;
 
     // Dual wield if both current weapon and picked weapon support dual-wield
@@ -1829,7 +1871,29 @@ export class GameEngine {
     victim.streak = 0;
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : 3.0;
 
-    if (victim.isPlayer) sfx.setJetpack(false);
+    if (victim.isPlayer) {
+      sfx.setJetpack(false);
+      // Release every input source so a fresh respawn never inherits stuck fire/jet/aim.
+      this.input.mouseDown = false;
+      this.input.rightMouseDown = false;
+      this.input.wantMelee = false;
+      this.input.wantGrenade = false;
+      this.input.wantCycleNade = false;
+      this.input.wantSwitch = false;
+      this.input.wantReload = false;
+      this.input.wantPickup = false;
+      this.input.wantZoom = false;
+      this.input.touchCrouch = false;
+      this.touch.rightFiring = false;
+      this.touch.left.active = false;
+      this.touch.left.id = null;
+      this.touch.left.dx = 0;
+      this.touch.left.dy = 0;
+      this.touch.right.active = false;
+      this.touch.right.id = null;
+      this.touch.right.dx = 0;
+      this.touch.right.dy = 0;
+    }
     if (victim.isPlayer || (this.player && Math.hypot(victim.x - this.player.x, victim.y - this.player.y) < 750)) {
       sfx.playDeath();
     }

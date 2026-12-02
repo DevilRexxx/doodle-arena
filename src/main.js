@@ -203,6 +203,12 @@ function syncHomeRankCard() {
   document.getElementById('rankChevron').textContent = cur.badge;
   document.getElementById('homeStatsText').textContent = `${profile.kills || 0} Kills • ${xp} XP`;
   document.getElementById('homeExpFill').style.width = `${pct}%`;
+  const statKills = document.getElementById('homeStatKills');
+  const statMatches = document.getElementById('homeStatMatches');
+  const statXp = document.getElementById('homeStatXp');
+  if (statKills) statKills.textContent = profile.kills || 0;
+  if (statMatches) statMatches.textContent = profile.matches || 0;
+  if (statXp) statXp.textContent = xp >= 1000 ? `${(xp / 1000).toFixed(1)}k` : xp;
 
   const wId = starterSelect.value;
   document.getElementById('heroWpnLabel').textContent = WEAPONS[wId]?.name || wId;
@@ -1688,24 +1694,41 @@ document.getElementById('btnWeapon').addEventListener('click', () => { game.inpu
 document.getElementById('btnReloadTop').addEventListener('click', () => { game.input.wantReload = true; });
 document.getElementById('btnNade').addEventListener('click', () => { game.input.wantCycleNade = true; });
 document.getElementById('btnZoom').addEventListener('click', () => { game.input.wantZoom = true; });
+pickupPrompt.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  game.input.wantPickup = true;
+}, { passive: false });
 pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
 
 const bindTouchBtn = (id, fn) => {
   const el = document.getElementById(id);
   if (!el) return;
-  let lastTouchTs = 0;
-  el.addEventListener('touchstart', (e) => {
+  let lastFire = 0;
+  // Pointer events fire instantly on Android WebView and avoid the 300 ms
+  // mobile click delay that was making the action buttons feel unresponsive.
+  el.addEventListener('pointerdown', (e) => {
     if (isCustomizingHud) return;
-    lastTouchTs = Date.now();
     e.preventDefault();
     e.stopPropagation();
+    const now = Date.now();
+    if (now - lastFire < 80) return;
+    lastFire = now;
     sfx.ensureContext();
+    el.classList.add('pressed');
     fn();
   }, { passive: false });
+  const release = () => el.classList.remove('pressed');
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('pointerleave', release);
+  // Fallback for engines without Pointer Events (and mouse clicks on desktop).
   el.addEventListener('click', (e) => {
     if (isCustomizingHud) return;
-    if (Date.now() - lastTouchTs < 480) return;
     e.stopPropagation();
+    if (Date.now() - lastFire < 600) return;
+    lastFire = Date.now();
+    sfx.ensureContext();
     fn();
   });
 };
@@ -1723,7 +1746,7 @@ if (tCrouchBtn) {
     game.input.touchCrouch = !game.input.touchCrouch;
     tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
   };
-  tCrouchBtn.addEventListener('touchstart', (e) => {
+  tCrouchBtn.addEventListener('pointerdown', (e) => {
     if (isCustomizingHud) return;
     lastCrouchTs = Date.now();
     e.preventDefault();
@@ -1732,8 +1755,9 @@ if (tCrouchBtn) {
   }, { passive: false });
   tCrouchBtn.addEventListener('click', (e) => {
     if (isCustomizingHud) return;
-    if (Date.now() - lastCrouchTs < 480) return;
     e.stopPropagation();
+    if (Date.now() - lastCrouchTs < 600) return;
+    lastCrouchTs = Date.now();
     toggleTouchCrouch();
   });
 }

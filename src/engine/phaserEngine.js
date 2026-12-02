@@ -56,6 +56,7 @@ export class PhaserArenaBridge {
 
           this.oobGfx = this.add.graphics().setDepth(4);
           this.worldGfx = this.add.graphics().setDepth(18);
+          this.fgGfx = this.add.graphics().setDepth(13);
 
           this.emitSmoke = this.add.particles(0, 0, 'fx_smoke', {
             lifespan: { min: 260, max: 620 },
@@ -581,6 +582,38 @@ export class PhaserArenaBridge {
         }
       }
 
+      syncForegroundGrass(game) {
+        const g = this.fgGfx;
+        if (!g) return;
+        g.setVisible(true);
+        g.clear();
+        const list = bridge.host.fgGrass || [];
+        if (!list.length) return;
+        const colors = (bridge.host.fgGrassColors || ['#2f5f25', '#3f7a32', '#549a3d', '#6fb84c'])
+          .map((c) => parseInt(c.slice(1), 16));
+        const cam = this.cameras.main;
+        const view = cam.worldView;
+        if (!view) return;
+        const left = view.x - 90;
+        const right = view.x + view.width + 90;
+        const top = view.y - 90;
+        const bottom = view.y + view.height + 90;
+        const player = game.player;
+        for (const cl of list) {
+          if (cl.x < left || cl.x > right || cl.y < top || cl.y > bottom) continue;
+          const near = player && Math.abs(cl.x - player.x) < 54 && Math.abs(cl.y - player.y) < 34;
+          const alpha = near ? 0.42 : 0.95;
+          for (const b of cl.blades) {
+            g.lineStyle(b.w, colors[b.c % colors.length], alpha);
+            g.beginPath();
+            g.moveTo(cl.x + b.dx, cl.y);
+            g.lineTo(cl.x + b.dx + b.bend * 0.34, cl.y - b.h * 0.62);
+            g.lineTo(cl.x + b.dx + b.bend, cl.y - b.h);
+            g.strokePath();
+          }
+        }
+      }
+
       syncWorldEffects(game, alpha) {
         const g = this.worldGfx;
         g.clear();
@@ -740,6 +773,7 @@ export class PhaserArenaBridge {
           if (this.bgSprite) this.bgSprite.setVisible(false);
           if (this.worldGfx) this.worldGfx.clear();
           if (this.oobGfx) this.oobGfx.clear();
+          if (this.fgGfx) { this.fgGfx.clear(); this.fgGfx.setVisible(false); }
           for (const node of this.soldiersMap.values()) node.cont.setVisible(false);
           for (const p of this.pickupPool) p.cont.setVisible(false);
           for (const g of this.grenadePool) g.setVisible(false);
@@ -763,6 +797,7 @@ export class PhaserArenaBridge {
 
         this.syncPickupsAndGrenades(game, alpha);
         this.syncSoldiers(game, alpha);
+        this.syncForegroundGrass(game);
         this.syncWorldEffects(game, alpha);
       }
 
