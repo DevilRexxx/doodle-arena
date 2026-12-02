@@ -863,656 +863,6 @@ function drawCommandoTorso(ctx, facing, breathe, suit, avatar = {}) {
   ctx.restore();
 }
 
-function drawHeroHead(ctx, heroId, facing, suit, avatar, elapsed, female) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.scale(facing, 1); // draw everything in facing-right space
-
-  const eye = (ex, ey, rx, ry, opts = {}) => {
-    ctx.fillStyle = opts.white || '#f8fafc';
-    ctx.strokeStyle = opts.ink || '#12151b';
-    ctx.lineWidth = opts.lw || 1.5;
-    ctx.beginPath();
-    ctx.ellipse(ex, ey, rx, ry, opts.rot || 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    if (opts.pupil !== false) {
-      ctx.fillStyle = opts.pupil || '#0f172a';
-      ctx.beginPath();
-      ctx.arc(ex + (opts.px ?? 0.4), ey + (opts.py ?? 0), Math.max(0.7, rx * 0.42), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.beginPath();
-      ctx.arc(ex + (opts.px ?? 0.4) + 0.5, ey - rx * 0.3, Math.max(0.4, rx * 0.16), 0, Math.PI * 2);
-      ctx.fill();
-    }
-  };
-
-  if (heroId === 'ironman') {
-    // Gold helmet shell
-    ctx.fillStyle = '#d4a017';
-    ctx.strokeStyle = '#5b3a05';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, -21, 13.2, Math.PI * 0.78, Math.PI * 2.22);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Red faceplate
-    ctx.fillStyle = '#b3261e';
-    ctx.beginPath();
-    ctx.moveTo(-2.5, -30.5);
-    ctx.quadraticCurveTo(7, -31, 9.5, -25);
-    ctx.lineTo(9, -17.5);
-    ctx.quadraticCurveTo(5, -12.5, 1.5, -12);
-    ctx.lineTo(-3, -14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#6b1210';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    // Gold jaw + mouth vents
-    ctx.fillStyle = '#d4a017';
-    ctx.beginPath();
-    ctx.moveTo(9, -17.5);
-    ctx.quadraticCurveTo(6.5, -12, 1.5, -11.5);
-    ctx.lineTo(-2, -13.5);
-    ctx.lineTo(1.5, -17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#5b3a05';
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(3 + i * 1.8, -17.2);
-      ctx.lineTo(3.6 + i * 1.8, -13.9);
-      ctx.stroke();
-    }
-    // Glowing eye slit
-    const glow = ctx.createLinearGradient(0, -24, 10, -22);
-    glow.addColorStop(0, '#e0ffff');
-    glow.addColorStop(1, '#38bdf8');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.moveTo(0.5, -24.6);
-    ctx.lineTo(9.6, -23.4);
-    ctx.lineTo(9.3, -20.9);
-    ctx.lineTo(0.8, -21.7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#0e7490';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-    // Gold ear disc + crown line
-    ctx.fillStyle = '#eab308';
-    ctx.beginPath(); ctx.arc(-6.5, -21.5, 2.9, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#5b3a05'; ctx.lineWidth = 0.9; ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-1, -30.4); ctx.quadraticCurveTo(0, -34.2, 3.5, -32.8); ctx.stroke();
-  } else if (heroId === 'spiderman') {
-    // Web lattice clipped to the mask.
-    ctx.save();
-    ctx.beginPath(); ctx.arc(0, -20.5, 12.5, 0, Math.PI * 2); ctx.clip();
-    ctx.strokeStyle = 'rgba(10, 10, 10, 0.82)';
-    ctx.lineWidth = 0.9;
-    for (let a = 0; a < 12; a++) {
-      const ang = (a / 12) * Math.PI * 2;
-      ctx.beginPath();
-      ctx.moveTo(0, -20.5);
-      ctx.lineTo(Math.cos(ang) * 14, -20.5 + Math.sin(ang) * 14);
-      ctx.stroke();
-    }
-    for (let r = 3; r <= 12; r += 2.3) {
-      ctx.beginPath();
-      ctx.ellipse(0, -20.5, r, r * 0.95, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-    ctx.restore();
-    // Iconic white lenses
-    ctx.fillStyle = '#f8fafc';
-    ctx.strokeStyle = '#0b0b0b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(-1.5, -25.5);
-    ctx.quadraticCurveTo(7.5, -27.5, 11.2, -22.5);
-    ctx.quadraticCurveTo(8.5, -17.5, 2.5, -19.2);
-    ctx.quadraticCurveTo(-1.5, -21, -1.5, -25.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-4.5, -25.2);
-    ctx.quadraticCurveTo(-10.5, -26.5, -12.2, -21.5);
-    ctx.quadraticCurveTo(-9.2, -18, -4.8, -20.2);
-    ctx.quadraticCurveTo(-3.2, -22.5, -4.5, -25.2);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  } else if (heroId === 'hulk') {
-    // Messy dark hair
-    ctx.fillStyle = '#1f2e1c';
-    ctx.strokeStyle = '#0d140c';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(-13, -25);
-    ctx.lineTo(-11, -34); ctx.lineTo(-6, -30); ctx.lineTo(-3, -37);
-    ctx.lineTo(1, -31); ctx.lineTo(6, -36); ctx.lineTo(8, -29);
-    ctx.lineTo(13, -31); ctx.lineTo(12, -23);
-    ctx.quadraticCurveTo(0, -31, -13, -25);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Heavy brow ridge
-    ctx.fillStyle = 'rgba(24, 66, 24, 0.85)';
-    ctx.beginPath();
-    ctx.moveTo(-10, -26);
-    ctx.quadraticCurveTo(0, -29, 11, -24.5);
-    ctx.lineTo(10, -21.5);
-    ctx.quadraticCurveTo(0, -24.5, -10, -23);
-    ctx.closePath();
-    ctx.fill();
-    // Angry eyes
-    eye(6, -22, 3.4, 2.1, { white: '#f4fbe9', pupil: '#2f6b2c', lw: 1.3 });
-    eye(-3, -22.2, 2.7, 1.9, { white: '#f4fbe9', pupil: '#2f6b2c', lw: 1.3 });
-    ctx.strokeStyle = '#142e12';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(2, -25.6); ctx.lineTo(9.5, -24.2); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-6, -25.4); ctx.lineTo(-1, -25.2); ctx.stroke();
-    // Broad nose + grimace
-    ctx.strokeStyle = 'rgba(18, 50, 18, 0.8)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(2, -18.5); ctx.quadraticCurveTo(5, -16.5, 2.5, -15); ctx.stroke();
-    ctx.fillStyle = '#3b1f1f';
-    ctx.beginPath();
-    ctx.moveTo(-1, -13.5);
-    ctx.quadraticCurveTo(4, -11.2, 9, -13.8);
-    ctx.quadraticCurveTo(4, -14.5, -1, -13.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#e5e7eb';
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath(); ctx.moveTo(1 + i * 2, -13.5); ctx.lineTo(1.4 + i * 2, -12.1); ctx.stroke();
-    }
-    // Ears
-    ctx.fillStyle = '#4d9b45';
-    ctx.strokeStyle = '#1c3a1a';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.arc(-11.5, -21, 3.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  } else if (heroId === 'thor') {
-    // Blond swept hair
-    ctx.fillStyle = '#d9b45a';
-    ctx.strokeStyle = '#7a5a1e';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-12.5, -23);
-    ctx.quadraticCurveTo(-13, -34, 0, -34.5);
-    ctx.quadraticCurveTo(12, -34, 12.5, -25);
-    ctx.quadraticCurveTo(8, -29, 2, -28);
-    ctx.quadraticCurveTo(-6, -27, -12.5, -23);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Winged silver helmet
-    ctx.fillStyle = '#cbd5e1';
-    ctx.strokeStyle = '#64748b';
-    ctx.beginPath();
-    ctx.arc(0, -23, 12.6, Math.PI * 1.02, Math.PI * 1.98);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * 9, -27);
-      ctx.lineTo(side * 18, -33);
-      ctx.lineTo(side * 15, -24);
-      ctx.lineTo(side * 10, -23.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath(); ctx.arc(0, -28, 2, 0, Math.PI * 2); ctx.fill();
-    // Eyes / brow
-    eye(5.5, -21, 3, 2, { pupil: '#2563eb' });
-    eye(-2.5, -21.2, 2.4, 1.8, { pupil: '#2563eb' });
-    ctx.strokeStyle = '#7a5a1e'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(2, -24.2); ctx.lineTo(8.5, -23.5); ctx.stroke();
-    // Full beard + moustache
-    ctx.fillStyle = '#c9a34a';
-    ctx.strokeStyle = '#7a5a1e';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(2, -13.5, 12, 0.05, Math.PI - 0.3);
-    ctx.quadraticCurveTo(0, -8.5, -10.5, -14.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#b8933f';
-    ctx.beginPath(); ctx.ellipse(4, -15.5, 4.6, 1.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#7a5a1e'; ctx.lineWidth = 0.9;
-    ctx.beginPath(); ctx.moveTo(1, -14); ctx.quadraticCurveTo(4, -13, 8, -14.4); ctx.stroke();
-  } else if (heroId === 'superman') {
-    // Black hair with the famous spit curl
-    ctx.fillStyle = '#111827';
-    ctx.strokeStyle = '#05070b';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-12.5, -24);
-    ctx.quadraticCurveTo(-13, -35, 0, -35);
-    ctx.quadraticCurveTo(12.5, -35, 12.5, -25);
-    ctx.quadraticCurveTo(8, -30, 3, -29.5);
-    ctx.quadraticCurveTo(-2, -29, -6, -31);
-    ctx.quadraticCurveTo(-9, -29, -12.5, -24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(4, -30);
-    ctx.quadraticCurveTo(9, -31, 8, -26);
-    ctx.quadraticCurveTo(7.5, -23.5, 5.5, -25);
-    ctx.stroke();
-    // Strong jaw + friendly eyes
-    eye(5.5, -21, 3.1, 2.1, { pupil: '#2563eb' });
-    eye(-2.5, -21.2, 2.4, 1.8, { pupil: '#2563eb' });
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(2, -24.4); ctx.lineTo(8.8, -23.8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.lineTo(-1, -24.1); ctx.stroke();
-    ctx.strokeStyle = 'rgba(20,30,45,0.6)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(2.2, -18.6); ctx.quadraticCurveTo(4.6, -17, 2.6, -15.8); ctx.stroke();
-    ctx.strokeStyle = '#7f1d1d';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(0, -13); ctx.quadraticCurveTo(4, -11.6, 8.5, -13.4); ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(2, -9.8, 3.4, 0.35, Math.PI - 0.35); ctx.stroke();
-  } else if (heroId === 'batman') {
-    // Exposed jaw, black cowl with pointed ears.
-    ctx.fillStyle = '#e8b98e';
-    ctx.beginPath();
-    ctx.moveTo(-8, -16.5);
-    ctx.quadraticCurveTo(0, -10.5, 10, -16);
-    ctx.quadraticCurveTo(7, -9, 1, -8.6);
-    ctx.quadraticCurveTo(-5, -9.5, -8, -16.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#151a21';
-    ctx.strokeStyle = '#05070a';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-12.8, -17);
-    ctx.lineTo(-12, -31); ctx.lineTo(-6, -29);
-    ctx.lineTo(-8, -39); ctx.lineTo(0, -33);
-    ctx.lineTo(6, -39); ctx.lineTo(6, -28);
-    ctx.lineTo(12.6, -29); ctx.lineTo(12.8, -17);
-    ctx.quadraticCurveTo(8, -14, 4, -16);
-    ctx.quadraticCurveTo(0, -18, -4, -16);
-    ctx.quadraticCurveTo(-9, -14, -12.8, -17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // White eye slits
-    ctx.fillStyle = '#f8fafc';
-    ctx.beginPath();
-    ctx.moveTo(-1, -25);
-    ctx.lineTo(8, -24);
-    ctx.lineTo(7.4, -21);
-    ctx.lineTo(-0.4, -22.3);
-    ctx.closePath(); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(-9, -24.6);
-    ctx.lineTo(-3.4, -24);
-    ctx.lineTo(-3.8, -22);
-    ctx.lineTo(-8.6, -22.6);
-    ctx.closePath(); ctx.fill();
-    // Grim mouth + chin
-    ctx.strokeStyle = '#4b2e20';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(0.5, -12.4); ctx.lineTo(6.5, -12.8); ctx.stroke();
-    ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(2, -10.6, 2.6, 0.3, Math.PI - 0.3); ctx.stroke();
-  } else if (heroId === 'joker') {
-    // Green slicked hair, white face, blood-red grin.
-    ctx.fillStyle = '#3f8f3a';
-    ctx.strokeStyle = '#174d16';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-12.5, -24);
-    ctx.quadraticCurveTo(-13, -36, 0, -36);
-    ctx.quadraticCurveTo(12, -36, 12.5, -27);
-    ctx.quadraticCurveTo(7, -31, 2, -30);
-    ctx.quadraticCurveTo(-3, -29, -5, -33);
-    ctx.quadraticCurveTo(-9, -30, -12.5, -24);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Purple eye shadow + green eyes
-    ctx.fillStyle = 'rgba(76, 29, 111, 0.45)';
-    ctx.beginPath(); ctx.ellipse(6, -22.5, 5.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(-2.5, -22.5, 3.8, 2.8, 0, 0, Math.PI * 2); ctx.fill();
-    eye(6, -22, 2.7, 1.9, { pupil: '#16a34a' });
-    eye(-2.5, -22.2, 2.1, 1.6, { pupil: '#16a34a' });
-    ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(2, -26); ctx.quadraticCurveTo(6, -28, 9.5, -25.2); ctx.stroke();
-    // Nose + enormous grin
-    ctx.strokeStyle = 'rgba(60,30,30,0.55)'; ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.moveTo(2, -19); ctx.quadraticCurveTo(4.6, -17.2, 2.4, -16); ctx.stroke();
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.moveTo(-5, -14.5);
-    ctx.quadraticCurveTo(2, -9, 10.5, -14.8);
-    ctx.quadraticCurveTo(2, -12.4, -5, -14.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#fefce8';
-    ctx.beginPath();
-    ctx.moveTo(-3.5, -14);
-    ctx.quadraticCurveTo(2.5, -10.6, 9, -14.4);
-    ctx.quadraticCurveTo(2.6, -12.6, -3.5, -14);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.9;
-    for (let i = 0; i < 5; i++) {
-      ctx.beginPath(); ctx.moveTo(-1 + i * 2.2, -13.9); ctx.lineTo(-0.6 + i * 2.2, -12.9); ctx.stroke();
-    }
-  } else if (heroId === 'blackwidow') {
-    // Red bob with a side sweep, green eyes, red lips.
-    ctx.fillStyle = '#a51c1c';
-    ctx.strokeStyle = '#4c0a0a';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-12.5, -22);
-    ctx.quadraticCurveTo(-14, -35, 0, -35.5);
-    ctx.quadraticCurveTo(13, -35, 12.5, -24);
-    ctx.quadraticCurveTo(11.2, -16, 9.4, -12.6);
-    ctx.quadraticCurveTo(9.8, -18.5, 9.2, -25.4);
-    ctx.quadraticCurveTo(0, -23.4, -9.2, -25.2);
-    ctx.quadraticCurveTo(-10.2, -17.5, -9.6, -12.8);
-    ctx.quadraticCurveTo(-11.4, -16, -12.5, -22);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-2, -34);
-    ctx.quadraticCurveTo(8, -33, 10, -25);
-    ctx.quadraticCurveTo(5, -30, -2, -34);
-    ctx.closePath();
-    ctx.fillStyle = '#c22a2a';
-    ctx.fill();
-    // Eyelashes + green eyes
-    eye(5.5, -21, 2.9, 2, { pupil: '#15803d' });
-    eye(-2.5, -21.2, 2.2, 1.7, { pupil: '#15803d' });
-    ctx.strokeStyle = '#1c1917';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(8.5, -22.5); ctx.lineTo(10.4, -24); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(8.4, -21.4); ctx.lineTo(10.3, -21.1); ctx.stroke();
-    ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(2, -24.6); ctx.quadraticCurveTo(6, -26.3, 9, -24.4); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.quadraticCurveTo(-1, -25.5, 0.5, -24.4); ctx.stroke();
-    // Red lips
-    ctx.fillStyle = '#b91c1c';
-    ctx.beginPath();
-    ctx.moveTo(-0.5, -13.6);
-    ctx.quadraticCurveTo(2.5, -12.6, 6.5, -13.8);
-    ctx.quadraticCurveTo(2.8, -11.8, -0.5, -13.6);
-    ctx.fill();
-    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.9;
-    ctx.beginPath(); ctx.moveTo(0, -13.2); ctx.lineTo(6, -13.3); ctx.stroke();
-    // Earpiece
-    ctx.fillStyle = '#111827';
-    ctx.beginPath(); ctx.arc(-10.5, -20, 2.2, 0, Math.PI * 2); ctx.fill();
-  } else if (heroId === 'flash') {
-    // Red cowl covering the skull, exposed jaw, yellow bolts.
-    ctx.fillStyle = '#b91c1c';
-    ctx.strokeStyle = '#5b0b0b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-12.8, -17.5);
-    ctx.quadraticCurveTo(-13.5, -34, 0, -35);
-    ctx.quadraticCurveTo(13.5, -34, 12.8, -18);
-    ctx.quadraticCurveTo(9, -15, 0, -15.5);
-    ctx.quadraticCurveTo(-9, -15, -12.8, -17.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // Exposed mouth/jaw
-    ctx.fillStyle = '#f0bd91';
-    ctx.beginPath();
-    ctx.moveTo(-5, -16.6);
-    ctx.quadraticCurveTo(2, -11, 10, -16.4);
-    ctx.quadraticCurveTo(6, -9.4, 0.5, -9.4);
-    ctx.quadraticCurveTo(-4, -10.6, -5, -16.6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = '#8a5a38'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(1, -12.6); ctx.quadraticCurveTo(5, -11.8, 8, -13.4); ctx.stroke();
-    // White lenses
-    ctx.fillStyle = '#f8fafc';
-    ctx.strokeStyle = '#111';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(0, -26);
-    ctx.quadraticCurveTo(7, -27.5, 10, -23.5);
-    ctx.quadraticCurveTo(7, -19.5, 2, -21);
-    ctx.quadraticCurveTo(-0.5, -22.5, 0, -26);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-5, -25.5);
-    ctx.quadraticCurveTo(-10, -26.5, -11.8, -22);
-    ctx.quadraticCurveTo(-8.6, -19.2, -4.6, -21.2);
-    ctx.quadraticCurveTo(-3.2, -23, -5, -25.5);
-    ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Gold lightning ear bolts
-    ctx.fillStyle = '#facc15';
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * 12.8, -27);
-      ctx.lineTo(side * 9.6, -23);
-      ctx.lineTo(side * 12.4, -23.4);
-      ctx.lineTo(side * 10.8, -19);
-      ctx.lineTo(side * 14.2, -24);
-      ctx.lineTo(side * 11.8, -24.2);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else if (heroId === 'capamerica') {
-    // Blue helmet + white A + wing temples.
-    ctx.fillStyle = '#f0bd91';
-    ctx.beginPath();
-    ctx.moveTo(-9, -17);
-    ctx.quadraticCurveTo(0, -9, 10.5, -16.5);
-    ctx.quadraticCurveTo(8, -8.5, 1, -8);
-    ctx.quadraticCurveTo(-6, -9, -9, -17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#1e3a8a';
-    ctx.strokeStyle = '#0f1f4d';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(-12.8, -17);
-    ctx.quadraticCurveTo(-13.6, -34, 0, -35);
-    ctx.quadraticCurveTo(13.6, -34, 12.8, -17);
-    ctx.quadraticCurveTo(9, -14, 3, -16);
-    ctx.quadraticCurveTo(-3, -18, -12.8, -17);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // White A
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 1.7;
-    ctx.beginPath();
-    ctx.moveTo(1, -31);
-    ctx.lineTo(5.5, -22.5);
-    ctx.moveTo(1, -31);
-    ctx.lineTo(-3.5, -22.5);
-    ctx.moveTo(-1, -26.5);
-    ctx.lineTo(3, -26.5);
-    ctx.stroke();
-    // Wings
-    ctx.fillStyle = '#f8fafc';
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 0.9;
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(side * 12, -25);
-      ctx.quadraticCurveTo(side * 18, -29, side * 16, -21);
-      ctx.quadraticCurveTo(side * 14, -19.5, side * 12, -21);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-    }
-    // Eyes
-    eye(5.5, -21, 2.8, 1.9, { pupil: '#2563eb' });
-    eye(-2.5, -21.2, 2.1, 1.6, { pupil: '#2563eb' });
-    ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.moveTo(2, -24.5); ctx.lineTo(8.5, -24); ctx.stroke();
-    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(0, -12.6); ctx.lineTo(6.5, -12.9); ctx.stroke();
-  } else if (heroId === 'thanos') {
-    // Purple titan: gold brow band, deep-set eyes, ridged chin.
-    ctx.fillStyle = '#c8a24a';
-    ctx.strokeStyle = '#6b4f14';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, -23.5, 13, Math.PI * 0.96, Math.PI * 2.04);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#a3822f';
-    ctx.fillRect(-9, -25.6, 18, 1.4);
-    // Brow + eyes
-    ctx.fillStyle = 'rgba(55, 30, 75, 0.55)';
-    ctx.beginPath(); ctx.ellipse(5, -22, 5.6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-    eye(6, -21.6, 2.8, 1.9, { pupil: '#1d4ed8' });
-    eye(-3, -21.8, 2.2, 1.7, { pupil: '#1d4ed8' });
-    ctx.strokeStyle = '#3b2452';
-    ctx.lineWidth = 2.1;
-    ctx.beginPath(); ctx.moveTo(2, -24.8); ctx.lineTo(9.5, -24); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-6, -24.6); ctx.lineTo(-1, -24.4); ctx.stroke();
-    // Wide nose + ridged jaw
-    ctx.strokeStyle = 'rgba(45, 20, 60, 0.65)';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(2, -18.5); ctx.quadraticCurveTo(5, -16.5, 2.5, -14.8); ctx.stroke();
-    ctx.strokeStyle = 'rgba(45, 20, 60, 0.45)';
-    for (let i = 0; i < 3; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-1 + i * 2.1, -11.8);
-      ctx.lineTo(-1 + i * 2.1, -8.6);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = '#3b2452';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.moveTo(-1, -12.2); ctx.quadraticCurveTo(2.5, -11.2, 6.5, -12.6); ctx.stroke();
-  } else if (heroId === 'drstrange') {
-    // Dark hair, grey temples, goatee and moustache.
-    ctx.fillStyle = '#1f2933';
-    ctx.strokeStyle = '#0c1116';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(-12.4, -24);
-    ctx.quadraticCurveTo(-13, -35, 0, -35);
-    ctx.quadraticCurveTo(12.5, -35, 12.4, -25);
-    ctx.lineTo(9.5, -27);
-    ctx.quadraticCurveTo(0, -30, -9.5, -26);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#9ca3af';
-    ctx.beginPath(); ctx.ellipse(-8, -22.5, 2.4, 3.2, -0.3, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(8.6, -22.5, 2.1, 2.9, 0.3, 0, Math.PI * 2); ctx.fill();
-    // Eyes + stern brows
-    eye(5.5, -21, 2.9, 2, { pupil: '#2563eb' });
-    eye(-2.5, -21.2, 2.2, 1.7, { pupil: '#2563eb' });
-    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.9;
-    ctx.beginPath(); ctx.moveTo(2, -24.6); ctx.lineTo(8.7, -24); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.lineTo(-1, -24.2); ctx.stroke();
-    // Goatee + moustache
-    ctx.fillStyle = '#1f2933';
-    ctx.beginPath();
-    ctx.moveTo(-4, -15);
-    ctx.quadraticCurveTo(2, -11.5, 8, -15.4);
-    ctx.quadraticCurveTo(6, -8.6, 2, -8.2);
-    ctx.quadraticCurveTo(-2, -9.2, -4, -15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.beginPath(); ctx.ellipse(2.4, -15.6, 4.4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
-  } else if (heroId === 'ghostrider') {
-    // Hellfire crown
-    for (let i = 0; i < 7; i++) {
-      const fx = -10 + i * 3.4;
-      const h = 9 + ((i * 7) % 9) + Math.sin(elapsed * 9 + i) * 2.5;
-      const grad = ctx.createLinearGradient(fx, -33, fx, -33 - h);
-      grad.addColorStop(0, 'rgba(251, 146, 60, 0.95)');
-      grad.addColorStop(0.55, 'rgba(249, 115, 22, 0.75)');
-      grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(fx - 2.4, -32);
-      ctx.quadraticCurveTo(fx - 1.2, -34 - h * 0.45, fx, -32 - h);
-      ctx.quadraticCurveTo(fx + 1.4, -34 - h * 0.4, fx + 2.4, -32);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // Bone skull shading + sockets
-    ctx.strokeStyle = '#78716c';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(0, -20, 12.1, 0.2, Math.PI - 0.2); ctx.stroke();
-    ctx.fillStyle = '#111';
-    ctx.beginPath(); ctx.ellipse(6, -22, 3.7, 3.1, -0.16, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(-3.5, -22, 3.0, 2.7, 0.16, 0, Math.PI * 2); ctx.fill();
-    // Hellfire pupils
-    ctx.fillStyle = '#fb923c';
-    ctx.beginPath(); ctx.arc(6.4, -22.2, 1.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(-3.2, -22.2, 1.2, 0, Math.PI * 2); ctx.fill();
-    // Nasal cavity
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.moveTo(0.5, -18.4);
-    ctx.lineTo(2.6, -15.4);
-    ctx.lineTo(-1.2, -15.2);
-    ctx.closePath(); ctx.fill();
-    // Teeth
-    ctx.fillStyle = '#111';
-    ctx.beginPath();
-    ctx.moveTo(-4.5, -13.8);
-    ctx.quadraticCurveTo(1, -10.6, 8.2, -14);
-    ctx.quadraticCurveTo(6.5, -11.2, 1.6, -10.2);
-    ctx.quadraticCurveTo(-2.6, -10.8, -4.5, -13.8);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#e7e5e4';
-    ctx.lineWidth = 0.9;
-    for (let i = 0; i < 6; i++) {
-      ctx.beginPath();
-      ctx.moveTo(-2.4 + i * 1.75, -12.9 + (i % 2) * 0.2);
-      ctx.lineTo(-2.2 + i * 1.75, -11.2);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-// Sculpted skull with a defined jaw. Female faces taper to a softer chin.
-function traceCommandoHead(ctx, female) {
-  ctx.beginPath();
-  if (female) {
-    ctx.moveTo(-11.2, -25.0);
-    ctx.quadraticCurveTo(-11.6, -33.6, 0, -33.3);
-    ctx.quadraticCurveTo(11.6, -33.6, 11.3, -25.0);
-    ctx.quadraticCurveTo(11.0, -15.4, 5.4, -10.1);
-    ctx.quadraticCurveTo(2.2, -7.0, 0, -7.0);
-    ctx.quadraticCurveTo(-2.2, -7.0, -5.4, -10.1);
-    ctx.quadraticCurveTo(-11.0, -15.4, -11.2, -25.0);
-  } else {
-    ctx.moveTo(-12.5, -25.0);
-    ctx.quadraticCurveTo(-12.8, -34.0, 0, -33.6);
-    ctx.quadraticCurveTo(12.8, -34.0, 12.5, -25.0);
-    ctx.quadraticCurveTo(12.2, -14.6, 6.4, -9.4);
-    ctx.quadraticCurveTo(2.6, -6.4, 0, -6.7);
-    ctx.quadraticCurveTo(-2.6, -6.4, -6.4, -9.4);
-    ctx.quadraticCurveTo(-12.2, -14.6, -12.5, -25.0);
-  }
-  ctx.closePath();
-}
-
 function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   const hero = avatar.hero && HERO_PRESETS[avatar.hero] ? HERO_PRESETS[avatar.hero] : null;
   const female = (avatar.gender || (hero ? hero.gender : 'male')) === 'female';
@@ -1559,13 +909,11 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     : hat === 'balaclava' ? '#1d2129' : hat === 'ghost' ? '#242930' : hat === 'cyber' ? '#9ca3af' : skin.fill;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 1.9;
-  traceCommandoHead(ctx, female);
   ctx.fill();
   ctx.stroke();
 
   // Spherical face shading: lit brow, shaded jaw.
   ctx.save();
-  traceCommandoHead(ctx, female);
   ctx.clip();
   const faceShade = ctx.createRadialGradient(-4.5, -26, 2.5, 0, -20, 15);
   faceShade.addColorStop(0, 'rgba(255,255,255,0.24)');
@@ -2160,6 +1508,733 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.beginPath();
       ctx.arc(facing > 0 ? 12 : -12, -27.5, 2.8, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+
+function drawHeroHead(ctx, heroId, facing, suit, avatar, elapsed, female) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.scale(facing, 1); // draw everything in facing-right space
+
+  // ---- Shared facial feature helpers ----
+  // Eye with iris, pupil, catchlight and subtle lid
+  const eye = (ex, ey, rx, ry, opts = {}) => {
+    ctx.fillStyle = opts.white || '#f8fafc';
+    ctx.strokeStyle = opts.ink || '#12151b';
+    ctx.lineWidth = opts.lw || 1.4;
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, rx, ry, opts.rot || 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (opts.pupil !== false) {
+      // Iris
+      ctx.fillStyle = opts.iris || opts.pupil || '#0f172a';
+      ctx.beginPath();
+      ctx.arc(ex + (opts.px ?? 0.3), ey + (opts.py ?? 0), Math.max(0.6, rx * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+      // Pupil
+      ctx.fillStyle = opts.pupilColor || '#111827';
+      ctx.beginPath();
+      ctx.arc(ex + (opts.px ?? 0.3), ey + (opts.py ?? 0), Math.max(0.35, rx * 0.28), 0, Math.PI * 2);
+      ctx.fill();
+      // Catchlight (makes eyes look alive)
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(ex + (opts.px ?? 0.3) + 0.45, ey - rx * 0.28, Math.max(0.35, rx * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Upper lid shadow for depth
+    if (opts.lid !== false) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(ex, ey - ry * 0.35, rx * 0.95, ry * 0.45, 0, 0, Math.PI);
+      ctx.stroke();
+    }
+  };
+
+  // Simple eyebrow arch
+  const brow = (cx, cy, width, color, thick = 1.6, angry = false) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = thick;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    if (angry) {
+      ctx.moveTo(cx - width/2, cy + 1);
+      ctx.quadraticCurveTo(cx, cy - 2.5, cx + width/2, cy + 1);
+    } else {
+      ctx.moveTo(cx - width/2, cy + 0.5);
+      ctx.quadraticCurveTo(cx, cy - 1.5, cx + width/2, cy + 0.5);
+    }
+    ctx.stroke();
+  };
+
+  // Nose bridge + tip
+  const nose = (nx, ny, color, width = 2.2) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(nx, ny - 2);
+    ctx.lineTo(nx, ny + 2);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(nx, ny + 1.5, 1.1, 0, Math.PI * 2);
+    ctx.fill();
+  };
+
+  // Lips: upper cupid + lower lip
+  const lips = (mx, my, color, female = false) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(mx - 0.2, my, female ? 2.4 : 2.0, female ? 1.0 : 0.8, 0, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(mx - (female ? 2.6 : 2.2), my);
+    ctx.quadraticCurveTo(mx - 0.6, my + 0.5, mx + (female ? 2.6 : 2.2), my);
+    ctx.stroke();
+  };
+
+  if (heroId === 'ironman') {
+    // Gold helmet shell (more defined)
+    ctx.fillStyle = '#d4a017';
+    ctx.strokeStyle = '#5b3a05';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -21, 13.2, Math.PI * 0.78, Math.PI * 2.22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Red faceplate with defined eye slits
+    ctx.fillStyle = '#b3261e';
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -30.5);
+    ctx.quadraticCurveTo(7, -31, 9.5, -25);
+    ctx.lineTo(9, -17.5);
+    ctx.quadraticCurveTo(5, -12.5, 1.5, -12);
+    ctx.lineTo(-3, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#6b1210';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // Gold jaw + mouth vents
+    ctx.fillStyle = '#d4a017';
+    ctx.beginPath();
+    ctx.moveTo(9, -17.5);
+    ctx.quadraticCurveTo(6.5, -12, 1.5, -11.5);
+    ctx.lineTo(-2, -13.5);
+    ctx.lineTo(1.5, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#5b3a05';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(3 + i * 1.8, -17.2);
+      ctx.lineTo(3.6 + i * 1.8, -13.9);
+      ctx.stroke();
+    }
+    // Glowing eye slit
+    const glow = ctx.createLinearGradient(0, -24, 10, -22);
+    glow.addColorStop(0, '#e0ffff');
+    glow.addColorStop(1, '#38bdf8');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.moveTo(0.5, -24.6);
+    ctx.lineTo(9.6, -23.4);
+    ctx.lineTo(9.3, -20.9);
+    ctx.lineTo(0.8, -21.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#0e7490';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    // Gold ear disc + crown line
+    ctx.fillStyle = '#eab308';
+    ctx.beginPath(); ctx.arc(-6.5, -21.5, 2.9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5b3a05'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-1, -30.4); ctx.quadraticCurveTo(0, -34.2, 3.5, -32.8); ctx.stroke();
+  } else if (heroId === 'spiderman') {
+    // Web lattice clipped to the mask
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, -20.5, 12.5, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = 'rgba(10, 10, 10, 0.82)';
+    ctx.lineWidth = 0.9;
+    for (let a = 0; a < 12; a++) {
+      const ang = (a / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -20.5);
+      ctx.lineTo(Math.cos(ang) * 14, -20.5 + Math.sin(ang) * 14);
+      ctx.stroke();
+    }
+    for (let r = 3; r <= 12; r += 2.3) {
+      ctx.beginPath();
+      ctx.ellipse(0, -20.5, r, r * 0.95, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // Iconic white lenses with black rim
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#0b0b0b';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-1.5, -25.5);
+    ctx.quadraticCurveTo(7.5, -27.5, 11.2, -22.5);
+    ctx.quadraticCurveTo(8.5, -17.5, 2.5, -19.2);
+    ctx.quadraticCurveTo(-1.5, -21, -1.5, -25.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -25.2);
+    ctx.quadraticCurveTo(-10.5, -26.5, -12.2, -21.5);
+    ctx.quadraticCurveTo(-9.2, -18, -4.8, -20.2);
+    ctx.quadraticCurveTo(-3.2, -22.5, -4.5, -25.2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Small spider sigil on chest (drawn by torso), subtle mouth line on mask
+    ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(1, -16);
+    ctx.lineTo(4, -16.5);
+    ctx.stroke();
+  } else if (heroId === 'hulk') {
+    // Green skin face, messy dark hair
+    ctx.fillStyle = '#5aa64f';
+    ctx.strokeStyle = '#3b7a35';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(0, -20.5, 12.8, 13.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1f2e1c';
+    ctx.strokeStyle = '#0d140c';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-13, -25);
+    ctx.lineTo(-11, -34); ctx.lineTo(-6, -30); ctx.lineTo(-3, -37);
+    ctx.lineTo(1, -31); ctx.lineTo(6, -36); ctx.lineTo(8, -29);
+    ctx.lineTo(13, -31); ctx.lineTo(12, -23);
+    ctx.quadraticCurveTo(0, -31, -13, -25);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Heavy brow ridge (angry)
+    ctx.fillStyle = 'rgba(24, 66, 24, 0.85)';
+    ctx.beginPath();
+    ctx.moveTo(-10, -26);
+    ctx.quadraticCurveTo(0, -29, 11, -24.5);
+    ctx.lineTo(10, -21.5);
+    ctx.quadraticCurveTo(0, -24.5, -10, -23);
+    ctx.closePath();
+    ctx.fill();
+    // Deep-set angry eyes
+    eye(6, -22, 3.4, 2.1, { white: '#f4fbe9', pupil: '#2f6b2c', lw: 1.3 });
+    eye(-3, -22.2, 2.7, 1.9, { white: '#f4fbe9', pupil: '#2f6b2c', lw: 1.3 });
+    ctx.strokeStyle = '#142e12';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(2, -25.6); ctx.lineTo(9.5, -24.2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -25.4); ctx.lineTo(-1, -25.2); ctx.stroke();
+    // Broad nose + grimace mouth
+    nose(2, -18.5, 'rgba(18, 50, 18, 0.8)', 1.6);
+    ctx.fillStyle = '#3b1f1f';
+    ctx.beginPath();
+    ctx.moveTo(-1, -13.5);
+    ctx.quadraticCurveTo(4, -11.2, 9, -13.8);
+    ctx.quadraticCurveTo(4, -14.5, -1, -13.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.moveTo(1 + i * 2, -13.5); ctx.lineTo(1.4 + i * 2, -12.1); ctx.stroke();
+    }
+    // Ears
+    ctx.fillStyle = '#4d9b45';
+    ctx.strokeStyle = '#1c3a1a';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(-11.5, -21, 3.1, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  } else if (heroId === 'thor') {
+    // Blond swept hair
+    ctx.fillStyle = '#d9b45a';
+    ctx.strokeStyle = '#7a5a1e';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -23);
+    ctx.quadraticCurveTo(-13, -34, 0, -34.5);
+    ctx.quadraticCurveTo(12, -34, 12.5, -25);
+    ctx.quadraticCurveTo(8, -29, 2, -28);
+    ctx.quadraticCurveTo(-6, -27, -12.5, -23);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Winged silver helmet
+    ctx.fillStyle = '#cbd5e1';
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.arc(0, -23, 12.6, Math.PI * 1.02, Math.PI * 1.98);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 9, -27);
+      ctx.lineTo(side * 18, -33);
+      ctx.lineTo(side * 15, -24);
+      ctx.lineTo(side * 10, -23.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(0, -28, 2, 0, Math.PI * 2); ctx.fill();
+    // Defined handsome face: blue eyes, strong brows, beard
+    ctx.fillStyle = '#f1efe4';
+    ctx.beginPath();
+    ctx.ellipse(0, -19, 11.5, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#c9a34a'; ctx.lineWidth = 1; ctx.stroke();
+    eye(5.5, -21, 3, 2, { pupil: '#2563eb' });
+    eye(-2.5, -21.2, 2.4, 1.8, { pupil: '#2563eb' });
+    ctx.strokeStyle = '#7a5a1e'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(2, -24.2); ctx.lineTo(8.5, -23.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -24.6); ctx.lineTo(-1, -24.4); ctx.stroke();
+    brow(2, -24, 7, '#c9a34a', 2);
+    nose(2, -18.5, '#c9a34a', 1.6);
+    lips(2, -13.5, '#c9a34a', false);
+    // Full beard + moustache
+    ctx.fillStyle = '#c9a34a';
+    ctx.strokeStyle = '#7a5a1e';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(2, -13.5, 12, 0.05, Math.PI - 0.3);
+    ctx.quadraticCurveTo(0, -8.5, -10.5, -14.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#b8933f';
+    ctx.beginPath(); ctx.ellipse(4, -15.5, 4.6, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7a5a1e'; ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.moveTo(1, -14); ctx.quadraticCurveTo(4, -13, 8, -14.4); ctx.stroke();
+  } else if (heroId === 'superman') {
+    // Black hair with spit curl
+    ctx.fillStyle = '#111827';
+    ctx.strokeStyle = '#05070b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -24);
+    ctx.quadraticCurveTo(-13, -35, 0, -35);
+    ctx.quadraticCurveTo(12.5, -35, 12.5, -25);
+    ctx.quadraticCurveTo(8, -30, 3, -29.5);
+    ctx.quadraticCurveTo(-2, -29, -6, -31);
+    ctx.quadraticCurveTo(-9, -29, -12.5, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(4, -30);
+    ctx.quadraticCurveTo(9, -31, 8, -26);
+    ctx.quadraticCurveTo(7.5, -23.5, 5.5, -25);
+    ctx.stroke();
+    // Strong handsome face: chiseled jaw, blue eyes
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.moveTo(-9, -16.5);
+    ctx.quadraticCurveTo(0, -10, 10, -16);
+    ctx.quadraticCurveTo(8, -8.5, 2, -8);
+    ctx.quadraticCurveTo(-6, -9, -9, -16.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1; ctx.stroke();
+    eye(5.5, -21, 3.1, 2.1, { pupil: '#2563eb' });
+    eye(-2.5, -21.2, 2.4, 1.8, { pupil: '#2563eb' });
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(2, -24.4); ctx.lineTo(8.8, -23.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.lineTo(-1, -24.1); ctx.stroke();
+    brow(2, -24.5, 7, '#111827', 1.8);
+    nose(2, -18.6, '#b45309', 1.2);
+    lips(2, -13, '#7f1d1d', false);
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(2, -9.8, 3.4, 0.35, Math.PI - 0.35); ctx.stroke();
+  } else if (heroId === 'batman') {
+    // Exposed jaw, black cowl with pointed ears
+    ctx.fillStyle = '#e8b98e';
+    ctx.beginPath();
+    ctx.moveTo(-8, -16.5);
+    ctx.quadraticCurveTo(0, -10.5, 10, -16);
+    ctx.quadraticCurveTo(7, -9, 1, -8.6);
+    ctx.quadraticCurveTo(-5, -9.5, -8, -16.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#151a21';
+    ctx.strokeStyle = '#05070a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12.8, -17);
+    ctx.lineTo(-12, -31); ctx.lineTo(-6, -29);
+    ctx.lineTo(-8, -39); ctx.lineTo(0, -33);
+    ctx.lineTo(6, -39); ctx.lineTo(6, -28);
+    ctx.lineTo(12.6, -29); ctx.lineTo(12.8, -17);
+    ctx.quadraticCurveTo(8, -14, 4, -16);
+    ctx.quadraticCurveTo(0, -18, -4, -16);
+    ctx.quadraticCurveTo(-9, -14, -12.8, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // White eye slits with defined shape
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath();
+    ctx.moveTo(-1, -25);
+    ctx.lineTo(8, -24);
+    ctx.lineTo(7.4, -21);
+    ctx.lineTo(-0.4, -22.3);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-9, -24.6);
+    ctx.lineTo(-3.4, -24);
+    ctx.lineTo(-3.8, -22);
+    ctx.lineTo(-8.6, -22.6);
+    ctx.closePath(); ctx.fill();
+    // Grim mouth + chin
+    ctx.strokeStyle = '#4b2e20';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0.5, -12.4); ctx.lineTo(6.5, -12.8); ctx.stroke();
+    ctx.strokeStyle = 'rgba(0,0,0,0.2)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(2, -10.6, 2.6, 0.3, Math.PI - 0.3); ctx.stroke();
+  } else if (heroId === 'joker') {
+    // Green slicked hair, white face, blood-red grin
+    ctx.fillStyle = '#3f8f3a';
+    ctx.strokeStyle = '#174d16';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -24);
+    ctx.quadraticCurveTo(-13, -36, 0, -36);
+    ctx.quadraticCurveTo(12, -36, 12.5, -27);
+    ctx.quadraticCurveTo(7, -31, 2, -30);
+    ctx.quadraticCurveTo(-3, -29, -5, -33);
+    ctx.quadraticCurveTo(-9, -30, -12.5, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // White face paint
+    ctx.fillStyle = '#f1efe4';
+    ctx.beginPath();
+    ctx.ellipse(0, -20.5, 12.2, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1; ctx.stroke();
+    // Purple eye shadow + green eyes
+    ctx.fillStyle = 'rgba(76, 29, 111, 0.45)';
+    ctx.beginPath(); ctx.ellipse(6, -22.5, 5.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-2.5, -22.5, 3.8, 2.8, 0, 0, Math.PI * 2); ctx.fill();
+    eye(6, -22, 2.7, 1.9, { pupil: '#16a34a' });
+    eye(-2.5, -22.2, 2.1, 1.6, { pupil: '#16a34a' });
+    ctx.strokeStyle = '#14532d'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(2, -26); ctx.quadraticCurveTo(6, -28, 9.5, -25.2); ctx.stroke();
+    // Nose + enormous grin
+    nose(2, -19, 'rgba(60,30,30,0.55)', 1.1);
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(-5, -14.5);
+    ctx.quadraticCurveTo(2, -9, 10.5, -14.8);
+    ctx.quadraticCurveTo(2, -12.4, -5, -14.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fefce8';
+    ctx.beginPath();
+    ctx.moveTo(-3.5, -14);
+    ctx.quadraticCurveTo(2.5, -10.6, 9, -14.4);
+    ctx.quadraticCurveTo(2.6, -12.6, -3.5, -14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.9;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(-1 + i * 2.2, -13.9); ctx.lineTo(-0.6 + i * 2.2, -12.9); ctx.stroke();
+    }
+  } else if (heroId === 'blackwidow') {
+    // Red bob with side sweep, green eyes, red lips
+    ctx.fillStyle = '#a51c1c';
+    ctx.strokeStyle = '#4c0a0a';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.5, -22);
+    ctx.quadraticCurveTo(-14, -35, 0, -35.5);
+    ctx.quadraticCurveTo(13, -35, 12.5, -24);
+    ctx.quadraticCurveTo(11.2, -16, 9.4, -12.6);
+    ctx.quadraticCurveTo(9.8, -18.5, 9.2, -25.4);
+    ctx.quadraticCurveTo(0, -23.4, -9.2, -25.2);
+    ctx.quadraticCurveTo(-10.2, -17.5, -9.6, -12.8);
+    ctx.quadraticCurveTo(-11.4, -16, -12.5, -22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-2, -34);
+    ctx.quadraticCurveTo(8, -33, 10, -25);
+    ctx.quadraticCurveTo(5, -30, -2, -34);
+    ctx.closePath();
+    ctx.fillStyle = '#c22a2a';
+    ctx.fill();
+    // Feminine face: defined eyes, red lips
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.ellipse(0, -19.5, 11.2, 12.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#4c0a0a'; ctx.lineWidth = 1; ctx.stroke();
+    eye(5.5, -21, 2.9, 2, { pupil: '#15803d' });
+    eye(-2.5, -21.2, 2.2, 1.7, { pupil: '#15803d' });
+    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(8.5, -22.5); ctx.lineTo(10.4, -24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(8.4, -21.4); ctx.lineTo(10.3, -21.1); ctx.stroke();
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(2, -24.6); ctx.quadraticCurveTo(6, -26.3, 9, -24.4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.quadraticCurveTo(-1, -25.5, 0.5, -24.4); ctx.stroke();
+    brow(2, -24.2, 6, '#4c0a0a', 1.4);
+    nose(2, -19, '#b91c1c', 1);
+    lips(0, -13.6, '#b91c1c', true);
+    // Earpiece
+    ctx.fillStyle = '#111827';
+    ctx.beginPath(); ctx.arc(-10.5, -20, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (heroId === 'flash') {
+    // Red cowl covering skull, exposed jaw, yellow bolts
+    ctx.fillStyle = '#b91c1c';
+    ctx.strokeStyle = '#5b0b0b';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12.8, -17.5);
+    ctx.quadraticCurveTo(-13.5, -34, 0, -35);
+    ctx.quadraticCurveTo(13.5, -34, 12.8, -18);
+    ctx.quadraticCurveTo(9, -15, 0, -15.5);
+    ctx.quadraticCurveTo(-9, -15, -12.8, -17.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Exposed mouth/jaw
+    ctx.fillStyle = '#f0bd91';
+    ctx.beginPath();
+    ctx.moveTo(-5, -16.6);
+    ctx.quadraticCurveTo(2, -11, 10, -16.4);
+    ctx.quadraticCurveTo(6, -9.4, 0.5, -9.4);
+    ctx.quadraticCurveTo(-4, -10.6, -5, -16.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#8a5a38'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(1, -12.6); ctx.quadraticCurveTo(5, -11.8, 8, -13.4); ctx.stroke();
+    // White lenses
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -26);
+    ctx.quadraticCurveTo(7, -27.5, 10, -23.5);
+    ctx.quadraticCurveTo(7, -19.5, 2, -21);
+    ctx.quadraticCurveTo(-0.5, -22.5, 0, -26);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-5, -25.5);
+    ctx.quadraticCurveTo(-10, -26.5, -11.8, -22);
+    ctx.quadraticCurveTo(-8.6, -19.2, -4.6, -21.2);
+    ctx.quadraticCurveTo(-3.2, -23, -5, -25.5);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Gold lightning ear bolts
+    ctx.fillStyle = '#facc15';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 12.8, -27);
+      ctx.lineTo(side * 9.6, -23);
+      ctx.lineTo(side * 12.4, -23.4);
+      ctx.lineTo(side * 10.8, -19);
+      ctx.lineTo(side * 14.2, -24);
+      ctx.lineTo(side * 11.8, -24.2);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (heroId === 'capamerica') {
+    // Blue helmet + white A + wing temples
+    ctx.fillStyle = '#f0bd91';
+    ctx.beginPath();
+    ctx.moveTo(-9, -17);
+    ctx.quadraticCurveTo(0, -9, 10.5, -16.5);
+    ctx.quadraticCurveTo(8, -8.5, 1, -8);
+    ctx.quadraticCurveTo(-6, -9, -9, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#1e3a8a';
+    ctx.strokeStyle = '#0f1f4d';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-12.8, -17);
+    ctx.quadraticCurveTo(-13.6, -34, 0, -35);
+    ctx.quadraticCurveTo(13.6, -34, 12.8, -17);
+    ctx.quadraticCurveTo(9, -14, 3, -16);
+    ctx.quadraticCurveTo(-3, -18, -12.8, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // White A
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(1, -31);
+    ctx.lineTo(5.5, -22.5);
+    ctx.moveTo(1, -31);
+    ctx.lineTo(-3.5, -22.5);
+    ctx.moveTo(-1, -26.5);
+    ctx.lineTo(3, -26.5);
+    ctx.stroke();
+    // Wings
+    ctx.fillStyle = '#f8fafc';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.9;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 12, -25);
+      ctx.quadraticCurveTo(side * 18, -29, side * 16, -21);
+      ctx.quadraticCurveTo(side * 14, -19.5, side * 12, -21);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // Eyes
+    eye(5.5, -21, 2.8, 1.9, { pupil: '#2563eb' });
+    eye(-2.5, -21.2, 2.1, 1.6, { pupil: '#2563eb' });
+    ctx.strokeStyle = '#1e3a8a'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(2, -24.5); ctx.lineTo(8.5, -24); ctx.stroke();
+    ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, -12.6); ctx.lineTo(6.5, -12.9); ctx.stroke();
+  } else if (heroId === 'thanos') {
+    // Purple titan: gold brow band, deep-set eyes, ridged chin
+    ctx.fillStyle = '#c8a24a';
+    ctx.strokeStyle = '#6b4f14';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -23.5, 13, Math.PI * 0.96, Math.PI * 2.04);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#a3822f';
+    ctx.fillRect(-9, -25.6, 18, 1.4);
+    // Brow + eyes
+    ctx.fillStyle = 'rgba(55, 30, 75, 0.55)';
+    ctx.beginPath(); ctx.ellipse(5, -22, 5.6, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+    eye(6, -21.6, 2.8, 1.9, { pupil: '#1d4ed8' });
+    eye(-3, -21.8, 2.2, 1.7, { pupil: '#1d4ed8' });
+    ctx.strokeStyle = '#3b2452'; ctx.lineWidth = 2.1;
+    ctx.beginPath(); ctx.moveTo(2, -24.8); ctx.lineTo(9.5, -24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-6, -24.6); ctx.lineTo(-1, -24.4); ctx.stroke();
+    // Wide nose + ridged jaw
+    nose(2, -18.5, 'rgba(45, 20, 60, 0.65)', 1.3);
+    ctx.strokeStyle = 'rgba(45, 20, 60, 0.45)';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-1 + i * 2.1, -11.8);
+      ctx.lineTo(-1 + i * 2.1, -8.6);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#3b2452'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(-1, -12.2); ctx.quadraticCurveTo(2.5, -11.2, 6.5, -12.6); ctx.stroke();
+  } else if (heroId === 'drstrange') {
+    // Dark hair, grey temples, goatee and moustache
+    ctx.fillStyle = '#1f2933';
+    ctx.strokeStyle = '#0c1116';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-12.4, -24);
+    ctx.quadraticCurveTo(-13, -35, 0, -35);
+    ctx.quadraticCurveTo(12.5, -35, 12.4, -25);
+    ctx.lineTo(9.5, -27);
+    ctx.quadraticCurveTo(0, -30, -9.5, -26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#9ca3af';
+    ctx.beginPath(); ctx.ellipse(-8, -22.5, 2.4, 3.2, -0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(8.6, -22.5, 2.1, 2.9, 0.3, 0, Math.PI * 2); ctx.fill();
+    // Stern face: blue eyes, defined brows, goatee
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.moveTo(-9, -16.5);
+    ctx.quadraticCurveTo(0, -9, 10.5, -16);
+    ctx.quadraticCurveTo(8, -8.5, 2, -8);
+    ctx.quadraticCurveTo(-6, -9, -9, -16.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#374151'; ctx.lineWidth = 1; ctx.stroke();
+    eye(5.5, -21, 2.9, 2, { pupil: '#2563eb' });
+    eye(-2.5, -21.2, 2.2, 1.7, { pupil: '#2563eb' });
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.moveTo(2, -24.6); ctx.lineTo(8.7, -24); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5.5, -24.4); ctx.lineTo(-1, -24.2); ctx.stroke();
+    brow(2, -24.5, 7, '#1f2933', 1.8);
+    nose(2, -18.6, '#374151', 1.2);
+    lips(2, -15.6, '#1f2933', false);
+    // Goatee + moustache
+    ctx.fillStyle = '#1f2933';
+    ctx.beginPath();
+    ctx.moveTo(-4, -15);
+    ctx.quadraticCurveTo(2, -11.5, 8, -15.4);
+    ctx.quadraticCurveTo(6, -8.6, 2, -8.2);
+    ctx.quadraticCurveTo(-2, -9.2, -4, -15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(2.4, -15.6, 4.4, 1.5, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (heroId === 'ghostrider') {
+    // Hellfire crown
+    for (let i = 0; i < 7; i++) {
+      const fx = -10 + i * 3.4;
+      const h = 9 + ((i * 7) % 9) + Math.sin(elapsed * 9 + i) * 2.5;
+      const grad = ctx.createLinearGradient(fx, -33, fx, -33 - h);
+      grad.addColorStop(0, 'rgba(251, 146, 60, 0.95)');
+      grad.addColorStop(0.55, 'rgba(249, 115, 22, 0.75)');
+      grad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(fx - 2.4, -32);
+      ctx.quadraticCurveTo(fx - 1.2, -34 - h * 0.45, fx, -32 - h);
+      ctx.quadraticCurveTo(fx + 1.4, -34 - h * 0.4, fx + 2.4, -32);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Bone skull shading + sockets
+    ctx.strokeStyle = '#78716c';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(0, -20, 12.1, 0.2, Math.PI - 0.2); ctx.stroke();
+    ctx.fillStyle = '#111';
+    ctx.beginPath(); ctx.ellipse(6, -22, 3.7, 3.1, -0.16, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-3.5, -22, 3.0, 2.7, 0.16, 0, Math.PI * 2); ctx.fill();
+    // Hellfire pupils
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath(); ctx.arc(6.4, -22.2, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-3.2, -22.2, 1.2, 0, Math.PI * 2); ctx.fill();
+    // Nasal cavity
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.moveTo(0.5, -18.4);
+    ctx.lineTo(2.6, -15.4);
+    ctx.lineTo(-1.2, -15.2);
+    ctx.closePath(); ctx.fill();
+    // Teeth
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.moveTo(-4.5, -13.8);
+    ctx.quadraticCurveTo(1, -10.6, 8.2, -14);
+    ctx.quadraticCurveTo(6.5, -11.2, 1.6, -10.2);
+    ctx.quadraticCurveTo(-2.6, -10.8, -4.5, -13.8);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#e7e5e4';
+    ctx.lineWidth = 0.9;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-2.4 + i * 1.75, -12.9 + (i % 2) * 0.2);
+      ctx.lineTo(-2.2 + i * 1.75, -11.2);
+      ctx.stroke();
     }
   }
   ctx.restore();

@@ -433,17 +433,16 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   isolation: isolate;
 }
 
-/* Cinematic aurora + scanline atmosphere behind the command deck. */
+/* Clean atmospheric glow behind the command deck — no blur so the background image stays crisp. */
 .home-view::before {
   content: '';
   position: absolute;
   inset: -8% -4%;
   z-index: -2;
   background:
-    radial-gradient(58% 54% at 18% 22%, rgba(56, 189, 248, 0.16), transparent 68%),
-    radial-gradient(52% 48% at 82% 70%, rgba(251, 191, 36, 0.15), transparent 70%),
-    radial-gradient(44% 60% at 58% 24%, rgba(74, 222, 128, 0.10), transparent 72%);
-  filter: blur(2px);
+    radial-gradient(58% 54% at 18% 22%, rgba(56, 189, 248, 0.12), transparent 68%),
+    radial-gradient(52% 48% at 82% 70%, rgba(251, 191, 36, 0.10), transparent 70%),
+    radial-gradient(44% 60% at 58% 24%, rgba(74, 222, 128, 0.08), transparent 72%);
   animation: homeAurora 12s ease-in-out infinite alternate;
   pointer-events: none;
 }
@@ -528,9 +527,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   bottom: 18%;
   height: 34%;
   background:
-    radial-gradient(58% 100% at 26% 70%, rgba(126, 178, 168, 0.16), transparent 70%),
-    radial-gradient(52% 100% at 74% 64%, rgba(96, 140, 168, 0.14), transparent 72%);
-  filter: blur(9px);
+    radial-gradient(58% 100% at 26% 70%, rgba(126, 178, 168, 0.12), transparent 70%),
+    radial-gradient(52% 100% at 74% 64%, rgba(96, 140, 168, 0.10), transparent 72%);
   animation: fogDrift 16s ease-in-out infinite alternate;
 }
 @keyframes fogDrift {
@@ -795,23 +793,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 
-.hero-canvas-box::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 20px;
-  padding: 2px;
-  background: conic-gradient(from 0deg, rgba(56, 189, 248, 0.0), rgba(56, 189, 248, 0.55), rgba(251, 191, 36, 0.65), rgba(74, 222, 128, 0.5), rgba(56, 189, 248, 0.0));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  animation: heroRingSpin 7s linear infinite;
-  pointer-events: none;
-}
-@keyframes heroRingSpin { to { transform: rotate(360deg); } }
-
-#homeHeroCanvas { animation: heroFloat 4.6s ease-in-out infinite; }
-@keyframes heroFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#homeHeroCanvas { opacity: 1; }
 
 .hero-stage-ring {
   position: absolute;
