@@ -57,13 +57,16 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> {
-                    if (Build.VERSION.SDK_INT >= 23 &&
-                        checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                        pendingMicRequest = request;
-                        requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 101);
-                    } else {
-                        request.grant(request.getResources());
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (Build.VERSION.SDK_INT >= 23 &&
+                            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                            pendingMicRequest = request;
+                            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 101);
+                        } else {
+                            request.grant(request.getResources());
+                        }
                     }
                 });
             }

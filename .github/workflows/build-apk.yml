@@ -31,8 +31,8 @@ jobs:
         run: |
           set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          BT_DIR=$(ls -d "$SDK_ROOT"/build-tools/* | sort -V | tail -n 1)
-          PLAT_DIR=$(ls -d "$SDK_ROOT"/platforms/android-* | sort -V | tail -n 1)
+          BT_DIR=$(ls -d "$SDK_ROOT"/build-tools/* | grep -v 'rc\|beta' | sort -V | tail -n 1)
+          PLAT_DIR=$(ls -d "$SDK_ROOT"/platforms/android-[0-9]* | grep -v 'beta\|ext' | sort -V | tail -n 1)
           echo "Using build-tools: $BT_DIR | platform: $PLAT_DIR"
 
           mkdir -p build/res build/gen build/obj build/dex build/apk_assets
@@ -48,7 +48,7 @@ jobs:
             -o build/app-unsigned.apk \
             build/res/compiled.zip
 
-          javac -source 8 -target 8 -bootclasspath "$PLAT_DIR/android.jar" \
+          javac -source 8 -target 8 -classpath "$PLAT_DIR/android.jar" \
             -d build/obj \
             $(find android/src build/gen -name '*.java')
 
