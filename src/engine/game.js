@@ -1,6 +1,7 @@
 import { MAPS, WEAPONS } from '../data/gameData.js';
 import { sfx } from '../audio/sfx.js';
 import {
+  canSoldierStand,
   findClearPoint,
   raycastMap,
   resolveMapCircle,
@@ -100,6 +101,7 @@ export class GameEngine {
       wantReload: false,
       wantPickup: false,
       wantZoom: false,
+      touchCrouch: false,
     };
 
     this.touch = {
@@ -491,10 +493,15 @@ export class GameEngine {
     if (this.useTouchControls) {
       const L = this.touch.left;
       const R = this.touch.right;
+      if (this.input.touchCrouch) crouch = true;
       if (L.active) {
-        if (Math.abs(L.dx) > 0.18) moveX = Math.max(-1, Math.min(1, L.dx * 1.3));
-        if (L.dy < -0.26) jet = true;
-        if (L.dy > 0.58) crouch = true;
+        if (Math.abs(L.dx) > 0.12) {
+          const sign = Math.sign(L.dx);
+          const mag = (Math.abs(L.dx) - 0.12) / 0.88;
+          moveX = sign * Math.min(1, mag * 1.18);
+        }
+        if (L.dy < -0.22) jet = true;
+        if (L.dy > 0.30) crouch = true;
       }
       if (R.active && (Math.abs(R.dx) > 0.1 || Math.abs(R.dy) > 0.1)) {
         aimAngle = Math.atan2(R.dy, R.dx);
@@ -549,7 +556,14 @@ export class GameEngine {
     const inp = s.isPlayer ? this.getPlayerInput() : updateAIController(s, dt, this);
 
     s.aimAngle = inp.aimAngle;
-    s.crouching = Boolean(inp.crouch && s.grounded);
+    const wasCrouching = s.crouching;
+    const wantCrouch = Boolean(inp.crouch);
+    s.crouching = wantCrouch || (wasCrouching && !canSoldierStand(this.map, s));
+    if (!wasCrouching && s.crouching && s.grounded) {
+      s.y += 9.5;
+    } else if (wasCrouching && !s.crouching && s.grounded) {
+      s.y -= 9.5;
+    }
     s.damageFlash = Math.max(0, s.damageFlash - dt * 2.8);
     s.empTimer = Math.max(0, s.empTimer - dt);
     s.meleeTimer = Math.max(0, s.meleeTimer - dt);
@@ -599,16 +613,16 @@ export class GameEngine {
     const stats = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const weight = stats.weight || 1;
 
-    // Movement physics (derived from SoldierLocalController::updateStep)
+    // Movement physics (silky frame-rate-independent damping & responsive crouch crawl)
     const grav = 1000 * this.map.gravityFactor;
     const isSuper = s.isPlayer && this.mods.superSpeed;
-    const maxMoveSpeed = 235 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.6 : 1.0);
+    const maxMoveSpeed = 242 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.74 : 1.0);
     const targetVx = inp.moveX * maxMoveSpeed;
-    const accel = (s.grounded ? 1850 : 1200) * (isSuper ? 1.4 : 1.0);
-    const dv = targetVx - s.vx;
-    const maxDv = accel * dt;
-    if (Math.abs(dv) <= maxDv) s.vx = targetVx;
-    else s.vx += Math.sign(dv) * maxDv;
+    const baseRate = s.grounded ? (Math.abs(targetVx) > 1 ? 14.5 : 18.0) : 9.5;
+    const rate = baseRate * (isSuper ? 1.35 : 1.0);
+    const blend = 1 - Math.exp(-rate * dt);
+    s.vx += (targetVx - s.vx) * blend;
+    if (Math.abs(targetVx) < 1 && Math.abs(s.vx) < 2) s.vx = 0;
 
     s.vy += grav * dt;
 

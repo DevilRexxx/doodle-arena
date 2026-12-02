@@ -351,8 +351,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .t-melee { right: 168px; bottom: 30px; background: linear-gradient(180deg, rgba(220, 48, 48, 0.9), rgba(135, 20, 20, 0.92)); }
 .t-nade  { right: 164px; bottom: 88px; background: linear-gradient(180deg, rgba(235, 140, 22, 0.9), rgba(145, 72, 8, 0.92)); }
 .t-type  { right: 132px; bottom: 142px; width: 44px; height: 30px; border-radius: 15px; font-size: 10px; }
-.t-swap  { left: 168px; bottom: 30px; font-size: 16px; }
-.t-rld   { left: 164px; bottom: 88px; font-size: 16px; }
+.t-swap   { left: 168px; bottom: 30px; font-size: 16px; }
+.t-rld    { left: 164px; bottom: 88px; font-size: 16px; }
+.t-crouch { left: 130px; bottom: 142px; width: 42px; height: 42px; font-size: 16px; }
+.t-crouch.active {
+  background: linear-gradient(180deg, #4b8f38, #2b591d);
+  border-color: #fde047;
+  color: #fde047;
+}
 .t-pickup {
   left: 50%;
   transform: translateX(-50%);

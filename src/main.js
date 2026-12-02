@@ -745,6 +745,9 @@ function launchGame() {
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
+  game.input.touchCrouch = false;
+  const tcBtn = document.getElementById('tCrouch');
+  if (tcBtn) tcBtn.classList.remove('active');
 
   game.setControlMode(selectedCtrl);
   game.startMatch({
@@ -880,6 +883,15 @@ bindTouchBtn('tSwap', () => { game.input.wantSwitch = true; });
 bindTouchBtn('tCycleNade', () => { game.input.wantCycleNade = true; });
 bindTouchBtn('tNade', () => { game.input.wantGrenade = true; });
 bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
+const tCrouchBtn = document.getElementById('tCrouch');
+if (tCrouchBtn) {
+  const toggleTouchCrouch = () => {
+    game.input.touchCrouch = !game.input.touchCrouch;
+    tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
+  };
+  tCrouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleTouchCrouch(); }, { passive: false });
+  tCrouchBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTouchCrouch(); });
+}
 
 // Keyboard & Mouse
 window.addEventListener('keydown', (e) => {

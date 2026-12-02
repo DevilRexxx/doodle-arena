@@ -10,6 +10,27 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
+const BACKDROP_IMAGES = {};
+const BACKDROP_SOURCES = {
+  home: './assets/bg_home.jpg',
+  jungle: './assets/bg_jungle.jpg',
+  desert: './assets/bg_desert.jpg',
+  snow: './assets/bg_snow.jpg',
+  moon: './assets/bg_moon.jpg',
+};
+
+function getBackdropImage(key) {
+  if (typeof Image === 'undefined') return null;
+  if (!BACKDROP_IMAGES[key] && BACKDROP_SOURCES[key]) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = BACKDROP_SOURCES[key];
+    BACKDROP_IMAGES[key] = img;
+  }
+  const im = BACKDROP_IMAGES[key];
+  return im && im.complete && im.naturalWidth > 0 ? im : null;
+}
+
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
     const rad = Math.min(Number(r) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -713,7 +734,7 @@ export function drawCommandoFigure(ctx, opts) {
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
   const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
-  const crouchShift = crouching ? 7 : 0;
+  const crouchShift = 0;
   const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
 
   ctx.save();
@@ -722,8 +743,12 @@ export function drawCommandoFigure(ctx, opts) {
   if (grounded) {
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath();
-    ctx.ellipse(0, crouching ? 20 : 27, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, crouching ? 15.5 : 27, crouching ? 13 : 16, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  if (crouching) {
+    ctx.scale(0.95, 0.85);
   }
 
   if (leanAngle) {
@@ -742,17 +767,18 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.save();
     ctx.translate(hipX, hipY);
     if (crouching) {
+      ctx.rotate(swing * 0.35);
       ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 8.5;
+      ctx.lineWidth = 8.0;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(facing * 8, 6);
-      ctx.lineTo(facing * 2, 14);
+      ctx.lineTo(facing * 7, 4.5);
+      ctx.lineTo(facing * 1.5, 10.5);
       ctx.stroke();
       ctx.strokeStyle = shade;
-      ctx.lineWidth = 4.6;
+      ctx.lineWidth = 4.4;
       ctx.stroke();
     } else if (!grounded) {
       ctx.rotate(-facing * 0.24 + swing * 0.18);
@@ -783,8 +809,8 @@ export function drawCommandoFigure(ctx, opts) {
       ctx.fillRect(-3.2, 6, 6.4, 4);
     }
 
-    const bx = crouching ? facing * 2 : (!grounded ? -facing * 2 : 0);
-    const by = crouching ? 14 : 16;
+    const bx = crouching ? facing * 1.5 : (!grounded ? -facing * 2 : 0);
+    const by = crouching ? 10.5 : 16;
     const fx = bx - (facing > 0 ? 4 : 8.5);
     // Authentic trapezoidal combat boot + metallic cleat sole (Pro-Pack style)
     ctx.fillStyle = '#242932';
@@ -806,8 +832,8 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   };
 
-  drawLeg(-4, 8, -runAng, suit.dark);
-  drawLeg(4, 8, runAng, suit.pants);
+  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark);
+  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants);
 
   drawCommandoTorso(ctx, facing, breathe, suit);
 
@@ -1060,7 +1086,23 @@ export function renderMapThumbnail(canvas, map) {
 }
 
 export function renderHomeBackdrop(ctx, w, h, elapsed) {
-  // Authentic Mini Militia title_ret2_new twilight purple-to-slate jungle backdrop
+  const aiBg = getBackdropImage('home');
+  if (aiBg) {
+    const scale = Math.max(w / aiBg.naturalWidth, h / aiBg.naturalHeight) * 1.04;
+    const dw = aiBg.naturalWidth * scale;
+    const dh = aiBg.naturalHeight * scale;
+    const swayX = Math.sin(elapsed * 0.45) * 8;
+    const dx = (w - dw) * 0.5 + swayX;
+    const dy = (h - dh) * 0.5;
+    ctx.drawImage(aiBg, dx, dy, dw, dh);
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(18, 22, 32, 0.08)');
+    vig.addColorStop(1, 'rgba(10, 14, 22, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+  // Procedural fallback twilight purple-to-slate jungle backdrop
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#6a528a');
   sky.addColorStop(0.55, '#465878');
@@ -1480,7 +1522,30 @@ export class GameRenderer {
     const camY = lerpVal(cam.prevY ?? cam.y, cam.y, alpha);
     const camZoom = lerpVal(cam.prevZoom ?? cam.zoom, cam.zoom, alpha);
 
-    if (map.theme === 'moon') {
+    const themeBg = getBackdropImage(map.theme || 'jungle');
+    if (themeBg) {
+      const imgScale = Math.max(w / themeBg.naturalWidth, h / themeBg.naturalHeight);
+      const dw = themeBg.naturalWidth * imgScale;
+      const dh = themeBg.naturalHeight * imgScale;
+      const scroll = ((camX * 0.09) % (dw * 2) + (dw * 2)) % (dw * 2);
+      const dy = (h - dh) * 0.5;
+      for (let tileIdx = -1; tileIdx <= 2; tileIdx++) {
+        const xPos = tileIdx * dw - scroll;
+        if (xPos + dw < -10 || xPos > w + 10) continue;
+        ctx.save();
+        if (Math.abs(tileIdx) % 2 === 1) {
+          ctx.translate(xPos + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(themeBg, 0, 0, dw + 1, dh);
+        } else {
+          ctx.drawImage(themeBg, xPos, dy, dw + 1, dh);
+        }
+        ctx.restore();
+      }
+      // Subtle atmospheric veil so mid-ground tiles & projectiles retain razor-sharp contrast
+      ctx.fillStyle = map.theme === 'moon' ? 'rgba(6, 10, 20, 0.22)' : 'rgba(245, 250, 255, 0.14)';
+      ctx.fillRect(0, 0, w, h);
+    } else if (map.theme === 'moon') {
       for (const s of this.stars) {
         ctx.fillStyle = `rgba(255,255,255,${s.a})`;
         ctx.beginPath();
@@ -1592,10 +1657,9 @@ export class GameRenderer {
 
       // Name & Health Bar
       if (!s.isPlayer || s.hp < s.maxHp) {
-        const crouchShift = s.crouching ? 7 : 0;
         const barW = 44;
         const bx = sx - barW / 2;
-        const by = sy - 49 + crouchShift;
+        const by = s.crouching ? sy - 38 : sy - 49;
         ctx.font = '900 11px Impact, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0d1016';

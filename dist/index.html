@@ -364,8 +364,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .t-melee { right: 168px; bottom: 30px; background: linear-gradient(180deg, rgba(220, 48, 48, 0.9), rgba(135, 20, 20, 0.92)); }
 .t-nade  { right: 164px; bottom: 88px; background: linear-gradient(180deg, rgba(235, 140, 22, 0.9), rgba(145, 72, 8, 0.92)); }
 .t-type  { right: 132px; bottom: 142px; width: 44px; height: 30px; border-radius: 15px; font-size: 10px; }
-.t-swap  { left: 168px; bottom: 30px; font-size: 16px; }
-.t-rld   { left: 164px; bottom: 88px; font-size: 16px; }
+.t-swap   { left: 168px; bottom: 30px; font-size: 16px; }
+.t-rld    { left: 164px; bottom: 88px; font-size: 16px; }
+.t-crouch { left: 130px; bottom: 142px; width: 42px; height: 42px; font-size: 16px; }
+.t-crouch.active {
+  background: linear-gradient(180deg, #4b8f38, #2b591d);
+  border-color: #fde047;
+  color: #fde047;
+}
 .t-pickup {
   left: 50%;
   transform: translateX(-50%);
@@ -1134,6 +1140,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
         <button id="tNade" class="t-btn warn t-nade" title="Throw Grenade">💣</button>
         <button id="tSwap" class="t-btn t-swap" title="Swap Weapon">⇄</button>
         <button id="tReload" class="t-btn t-rld" title="Reload">⟳</button>
+        <button id="tCrouch" class="t-btn t-crouch" title="Crouch Toggle">⬇</button>
         <button id="tCycleNade" class="t-btn t-type" title="Cycle Grenade">TYPE</button>
       </div>
 
@@ -2429,6 +2436,66 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.menuMusicWant = false;
+    this.buffers = {};
+    this.loadingBuffers = false;
+    this.menuMusicSource = null;
+  }
+
+  preloadAudioAssets() {
+    if (this.loadingBuffers || !this.ctx || typeof fetch !== 'function') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    this.loadingBuffers = true;
+    const files = {
+      menu: './assets/audio/menu_theme.wav',
+      explosion: './assets/audio/explosion.wav',
+      gun: './assets/audio/gun_punch.wav',
+      victory: './assets/audio/victory.wav',
+    };
+    for (const [key, url] of Object.entries(files)) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+        .then((decoded) => {
+          if (!decoded) return;
+          this.buffers[key] = decoded;
+          if (key === 'menu' && this.menuMusicWant && this.musicEnabled && !this.muted && !this.menuMusicSource) {
+            this.startWavMenuLoop();
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  startWavMenuLoop() {
+    if (!this.ctx || !this.buffers.menu || this.menuMusicSource || this.muted || !this.menuMusicWant) return;
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.menu;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.24;
+    src.connect(gain);
+    gain.connect(this.dryGain);
+    src.start(0);
+    this.menuMusicSource = src;
+  }
+
+  playBufferCue(key, volume = 0.35, rate = 1.0, withReverb = false) {
+    const buf = this.buffers[key];
+    if (!this.ctx || !buf || !this.dryGain) return false;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0.01, volume);
+    src.connect(gain);
+    gain.connect(this.dryGain);
+    if (withReverb && this.wetGain) gain.connect(this.wetGain);
+    src.start(0);
+    return true;
   }
 
   ensureContext() {
@@ -2439,6 +2506,7 @@ class SoundEngine {
       this.ctx = new AC();
       this.noiseBuffer = this.createNoiseBuffer(1.5);
       this.setupMasterGraph();
+      this.preloadAudioAssets();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -2521,6 +2589,10 @@ class SoundEngine {
       this.stopMusicLoop();
       return;
     }
+    if (this.buffers.menu && this.ctx) {
+      this.startWavMenuLoop();
+      return;
+    }
     if (this.musicTimer) return;
     this.musicTimer = setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.menuMusicWant) return;
@@ -2547,6 +2619,10 @@ class SoundEngine {
   }
 
   stopMusicLoop() {
+    if (this.menuMusicSource) {
+      try { this.menuMusicSource.stop(); } catch { /* ignore */ }
+      this.menuMusicSource = null;
+    }
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
@@ -2558,6 +2634,10 @@ class SoundEngine {
     if (!ctx || distanceFactor <= 0.04) return;
     const now = ctx.currentTime;
     const vol = Math.min(1, distanceFactor) * 0.36;
+    if (weaponId !== 'phasr' && weaponId !== 'flame' && weaponId !== 'emp') {
+      const pitch = weaponId === 'uzi' || weaponId === 'tec9' ? 1.24 : weaponId === 'm93ba' ? 0.78 : 0.94 + Math.random() * 0.12;
+      this.playBufferCue('gun', vol * 0.55, pitch, false);
+    }
 
     if (weaponId === 'phasr') {
       this.playTone(1480, 190, 0.16, 'sawtooth', vol * 0.65, now, true);
@@ -2650,6 +2730,7 @@ class SoundEngine {
     if (!ctx || distanceFactor <= 0.04) return;
     const now = ctx.currentTime;
     const vol = Math.min(1, distanceFactor) * 0.58;
+    this.playBufferCue('explosion', vol * 0.95, 0.92 + Math.random() * 0.16, true);
     // Deep sub bass slam + heavy lowpassed crack + debris scatter tail
     this.playTone(108, 24, 0.52, 'sine', vol * 1.05, now, true);
     this.playTone(74, 28, 0.36, 'triangle', vol * 0.7, now, true);
@@ -2751,6 +2832,7 @@ class SoundEngine {
   playVictory() {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    if (this.playBufferCue('victory', 0.42, 1.0, true)) return;
     const now = ctx.currentTime;
     [392, 493.88, 587.33, 783.99].forEach((f, idx) => {
       this.playTone(f, f * 1.01, 0.22, 'triangle', 0.14, now + idx * 0.085, true);
@@ -3035,11 +3117,44 @@ function resolveMapCircle(map, entity, radius, restitution = 0, iterations = 2) 
 }
 
 /**
+ * Check whether a soldier can safely stand up at their current position
+ * without clipping head/torso into an overhead ceiling or narrow tunnel.
+ */
+function canSoldierStand(map, soldier) {
+  const standY = soldier.grounded ? soldier.y - 10 : soldier.y;
+  const r = 13.5;
+  const halfSep = 11;
+  const ts = map.tileSize;
+  const maxW = map.width * ts;
+  const maxH = map.height * ts;
+
+  for (const cy of [standY - halfSep, standY + halfSep]) {
+    if (soldier.x - r < 0 || soldier.x + r > maxW || cy - r < 0 || cy + r > maxH) {
+      return false;
+    }
+    const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));
+    const maxTx = Math.min(map.width - 1, Math.floor((soldier.x + r + 2) / ts));
+    const minTy = Math.max(0, Math.floor((cy - r - 2) / ts));
+    const maxTy = Math.min(map.height - 1, Math.floor((cy + r + 2) / ts));
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        const poly = getTileWorldPoly(map, tx, ty);
+        if (!poly) continue;
+        if (collideCirclePoly(soldier.x, cy, r, poly)) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/**
  * Resolve soldier capsule (two circles: upper torso + lower feet) against map.
  * Supports standing & crouching smoothly while sliding over tile seams and slopes.
  */
 function resolveSoldierMap(map, soldier) {
-  const r = 16;
+  const r = soldier.crouching ? 11 : 14;
   const halfSep = soldier.crouching ? 4 : 11;
   const ts = map.tileSize;
   const maxW = map.width * ts;
@@ -4053,6 +4168,27 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
+const BACKDROP_IMAGES = {};
+const BACKDROP_SOURCES = {
+  home: './assets/bg_home.jpg',
+  jungle: './assets/bg_jungle.jpg',
+  desert: './assets/bg_desert.jpg',
+  snow: './assets/bg_snow.jpg',
+  moon: './assets/bg_moon.jpg',
+};
+
+function getBackdropImage(key) {
+  if (typeof Image === 'undefined') return null;
+  if (!BACKDROP_IMAGES[key] && BACKDROP_SOURCES[key]) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = BACKDROP_SOURCES[key];
+    BACKDROP_IMAGES[key] = img;
+  }
+  const im = BACKDROP_IMAGES[key];
+  return im && im.complete && im.naturalWidth > 0 ? im : null;
+}
+
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
     const rad = Math.min(Number(r) || 0, Math.abs(w) / 2, Math.abs(h) / 2);
@@ -4746,7 +4882,7 @@ function drawCommandoFigure(ctx, opts) {
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
   const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
-  const crouchShift = crouching ? 7 : 0;
+  const crouchShift = 0;
   const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
 
   ctx.save();
@@ -4755,8 +4891,12 @@ function drawCommandoFigure(ctx, opts) {
   if (grounded) {
     ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath();
-    ctx.ellipse(0, crouching ? 20 : 27, 16, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, crouching ? 15.5 : 27, crouching ? 13 : 16, 4.2, 0, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  if (crouching) {
+    ctx.scale(0.95, 0.85);
   }
 
   if (leanAngle) {
@@ -4775,17 +4915,18 @@ function drawCommandoFigure(ctx, opts) {
     ctx.save();
     ctx.translate(hipX, hipY);
     if (crouching) {
+      ctx.rotate(swing * 0.35);
       ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 8.5;
+      ctx.lineWidth = 8.0;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(facing * 8, 6);
-      ctx.lineTo(facing * 2, 14);
+      ctx.lineTo(facing * 7, 4.5);
+      ctx.lineTo(facing * 1.5, 10.5);
       ctx.stroke();
       ctx.strokeStyle = shade;
-      ctx.lineWidth = 4.6;
+      ctx.lineWidth = 4.4;
       ctx.stroke();
     } else if (!grounded) {
       ctx.rotate(-facing * 0.24 + swing * 0.18);
@@ -4816,8 +4957,8 @@ function drawCommandoFigure(ctx, opts) {
       ctx.fillRect(-3.2, 6, 6.4, 4);
     }
 
-    const bx = crouching ? facing * 2 : (!grounded ? -facing * 2 : 0);
-    const by = crouching ? 14 : 16;
+    const bx = crouching ? facing * 1.5 : (!grounded ? -facing * 2 : 0);
+    const by = crouching ? 10.5 : 16;
     const fx = bx - (facing > 0 ? 4 : 8.5);
     // Authentic trapezoidal combat boot + metallic cleat sole (Pro-Pack style)
     ctx.fillStyle = '#242932';
@@ -4839,8 +4980,8 @@ function drawCommandoFigure(ctx, opts) {
     ctx.restore();
   };
 
-  drawLeg(-4, 8, -runAng, suit.dark);
-  drawLeg(4, 8, runAng, suit.pants);
+  drawLeg(-4, crouching ? 5 : 8, -runAng, suit.dark);
+  drawLeg(4, crouching ? 5 : 8, runAng, suit.pants);
 
   drawCommandoTorso(ctx, facing, breathe, suit);
 
@@ -5091,7 +5232,23 @@ function renderMapThumbnail(canvas, map) {
   }
 }
 function renderHomeBackdrop(ctx, w, h, elapsed) {
-  // Authentic Mini Militia title_ret2_new twilight purple-to-slate jungle backdrop
+  const aiBg = getBackdropImage('home');
+  if (aiBg) {
+    const scale = Math.max(w / aiBg.naturalWidth, h / aiBg.naturalHeight) * 1.04;
+    const dw = aiBg.naturalWidth * scale;
+    const dh = aiBg.naturalHeight * scale;
+    const swayX = Math.sin(elapsed * 0.45) * 8;
+    const dx = (w - dw) * 0.5 + swayX;
+    const dy = (h - dh) * 0.5;
+    ctx.drawImage(aiBg, dx, dy, dw, dh);
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(18, 22, 32, 0.08)');
+    vig.addColorStop(1, 'rgba(10, 14, 22, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
+  // Procedural fallback twilight purple-to-slate jungle backdrop
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#6a528a');
   sky.addColorStop(0.55, '#465878');
@@ -5510,7 +5667,30 @@ class GameRenderer {
     const camY = lerpVal(cam.prevY ?? cam.y, cam.y, alpha);
     const camZoom = lerpVal(cam.prevZoom ?? cam.zoom, cam.zoom, alpha);
 
-    if (map.theme === 'moon') {
+    const themeBg = getBackdropImage(map.theme || 'jungle');
+    if (themeBg) {
+      const imgScale = Math.max(w / themeBg.naturalWidth, h / themeBg.naturalHeight);
+      const dw = themeBg.naturalWidth * imgScale;
+      const dh = themeBg.naturalHeight * imgScale;
+      const scroll = ((camX * 0.09) % (dw * 2) + (dw * 2)) % (dw * 2);
+      const dy = (h - dh) * 0.5;
+      for (let tileIdx = -1; tileIdx <= 2; tileIdx++) {
+        const xPos = tileIdx * dw - scroll;
+        if (xPos + dw < -10 || xPos > w + 10) continue;
+        ctx.save();
+        if (Math.abs(tileIdx) % 2 === 1) {
+          ctx.translate(xPos + dw, dy);
+          ctx.scale(-1, 1);
+          ctx.drawImage(themeBg, 0, 0, dw + 1, dh);
+        } else {
+          ctx.drawImage(themeBg, xPos, dy, dw + 1, dh);
+        }
+        ctx.restore();
+      }
+      // Subtle atmospheric veil so mid-ground tiles & projectiles retain razor-sharp contrast
+      ctx.fillStyle = map.theme === 'moon' ? 'rgba(6, 10, 20, 0.22)' : 'rgba(245, 250, 255, 0.14)';
+      ctx.fillRect(0, 0, w, h);
+    } else if (map.theme === 'moon') {
       for (const s of this.stars) {
         ctx.fillStyle = `rgba(255,255,255,${s.a})`;
         ctx.beginPath();
@@ -5622,10 +5802,9 @@ class GameRenderer {
 
       // Name & Health Bar
       if (!s.isPlayer || s.hp < s.maxHp) {
-        const crouchShift = s.crouching ? 7 : 0;
         const barW = 44;
         const bx = sx - barW / 2;
-        const by = sy - 49 + crouchShift;
+        const by = s.crouching ? sy - 38 : sy - 49;
         ctx.font = '900 11px Impact, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0d1016';
@@ -6213,6 +6392,7 @@ class GameEngine {
       wantReload: false,
       wantPickup: false,
       wantZoom: false,
+      touchCrouch: false,
     };
 
     this.touch = {
@@ -6604,10 +6784,15 @@ class GameEngine {
     if (this.useTouchControls) {
       const L = this.touch.left;
       const R = this.touch.right;
+      if (this.input.touchCrouch) crouch = true;
       if (L.active) {
-        if (Math.abs(L.dx) > 0.18) moveX = Math.max(-1, Math.min(1, L.dx * 1.3));
-        if (L.dy < -0.26) jet = true;
-        if (L.dy > 0.58) crouch = true;
+        if (Math.abs(L.dx) > 0.12) {
+          const sign = Math.sign(L.dx);
+          const mag = (Math.abs(L.dx) - 0.12) / 0.88;
+          moveX = sign * Math.min(1, mag * 1.18);
+        }
+        if (L.dy < -0.22) jet = true;
+        if (L.dy > 0.30) crouch = true;
       }
       if (R.active && (Math.abs(R.dx) > 0.1 || Math.abs(R.dy) > 0.1)) {
         aimAngle = Math.atan2(R.dy, R.dx);
@@ -6662,7 +6847,14 @@ class GameEngine {
     const inp = s.isPlayer ? this.getPlayerInput() : updateAIController(s, dt, this);
 
     s.aimAngle = inp.aimAngle;
-    s.crouching = Boolean(inp.crouch && s.grounded);
+    const wasCrouching = s.crouching;
+    const wantCrouch = Boolean(inp.crouch);
+    s.crouching = wantCrouch || (wasCrouching && !canSoldierStand(this.map, s));
+    if (!wasCrouching && s.crouching && s.grounded) {
+      s.y += 9.5;
+    } else if (wasCrouching && !s.crouching && s.grounded) {
+      s.y -= 9.5;
+    }
     s.damageFlash = Math.max(0, s.damageFlash - dt * 2.8);
     s.empTimer = Math.max(0, s.empTimer - dt);
     s.meleeTimer = Math.max(0, s.meleeTimer - dt);
@@ -6712,16 +6904,16 @@ class GameEngine {
     const stats = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const weight = stats.weight || 1;
 
-    // Movement physics (derived from SoldierLocalController::updateStep)
+    // Movement physics (silky frame-rate-independent damping & responsive crouch crawl)
     const grav = 1000 * this.map.gravityFactor;
     const isSuper = s.isPlayer && this.mods.superSpeed;
-    const maxMoveSpeed = 235 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.6 : 1.0);
+    const maxMoveSpeed = 242 * weight * (isSuper ? 1.48 : 1.0) * (s.crouching ? 0.74 : 1.0);
     const targetVx = inp.moveX * maxMoveSpeed;
-    const accel = (s.grounded ? 1850 : 1200) * (isSuper ? 1.4 : 1.0);
-    const dv = targetVx - s.vx;
-    const maxDv = accel * dt;
-    if (Math.abs(dv) <= maxDv) s.vx = targetVx;
-    else s.vx += Math.sign(dv) * maxDv;
+    const baseRate = s.grounded ? (Math.abs(targetVx) > 1 ? 14.5 : 18.0) : 9.5;
+    const rate = baseRate * (isSuper ? 1.35 : 1.0);
+    const blend = 1 - Math.exp(-rate * dt);
+    s.vx += (targetVx - s.vx) * blend;
+    if (Math.abs(targetVx) < 1 && Math.abs(s.vx) < 2) s.vx = 0;
 
     s.vy += grav * dt;
 
@@ -8425,6 +8617,9 @@ function launchGame() {
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
   lastHudNadeKey = '';
+  game.input.touchCrouch = false;
+  const tcBtn = document.getElementById('tCrouch');
+  if (tcBtn) tcBtn.classList.remove('active');
 
   game.setControlMode(selectedCtrl);
   game.startMatch({
@@ -8560,6 +8755,15 @@ bindTouchBtn('tSwap', () => { game.input.wantSwitch = true; });
 bindTouchBtn('tCycleNade', () => { game.input.wantCycleNade = true; });
 bindTouchBtn('tNade', () => { game.input.wantGrenade = true; });
 bindTouchBtn('tMelee', () => { game.input.wantMelee = true; });
+const tCrouchBtn = document.getElementById('tCrouch');
+if (tCrouchBtn) {
+  const toggleTouchCrouch = () => {
+    game.input.touchCrouch = !game.input.touchCrouch;
+    tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
+  };
+  tCrouchBtn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); toggleTouchCrouch(); }, { passive: false });
+  tCrouchBtn.addEventListener('click', (e) => { e.stopPropagation(); toggleTouchCrouch(); });
+}
 
 // Keyboard & Mouse
 window.addEventListener('keydown', (e) => {

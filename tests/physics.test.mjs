@@ -5,6 +5,7 @@ import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { MAPS, TILE_POLYGONS, WEAPONS } from '../src/data/gameData.js';
 import {
+  canSoldierStand,
   collideCirclePoly,
   findClearPoint,
   raycastMap,
@@ -150,7 +151,55 @@ assert.equal(sim.player.hp, sim.player.maxHp, 'God Mode prevents damage');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
 assert.equal(manifest.display, 'fullscreen');
 assert.ok(fs.existsSync(path.join(root, 'icon-192.png')) && fs.existsSync(path.join(root, 'icon-512.png')));
-new vm.Script(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'));
+const swSrc = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+new vm.Script(swSrc);
+for (const m of swSrc.matchAll(/'\.\/([^']+)'/g)) {
+  assert.ok(fs.existsSync(path.join(root, m[1])), `Missing precache asset ${m[1]}`);
+}
+
+// 5e. Verify tight-gap crouch, mid-air crouch, ceiling auto-crouch clearance & touch stick threshold
+const tunnelMap = {
+  width: 6,
+  height: 5,
+  tileSize: 64,
+  gravityFactor: 1,
+  tiles: [
+    0, 0, 0, 0, 0, 0,
+    0, 1, 1, 1, 1, 0, // ceiling bottom y = 128
+    0, 0, 0, 0, 0, 0, // corridor y = 128..192
+    1, 1, 1, 1, 1, 1, // floor top y = 192
+    1, 1, 1, 1, 1, 1,
+  ],
+};
+// Verify compact crouched capsule (30x22) fits inside a 36px vertical slot cleanly
+assert.equal(collideCirclePoly(160, 177 - 4, 11, [{ x: 128, y: 128 }, { x: 192, y: 128 }, { x: 192, y: 156 }, { x: 128, y: 156 }]), null);
+assert.equal(canSoldierStand(tunnelMap, { x: 160, y: 177, grounded: true }), true, '64px tunnel allows standing');
+assert.equal(canSoldierStand(tunnelMap, { x: 160, y: 150, grounded: true }), false, 'Low overhead ceiling prevents standing prematurely inside tight gap');
+
+// Check crouch & mid-air crouch & touch threshold in GameEngine
+sim.startMatch({
+  mapId: 'outpost',
+  mode: 'deathmatch',
+  difficulty: 'veteran',
+  botCount: 1,
+  starterWeapon: 'uzi',
+  playerName: 'CrouchPro',
+});
+sim.setControlMode('touch');
+sim.player.grounded = false;
+sim.touch.left.active = true;
+sim.touch.left.dx = 0.72;
+sim.touch.left.dy = 0.38; // Pull stick down-right past 0.30 threshold while airborne
+sim.step(1 / 60);
+assert.equal(sim.player.crouching, true, 'Pulling left joystick down >0.30 crouches even in mid-air');
+assert.ok(sim.player.vx > 0, 'Pulling left joystick down-right moves horizontally while crouching');
+sim.touch.left.active = false;
+sim.touch.left.dx = 0;
+sim.touch.left.dy = 0;
+sim.input.touchCrouch = true;
+sim.step(1 / 60);
+assert.equal(sim.player.crouching, true, 'Touch crouch toggle keeps soldier crouched');
+sim.input.touchCrouch = false;
 
 // 6. Verify built dist/index.html parses cleanly in JS VM
 const distHtml = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');

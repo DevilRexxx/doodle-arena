@@ -188,11 +188,44 @@ export function resolveMapCircle(map, entity, radius, restitution = 0, iteration
 }
 
 /**
+ * Check whether a soldier can safely stand up at their current position
+ * without clipping head/torso into an overhead ceiling or narrow tunnel.
+ */
+export function canSoldierStand(map, soldier) {
+  const standY = soldier.grounded ? soldier.y - 10 : soldier.y;
+  const r = 13.5;
+  const halfSep = 11;
+  const ts = map.tileSize;
+  const maxW = map.width * ts;
+  const maxH = map.height * ts;
+
+  for (const cy of [standY - halfSep, standY + halfSep]) {
+    if (soldier.x - r < 0 || soldier.x + r > maxW || cy - r < 0 || cy + r > maxH) {
+      return false;
+    }
+    const minTx = Math.max(0, Math.floor((soldier.x - r - 2) / ts));
+    const maxTx = Math.min(map.width - 1, Math.floor((soldier.x + r + 2) / ts));
+    const minTy = Math.max(0, Math.floor((cy - r - 2) / ts));
+    const maxTy = Math.min(map.height - 1, Math.floor((cy + r + 2) / ts));
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        const poly = getTileWorldPoly(map, tx, ty);
+        if (!poly) continue;
+        if (collideCirclePoly(soldier.x, cy, r, poly)) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+/**
  * Resolve soldier capsule (two circles: upper torso + lower feet) against map.
  * Supports standing & crouching smoothly while sliding over tile seams and slopes.
  */
 export function resolveSoldierMap(map, soldier) {
-  const r = 16;
+  const r = soldier.crouching ? 11 : 14;
   const halfSep = soldier.crouching ? 4 : 11;
   const ts = map.tileSize;
   const maxW = map.width * ts;

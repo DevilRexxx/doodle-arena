@@ -21,6 +21,66 @@ class SoundEngine {
     this.musicTimer = null;
     this.musicStep = 0;
     this.menuMusicWant = false;
+    this.buffers = {};
+    this.loadingBuffers = false;
+    this.menuMusicSource = null;
+  }
+
+  preloadAudioAssets() {
+    if (this.loadingBuffers || !this.ctx || typeof fetch !== 'function') return;
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+    this.loadingBuffers = true;
+    const files = {
+      menu: './assets/audio/menu_theme.wav',
+      explosion: './assets/audio/explosion.wav',
+      gun: './assets/audio/gun_punch.wav',
+      victory: './assets/audio/victory.wav',
+    };
+    for (const [key, url] of Object.entries(files)) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : null))
+        .then((ab) => (ab && this.ctx ? this.ctx.decodeAudioData(ab) : null))
+        .then((decoded) => {
+          if (!decoded) return;
+          this.buffers[key] = decoded;
+          if (key === 'menu' && this.menuMusicWant && this.musicEnabled && !this.muted && !this.menuMusicSource) {
+            this.startWavMenuLoop();
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  startWavMenuLoop() {
+    if (!this.ctx || !this.buffers.menu || this.menuMusicSource || this.muted || !this.menuMusicWant) return;
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.buffers.menu;
+    src.loop = true;
+    const gain = this.ctx.createGain();
+    gain.gain.value = 0.24;
+    src.connect(gain);
+    gain.connect(this.dryGain);
+    src.start(0);
+    this.menuMusicSource = src;
+  }
+
+  playBufferCue(key, volume = 0.35, rate = 1.0, withReverb = false) {
+    const buf = this.buffers[key];
+    if (!this.ctx || !buf || !this.dryGain) return false;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    const gain = this.ctx.createGain();
+    gain.gain.value = Math.max(0.01, volume);
+    src.connect(gain);
+    gain.connect(this.dryGain);
+    if (withReverb && this.wetGain) gain.connect(this.wetGain);
+    src.start(0);
+    return true;
   }
 
   ensureContext() {
@@ -31,6 +91,7 @@ class SoundEngine {
       this.ctx = new AC();
       this.noiseBuffer = this.createNoiseBuffer(1.5);
       this.setupMasterGraph();
+      this.preloadAudioAssets();
     }
     if (this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -113,6 +174,10 @@ class SoundEngine {
       this.stopMusicLoop();
       return;
     }
+    if (this.buffers.menu && this.ctx) {
+      this.startWavMenuLoop();
+      return;
+    }
     if (this.musicTimer) return;
     this.musicTimer = setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.menuMusicWant) return;
@@ -139,6 +204,10 @@ class SoundEngine {
   }
 
   stopMusicLoop() {
+    if (this.menuMusicSource) {
+      try { this.menuMusicSource.stop(); } catch { /* ignore */ }
+      this.menuMusicSource = null;
+    }
     if (this.musicTimer) {
       clearInterval(this.musicTimer);
       this.musicTimer = null;
@@ -150,6 +219,10 @@ class SoundEngine {
     if (!ctx || distanceFactor <= 0.04) return;
     const now = ctx.currentTime;
     const vol = Math.min(1, distanceFactor) * 0.36;
+    if (weaponId !== 'phasr' && weaponId !== 'flame' && weaponId !== 'emp') {
+      const pitch = weaponId === 'uzi' || weaponId === 'tec9' ? 1.24 : weaponId === 'm93ba' ? 0.78 : 0.94 + Math.random() * 0.12;
+      this.playBufferCue('gun', vol * 0.55, pitch, false);
+    }
 
     if (weaponId === 'phasr') {
       this.playTone(1480, 190, 0.16, 'sawtooth', vol * 0.65, now, true);
@@ -242,6 +315,7 @@ class SoundEngine {
     if (!ctx || distanceFactor <= 0.04) return;
     const now = ctx.currentTime;
     const vol = Math.min(1, distanceFactor) * 0.58;
+    this.playBufferCue('explosion', vol * 0.95, 0.92 + Math.random() * 0.16, true);
     // Deep sub bass slam + heavy lowpassed crack + debris scatter tail
     this.playTone(108, 24, 0.52, 'sine', vol * 1.05, now, true);
     this.playTone(74, 28, 0.36, 'triangle', vol * 0.7, now, true);
@@ -343,6 +417,7 @@ class SoundEngine {
   playVictory() {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    if (this.playBufferCue('victory', 0.42, 1.0, true)) return;
     const now = ctx.currentTime;
     [392, 493.88, 587.33, 783.99].forEach((f, idx) => {
       this.playTone(f, f * 1.01, 0.22, 'triangle', 0.14, now + idx * 0.085, true);

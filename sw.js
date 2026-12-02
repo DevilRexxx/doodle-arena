@@ -1,10 +1,19 @@
-const CACHE_NAME = 'doodle-arena-mod-v4';
+const CACHE_NAME = 'doodle-arena-mod-v5';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
+  './assets/bg_home.jpg',
+  './assets/bg_jungle.jpg',
+  './assets/bg_desert.jpg',
+  './assets/bg_snow.jpg',
+  './assets/bg_moon.jpg',
+  './assets/audio/menu_theme.wav',
+  './assets/audio/explosion.wav',
+  './assets/audio/gun_punch.wav',
+  './assets/audio/victory.wav',
   './src/style.css',
   './src/main.js',
   './src/data/gameData.js',
