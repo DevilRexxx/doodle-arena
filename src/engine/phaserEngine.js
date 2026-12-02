@@ -304,6 +304,10 @@ export class PhaserArenaBridge {
           av.beard || 'stubble',
           av.eyewear || 'classic',
           av.pack || 'twin',
+          av.gender || 'male',
+          av.gloves || 'tactical',
+          av.boots || 'combat',
+          av.hero || 'none',
         ].join('|');
       }
 
@@ -312,18 +316,19 @@ export class PhaserArenaBridge {
         this.bakedParts.add(avKey);
         const av = s.avatar || {};
         const suit = bridge.art.SUIT_PRESETS[av.suit] || bridge.art.SUIT_PRESETS.olive;
-        const packId = av.pack || 'twin';
+        const packId = av.hero && av.hero !== 'none' ? 'none' : (av.pack || 'twin');
 
-        this.makeCanvasTex(`pack_${avKey}`, 64, 64, (g) => {
-          g.translate(32, 32);
+        this.makeCanvasTex(`pack_${avKey}`, 96, 96, (g) => {
+          g.translate(48, 48);
+          bridge.art.drawHeroBack(g, av.hero || 'none', 1, 0, av);
           bridge.art.drawJetpack(g, 1, 0, packId, false, 100, 100, 0);
         });
-        this.makeCanvasTex(`torso_${avKey}`, 56, 56, (g) => {
-          g.translate(28, 28);
-          bridge.art.drawCommandoTorso(g, 1, 0, suit);
+        this.makeCanvasTex(`torso_${avKey}`, 64, 64, (g) => {
+          g.translate(32, 32);
+          bridge.art.drawCommandoTorso(g, 1, 0, suit, av);
         });
-        this.makeCanvasTex(`head_${avKey}`, 64, 72, (g) => {
-          g.translate(32, 46);
+        this.makeCanvasTex(`head_${avKey}`, 96, 72, (g) => {
+          g.translate(48, 46);
           bridge.art.drawCommandoHead(g, 1, 0, suit, av, 0);
         });
       }
@@ -353,7 +358,7 @@ export class PhaserArenaBridge {
             .setVisible(false);
           const hpGfx = this.add.graphics();
           const nameTxt = this.add.text(0, -45, s.name || 'Commando', {
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: '"Noto Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif',
             fontSize: '11px',
             fontStyle: 'bold',
             color: s.isPlayer ? '#86efac' : '#f8fafc',
@@ -361,7 +366,7 @@ export class PhaserArenaBridge {
             strokeThickness: 3,
           }).setOrigin(0.5, 0.5);
           const chatTxt = this.add.text(0, -64, '', {
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: '"Noto Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif',
             fontSize: '10.5px',
             fontStyle: 'bold',
             color: '#f8fafc',
@@ -418,8 +423,14 @@ export class PhaserArenaBridge {
           const sWalk = lerp(s.prevWalkPhase ?? (s.walkPhase || 0), s.walkPhase || 0);
           const facing = Math.cos(sAim) >= 0 ? 1 : -1;
 
-          node.cont.setPosition(sx, sy);
-          node.cont.setScale(s.crouching ? 0.94 : 1, s.crouching ? 0.85 : 1);
+          const runAmt = s.grounded ? Math.min(1, Math.abs(s.vx) / 190) : 0;
+          const bob = runAmt > 0.08 ? -Math.abs(Math.sin(sWalk)) * 1.7 * runAmt : 0;
+          const squash = s.landSquash || 0;
+          node.cont.setPosition(sx, sy + bob + squash * 2.6);
+          node.cont.setScale(
+            (s.crouching ? 0.94 : 1) * (1 + squash * 0.07),
+            (s.crouching ? 0.85 : 1) * (1 - squash * 0.13),
+          );
           node.cont.setRotation(sLean);
 
           node.shadow.setVisible(s.grounded);
@@ -522,7 +533,7 @@ export class PhaserArenaBridge {
           const ring = this.add.image(0, 0, 'fx_glow').setBlendMode(Phaser.BlendModes.ADD).setScale(0.95).setTint(0x38bdf8);
           const img = this.add.image(0, 0, 'wpn_uzi').setScale(0.75);
           const lbl = this.add.text(0, -24, '', {
-            fontFamily: 'system-ui, sans-serif',
+            fontFamily: '"Noto Sans", "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif',
             fontSize: '10px',
             fontStyle: 'bold',
             color: '#fde047',
@@ -697,7 +708,7 @@ export class PhaserArenaBridge {
         const floats = game.floatTexts || [];
         while (this.floatTextsPool.length < floats.length) {
           const tObj = this.add.text(0, 0, '', {
-            fontFamily: 'Impact, system-ui, sans-serif',
+            fontFamily: 'Impact, "Noto Sans Bengali", "Noto Sans Devanagari", system-ui, sans-serif',
             fontSize: '13px',
             color: '#ffffff',
             stroke: '#111111',
@@ -747,7 +758,7 @@ export class PhaserArenaBridge {
         for (const sp of this.mapSprites) sp.setVisible(true);
         if (this.bgSprite) this.bgSprite.setVisible(true);
 
-        this.cameras.main.setZoom(Math.max(0.2, camZ));
+        this.cameras.main.setZoom(Math.max(0.1, camZ));
         this.cameras.main.centerOn(camX, camY);
 
         this.syncPickupsAndGrenades(game, alpha);

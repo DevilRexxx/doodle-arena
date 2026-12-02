@@ -102,7 +102,7 @@
         <div id="custLeftStick" class="cust-stick hidden" title="Drag Move Joystick"><span>🕹 MOVE</span></div>
         <div id="custRightStick" class="cust-stick aim hidden" title="Drag Aim Stick"><span>🎯 AIM</span></div>
         <button id="tPickup" class="t-btn t-pickup hidden">✋ GET WEAPON</button>
-        <button id="tZoom" class="t-btn t-zoom">🔍 <span id="zoomValTouch">1x</span></button>
+        <button id="tZoom" class="t-btn t-zoom" title="Zoom out to see more of the map">🔭 <span id="zoomValTouch">1x</span></button>
         <button id="tMelee" class="t-btn danger t-melee" title="Melee">🔪</button>
         <button id="tNade" class="t-btn warn t-nade" title="Throw Grenade">💣</button>
         <button id="tSwap" class="t-btn t-swap" title="Swap Weapon">⇄</button>
@@ -114,7 +114,7 @@
       <!-- PC Bottom Bar -->
       <div id="pcBottomBar" class="hud-bottom">
         <div class="weapon-hud">
-          <button id="btnZoom" class="hud-chip">🔍 Scope <span id="zoomVal">1x</span> [Z]</button>
+          <button id="btnZoom" class="hud-chip" title="Cycle view: 1x normal, higher = zoom out">🔭 View <span id="zoomVal">1x</span> [Z]</button>
           <span class="hud-chip hint-chip">A/D Move • W/Space/R-Click Jet • L-Click Shoot • E Pickup • Q Swap • R Reload • F Melee • G/C Grenade</span>
         </div>
       </div>
@@ -183,8 +183,9 @@
               </g>
             </svg>
             <div class="mm-title-stack">
-              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
+              <div class="mm-title" id="homeGameTitle">DOODLE ARENA 2D</div>
               <div class="mm-subtitle">CYBER TACTICAL COMBAT</div>
+              <div class="mm-credit">CREATED BY <b>DevilRexxx</b></div>
             </div>
           </div>
 
@@ -263,7 +264,7 @@
               </button>
             </div>
 
-            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
+            <div class="lobby-credit-line">Tactical Combat Edition • Created by <b class="credit-dev">DevilRexxx</b></div>
           </div>
         </div>
       </div>
@@ -284,7 +285,7 @@
           <div class="studio-left">
             <div class="name-edit-row">
               <label for="avatarNameInput">CALLSIGN</label>
-              <input id="avatarNameInput" type="text" maxlength="14" value="Commando" placeholder="Enter Name..." />
+              <input id="avatarNameInput" type="text" maxlength="80" value="Commando" placeholder="Name in any language..." lang="mul" />
             </div>
 
             <div class="studio-preview-box">
@@ -299,10 +300,14 @@
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
               <button data-tab="suit" class="active">Dress</button>
+              <button data-tab="hero">Superhero</button>
+              <button data-tab="gender">Male/Female</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
               <button data-tab="beard">Beard</button>
               <button data-tab="hair">Hair</button>
+              <button data-tab="gloves">Gloves</button>
+              <button data-tab="boots">Boots</button>
               <button data-tab="skin">Skin</button>
               <button data-tab="pack">Jetpack</button>
             </div>
@@ -467,7 +472,7 @@
             <div class="multi-card">
               <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
               <div class="mc-row">
-                <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
+                <input id="multiNameInput" type="text" maxlength="80" placeholder="Name in any language..." lang="mul" />
                 <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
               </div>
             </div>
@@ -591,6 +596,11 @@
             <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
             <strong id="valHudOpacity">100%</strong>
           </div>
+          <div class="set-row title-set-row">
+            <span>Game Title <small>(any language)</small></span>
+            <input id="setGameTitle" type="text" maxlength="96" lang="mul" value="DOODLE ARENA 2D" placeholder="Write the game name..." />
+            <button id="btnResetGameTitle" type="button" class="btn secondary tiny" title="Reset title">↺</button>
+          </div>
           <div class="custom-music-box">
             <div class="music-box-hdr">🎵 CUSTOM MUSIC FROM PHONE (.MP3 / .WAV / .M4A)</div>
             <div class="music-pick-row">
@@ -668,7 +678,7 @@
           <div class="secret-tool-row">
             <label>🎭 Copy / Spoof:</label>
             <select id="secretTargetSelect"><option value="">Custom Name Only</option></select>
-            <input id="secretSpoofName" type="text" maxlength="14" placeholder="Spoof Name..." style="max-width:118px" />
+            <input id="secretSpoofName" type="text" maxlength="80" placeholder="Spoof Name..." lang="mul" style="max-width:118px" />
             <button id="btnSecretApplySpoof" class="btn primary tiny">APPLY</button>
           </div>
         </div>

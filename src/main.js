@@ -4,18 +4,23 @@ import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
 import {
   AVATAR_PRESETS,
   BEARD_OPTIONS,
+  BOOT_OPTIONS,
   drawCommandoFigure,
   EYE_OPTIONS,
   GameRenderer,
+  GENDER_OPTIONS,
+  GLOVE_OPTIONS,
   HAIR_COLORS,
   HAIR_OPTIONS,
   HAT_OPTIONS,
+  HERO_PRESETS,
+  HERO_OPTIONS,
   PACK_OPTIONS,
   renderMapThumbnail,
   SKIN_TONES,
   SUIT_PRESETS,
 } from './engine/renderer.js';
-import { GameEngine } from './engine/game.js';
+import { GameEngine, cleanDisplayName } from './engine/game.js';
 import { randomRoomCode, RoomNetwork } from './net/roomNet.js';
 
 const stageEl = document.getElementById('stage');
@@ -74,6 +79,7 @@ const hairColorRow = document.getElementById('hairColorRow');
 const STORAGE_KEY = 'doodle_arena_profile_v2';
 const DEFAULT_PROFILE = {
   name: 'Commando',
+  gameTitle: 'DOODLE ARENA 2D',
   xp: 0,
   kills: 0,
   matches: 0,
@@ -107,6 +113,10 @@ const DEFAULT_PROFILE = {
     eyewear: 'classic',
     beard: 'stubble',
     pack: 'twin',
+    gender: 'male',
+    gloves: 'tactical',
+    boots: 'combat',
+    hero: 'none',
   },
 };
 
@@ -159,6 +169,24 @@ if (profile.starter && [...starterSelect.options].some((o) => o.value === profil
   starterSelect.value = profile.starter;
 }
 avatarNameInput.value = profile.name || 'Commando';
+
+const GAME_TITLE_DEFAULT = 'DOODLE ARENA 2D';
+function cleanGameTitle(value) {
+  const chars = Array.from(String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim());
+  return chars.slice(0, 28).join('').trim();
+}
+function effectiveGameTitle() {
+  return cleanGameTitle(profile.gameTitle) || GAME_TITLE_DEFAULT;
+}
+function syncGameTitle() {
+  const title = effectiveGameTitle();
+  const el = document.getElementById('homeGameTitle');
+  if (el) el.textContent = title;
+  document.title = `${title} — Battle Arena`;
+  const inp = document.getElementById('setGameTitle');
+  if (inp && document.activeElement !== inp) inp.value = cleanGameTitle(profile.gameTitle);
+}
+syncGameTitle();
 
 function syncHomeRankCard() {
   const xp = profile.xp || 0;
@@ -214,7 +242,7 @@ avatarStudioCanvas.addEventListener('mousemove', (e) => {
 });
 
 avatarNameInput.addEventListener('input', () => {
-  profile.name = avatarNameInput.value.slice(0, 14) || 'Commando';
+  profile.name = cleanDisplayName(avatarNameInput.value);
   if (multiNameInput) multiNameInput.value = profile.name;
   saveProfile();
   syncHomeRankCard();
@@ -229,7 +257,14 @@ AVATAR_PRESETS.forEach((p) => {
   btn.className = 'preset-pill';
   btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    profile.avatar = { ...p.avatar };
+    profile.avatar = {
+      ...profile.avatar,
+      ...p.avatar,
+      hero: p.avatar.hero || 'none',
+      gender: p.avatar.gender || 'male',
+      gloves: p.avatar.gloves || 'tactical',
+      boots: p.avatar.boots || 'combat',
+    };
     saveProfile();
     renderAvatarGrid();
   });
@@ -266,7 +301,11 @@ function renderHairColorSwatches() {
 }
 
 function getTabItems(tab) {
-  if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
+  if (tab === 'suit') return Object.entries(SUIT_PRESETS).filter(([id]) => !id.startsWith('hero')).map(([id, s]) => ({ id, name: s.name }));
+  if (tab === 'hero') return HERO_OPTIONS;
+  if (tab === 'gender') return GENDER_OPTIONS;
+  if (tab === 'gloves') return GLOVE_OPTIONS;
+  if (tab === 'boots') return BOOT_OPTIONS;
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
   if (tab === 'hair') return HAIR_OPTIONS;
@@ -274,6 +313,24 @@ function getTabItems(tab) {
   if (tab === 'beard') return BEARD_OPTIONS;
   if (tab === 'pack') return PACK_OPTIONS;
   return [];
+}
+
+// Apply a full superhero costume (palette + matching gear defaults).
+function applyHeroToAvatar(avatar, heroId) {
+  const hero = HERO_PRESETS[heroId];
+  if (!hero) { avatar.hero = 'none'; return avatar; }
+  avatar.hero = heroId;
+  avatar.suit = hero.suit;
+  avatar.gender = hero.gender || 'male';
+  avatar.hat = 'none';
+  avatar.beard = 'clean';
+  avatar.eyewear = 'classic';
+  avatar.pack = heroId === 'ironman' ? 'nitro' : heroId === 'batman' || heroId === 'ghostrider' ? 'stealth' : 'twin';
+  avatar.gloves = heroId === 'ironman' ? 'energy' : heroId === 'hulk' ? 'none' : 'armored';
+  avatar.boots = 'hero';
+  avatar.hair = hero.gender === 'female' ? 'bob' : (heroId === 'hulk' || heroId === 'thanos' ? 'none' : 'short');
+  avatar.hairColor = heroId === 'thor' ? 'blonde' : heroId === 'joker' ? 'black' : heroId === 'blackwidow' ? 'red' : heroId === 'superman' ? 'black' : 'black';
+  return avatar;
 }
 
 function renderAvatarGrid() {
@@ -288,18 +345,20 @@ function renderAvatarGrid() {
     card.className = 'part-card' + (currentVal === item.id ? ' active' : '');
 
     const c = document.createElement('canvas');
-    c.width = 68;
-    c.height = 54;
+    c.width = 74;
+    c.height = 60;
     const g = c.getContext('2d');
     const tempAvatar = { ...profile.avatar, [activeAvatarTab]: item.id };
+    if (activeAvatarTab === 'hero' && item.id !== 'none') applyHeroToAvatar(tempAvatar, item.id);
     // Auto-show bare hair when picking hairstyles
     if (activeAvatarTab === 'hair' && tempAvatar.hat !== 'none' && tempAvatar.hat !== 'bandana') {
       tempAvatar.hat = 'none';
     }
     g.save();
-    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18 : 0.92;
-    const offsetY = zoom > 1 ? 48 : 34;
-    g.translate(34, offsetY);
+    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18
+      : activeAvatarTab === 'hero' ? 0.86 : 0.92;
+    const offsetY = zoom > 1 ? 52 : 38;
+    g.translate(37, offsetY);
     g.scale(zoom, zoom);
     drawCommandoFigure(g, {
       x: 0,
@@ -308,7 +367,7 @@ function renderAvatarGrid() {
       grounded: true,
       elapsed: 0.4,
       avatar: tempAvatar,
-      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' ? 'uzi' : null,
+      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' || activeAvatarTab === 'hero' ? 'uzi' : null,
     });
     g.restore();
 
@@ -316,7 +375,14 @@ function renderAvatarGrid() {
     lbl.textContent = item.name;
     card.append(c, lbl);
     card.addEventListener('click', () => {
-      profile.avatar[activeAvatarTab] = item.id;
+      if (activeAvatarTab === 'hero') {
+        applyHeroToAvatar(profile.avatar, item.id);
+      } else {
+        if (['suit', 'hat', 'hair', 'eyewear', 'beard', 'skin'].includes(activeAvatarTab)) {
+          profile.avatar.hero = 'none';
+        }
+        profile.avatar[activeAvatarTab] = item.id;
+      }
       if (activeAvatarTab === 'hair' && item.id !== 'none' && profile.avatar.hat !== 'none' && profile.avatar.hat !== 'bandana') {
         profile.avatar.hat = 'none';
       }
@@ -331,25 +397,29 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   profile.avatar = {
     skin: pick(Object.keys(SKIN_TONES)),
-    suit: pick(Object.keys(SUIT_PRESETS)),
+    suit: pick(Object.keys(SUIT_PRESETS).filter((id) => !id.startsWith('hero'))),
     hat: pick(HAT_OPTIONS).id,
     hair: pick(HAIR_OPTIONS).id,
     hairColor: pick(Object.keys(HAIR_COLORS)),
     eyewear: pick(EYE_OPTIONS).id,
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
+    gender: pick(GENDER_OPTIONS).id,
+    gloves: pick(GLOVE_OPTIONS).id,
+    boots: pick(BOOT_OPTIONS).id,
+    hero: 'none',
   };
   saveProfile();
   renderAvatarGrid();
 });
 
 document.getElementById('btnAvatarSave').addEventListener('click', () => {
-  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
+  profile.name = cleanDisplayName(avatarNameInput.value);
   saveProfile();
   showScreen('home');
 });
 document.getElementById('btnAvatarBack').addEventListener('click', () => {
-  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
+  profile.name = cleanDisplayName(avatarNameInput.value);
   saveProfile();
   showScreen('home');
 });
@@ -827,7 +897,7 @@ const multiNameInput = document.getElementById('multiNameInput');
 if (multiNameInput) {
   multiNameInput.value = profile.name || 'Commando';
   multiNameInput.addEventListener('input', () => {
-    profile.name = multiNameInput.value.slice(0, 14) || 'Commando';
+    profile.name = cleanDisplayName(multiNameInput.value);
     avatarNameInput.value = profile.name;
     saveProfile();
     syncHomeRankCard();
@@ -1280,6 +1350,20 @@ document.getElementById('btnClearBattleMusic')?.addEventListener('click', async 
   syncCustomMusicLabels();
 });
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
+
+// Global game title — freely editable in any language/script.
+document.getElementById('setGameTitle')?.addEventListener('input', (e) => {
+  profile.gameTitle = cleanGameTitle(e.target.value);
+  saveProfile();
+  syncGameTitle();
+});
+document.getElementById('btnResetGameTitle')?.addEventListener('click', () => {
+  profile.gameTitle = '';
+  saveProfile();
+  const inp = document.getElementById('setGameTitle');
+  if (inp) inp.value = '';
+  syncGameTitle();
+});
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   openSettings('playing');
@@ -1476,7 +1560,7 @@ document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => 
   const targetSoldier = tgtId ? game.soldiers.find((s) => String(s.id) === tgtId) : null;
   const nextName = customNm || targetSoldier?.name || profile.name;
   const nextAvatar = targetSoldier?.avatar ? { ...targetSoldier.avatar } : null;
-  profile.name = nextName.slice(0, 14);
+  profile.name = cleanDisplayName(nextName);
   if (nextAvatar) profile.avatar = nextAvatar;
   avatarNameInput.value = profile.name;
   if (multiNameInput) multiNameInput.value = profile.name;

@@ -23,6 +23,14 @@ const BOT_COLORS = [
 
 const NADE_ORDER = ['fragnade', 'gasnade', 'proxynade', 'empnade'];
 
+// Display names accept every script/emoji. Only strip control characters and
+// clamp by code points so Bengali, Arabic, Chinese, etc. are never mangled.
+export function cleanDisplayName(value, fallback = 'Commando') {
+  const chars = Array.from(String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim());
+  const out = chars.slice(0, 24).join('').trim();
+  return out || fallback;
+}
+
 function makeWeaponInstance(id) {
   const stats = WEAPONS[id] || WEAPONS.deagle;
   return {
@@ -166,7 +174,7 @@ export class GameEngine {
   }
 
   impersonateSoldier(name, avatar) {
-    const cleanName = (name || this.playerName || 'Commando').trim().slice(0, 14) || 'Commando';
+    const cleanName = cleanDisplayName(name || this.playerName);
     this.playerName = cleanName;
     if (avatar) this.playerAvatar = { ...this.playerAvatar, ...avatar };
     if (this.player) {
@@ -209,7 +217,7 @@ export class GameEngine {
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
     this.starterWeapon = starterWeapon || 'uzi';
-    this.playerName = (playerName || 'Commando').trim().slice(0, 14) || 'Commando';
+    this.playerName = cleanDisplayName(playerName);
     this.playerAvatar = avatar || { skin: 'peach', suit: 'olive', hat: 'helmet', eyewear: 'classic', beard: 'stubble', pack: 'twin' };
 
     this.soldiers = [];
@@ -329,7 +337,7 @@ export class GameEngine {
       const isMe = p.peerId === localPeerId;
       const s = this.createSoldier({
         id: idx,
-        name: (p.name || `Player ${idx + 1}`).slice(0, 14),
+        name: cleanDisplayName(p.name, `Player ${idx + 1}`),
         isPlayer: isMe,
         color: isMe ? '#4f8f46' : c.body,
         helmetColor: isMe ? '#315c2b' : c.helmet,
@@ -460,6 +468,8 @@ export class GameEngine {
       prevLeanAngle: 0,
       walkPhase: 0,
       prevWalkPhase: 0,
+      landSquash: 0,
+      stepMark: 0,
       weapons: [primary, secondary],
       activeSlot: 0,
       dualWeapon: null,
@@ -944,9 +954,38 @@ export class GameEngine {
 
     if (s.vy > 760) s.vy = 760;
 
+    const wasGrounded = s.grounded;
+    const impactVy = s.vy;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
+
+    // Landing impact: squash the silhouette and kick up a dust ring.
+    if (!wasGrounded && s.grounded && impactVy > 180) {
+      const power = Math.min(1, impactVy / 820);
+      s.landSquash = Math.max(s.landSquash || 0, 0.35 + power * 0.65);
+      const dustCount = 5 + Math.round(power * 9);
+      for (let d = 0; d < dustCount; d++) {
+        const ang = Math.PI + (Math.random() - 0.5) * Math.PI * 1.35;
+        const spd = 26 + Math.random() * 95 * power;
+        this.particles.push({
+          x: s.x + (Math.random() - 0.5) * 14,
+          y: s.y + (s.crouching ? 13 : 22),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd * 0.45 - 6,
+          size: 2.2 + Math.random() * 3.4 * power,
+          color: `rgba(182, 170, 148, ${0.26 + power * 0.3})`,
+          life: 0.3 + Math.random() * 0.28,
+          maxLife: 0.58,
+          gravity: 145,
+        });
+      }
+      if (s.isPlayer && impactVy > 420) {
+        this.shake = Math.max(this.shake, Math.min(7.5, impactVy * 0.012));
+      }
+      sfx.playLand?.(power);
+    }
+    s.landSquash = Math.max(0, (s.landSquash || 0) - dt * 4.4);
 
     // Free Sky & Abyss Zone: generous vertical airspace (-480px sky, +420px below map)
     const mapMaxH = this.map.height * this.map.tileSize;
@@ -970,16 +1009,21 @@ export class GameEngine {
     // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
       s.walkPhase += Math.abs(s.vx) * dt * 0.085;
-      if (Math.abs(s.vx) > 135 && Math.random() < 0.22) {
+      // Dust puffs sync to real footfalls instead of random noise.
+      const stepMark = Math.floor(s.walkPhase / Math.PI);
+      if (stepMark !== s.stepMark && Math.abs(s.vx) > 118) {
+        s.stepMark = stepMark;
+        const side = Math.cos(s.aimAngle) >= 0 ? 1 : -1;
         this.particles.push({
-          x: s.x - Math.sign(s.vx) * 6 + (Math.random() - 0.5) * 6,
+          x: s.x - Math.sign(s.vx) * 5 + side * (Math.random() - 0.5) * 6,
           y: s.y + (s.crouching ? 14 : 23),
-          vx: -s.vx * 0.16 + (Math.random() - 0.5) * 20,
-          vy: -14 - Math.random() * 20,
-          size: 2.5 + Math.random() * 2.5,
-          color: 'rgba(185, 175, 155, 0.45)',
-          life: 0.24,
-          maxLife: 0.24,
+          vx: -Math.sign(s.vx) * (10 + Math.random() * 16),
+          vy: -8 - Math.random() * 13,
+          size: 2.2 + Math.random() * 2.2,
+          color: 'rgba(185, 175, 155, 0.38)',
+          life: 0.22,
+          maxLife: 0.3,
+          gravity: 220,
         });
       }
     } else if (s.grounded) {
@@ -1879,6 +1923,7 @@ export class GameEngine {
         this.particles.splice(i, 1);
         continue;
       }
+      if (pt.gravity) pt.vy += pt.gravity * dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
     }
@@ -1925,18 +1970,22 @@ export class GameEngine {
 
   getZoomConfig(wpnId) {
     const st = WEAPONS[wpnId] || WEAPONS.deagle;
-    const rawL = Array.isArray(st.zoomLabels) && st.zoomLabels.length ? st.zoomLabels : [1, 2, 3];
-    // Always expose 3 stages (4 for high-power optics) and convert the data
-    // labels into real camera magnifications. Zooming in must show a larger
-    // world, not the old inverted zoom-out behaviour.
-    const stages = rawL.length >= 4 ? 4 : 3;
-    const maxZoom = Math.min(3, Math.max(2, Number(rawL[rawL.length - 1]) || 3));
+    const range = Math.max(1, Number(st.range) || 500);
+    // 1x is the normal view. Every extra stage pulls the camera *back* so the
+    // whole battlefield fits on screen. Longer-range optics unlock deeper
+    // pull-backs (a sniper can read the full map, a shotgun cannot).
+    let maxOut = 2;
+    if (range >= 1200) maxOut = 6;
+    else if (range >= 900) maxOut = 5;
+    else if (range >= 650) maxOut = 4;
+    else if (range >= 400) maxOut = 3;
+    const labels = [];
     const scales = [];
-    for (let i = 0; i < stages; i++) {
-      const t = i / Math.max(1, stages - 1);
-      scales.push(Number((1 + (maxZoom - 1) * t).toFixed(2)));
+    for (let i = 0; i < maxOut; i++) {
+      labels.push(i + 1);
+      scales.push(Number((1 / (i + 1)).toFixed(3)));
     }
-    return { scales, labels: scales };
+    return { scales, labels, maxOut };
   }
 
   showChatBubble(senderName, text, peerId = null) {
@@ -1953,11 +2002,11 @@ export class GameEngine {
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
-    const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
+    const boost = Math.max(1, Number(this.mods.zoomBoost) || 1);
+    const baseScale = Math.max(0.12, (scales[idx] || 1) / boost);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
-    const vw = this.renderer.viewW || 960;
-    this.camera.targetZoom = baseScale * (vw < 720 ? 0.88 : 1.0);
+    this.camera.targetZoom = baseScale;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
     const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;
