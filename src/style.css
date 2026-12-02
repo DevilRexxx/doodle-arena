@@ -74,6 +74,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   flex-direction: column;
   justify-content: space-between;
   padding: 8px 12px;
+  /* Same stacking issue as .menu-shell: the canvas HUD (#uiCanvas, z-index 2)
+     must stay below the DOM HUD, otherwise HP/ammo/pause buttons vanish. */
+  z-index: 3;
 }
 
 .hud-top {
