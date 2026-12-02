@@ -375,7 +375,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .t-pickup {
   left: 50%;
   transform: translateX(-50%);
-  bottom: 44px;
+  bottom: 54px;
   width: auto;
   height: 44px;
   padding: 0 22px;
@@ -3813,9 +3813,9 @@ function findClearPoint(map, x, y, radius = 20) {
 
 
 const DIFFICULTY_CFG = {
-  recruit: { aimJitter: 0.28, fireIntervalMult: 1.55, reaction: 0.48, grenadeChance: 0.06, jetSkill: 0.55, speedScale: 0.72 },
-  veteran: { aimJitter: 0.14, fireIntervalMult: 1.15, reaction: 0.28, grenadeChance: 0.16, jetSkill: 0.76, speedScale: 0.84 },
-  elite:   { aimJitter: 0.07, fireIntervalMult: 0.96, reaction: 0.15, grenadeChance: 0.26, jetSkill: 0.88, speedScale: 0.92 },
+  recruit: { aimJitter: 0.36, fireIntervalMult: 1.85, reaction: 0.56, grenadeChance: 0.05, jetSkill: 0.52, speedScale: 0.72, turnRate: 5.5 },
+  veteran: { aimJitter: 0.22, fireIntervalMult: 1.38, reaction: 0.34, grenadeChance: 0.14, jetSkill: 0.74, speedScale: 0.84, turnRate: 7.5 },
+  elite:   { aimJitter: 0.11, fireIntervalMult: 1.08, reaction: 0.18, grenadeChance: 0.24, jetSkill: 0.86, speedScale: 0.92, turnRate: 10.5 },
 };
 
 const WEAPON_SCORE = {
@@ -4000,15 +4000,16 @@ function updateAIController(bot, dt, game) {
     const tx = target.x + target.vx * leadT * 0.55;
     const ty = target.y - 6 + target.vy * leadT * 0.45;
     const desiredAngle = Math.atan2(ty - (bot.y - 6), tx - bot.x) + ai.aimNoise;
-    ai.aimAngle = desiredAngle;
+    const da = Math.atan2(Math.sin(desiredAngle - ai.aimAngle), Math.cos(desiredAngle - ai.aimAngle));
+    ai.aimAngle += da * Math.min(1, dt * cfg.turnRate);
 
     if (targetVisible) {
       if (targetDist < 48 && bot.meleeTimer <= 0) {
         ai.melee = true;
-      } else if (targetDist <= (activeStats?.range || 650) + 120) {
-        // Respect bot burst cadence
-        const cycle = (game.elapsed + bot.id * 0.37) % (0.85 * cfg.fireIntervalMult);
-        ai.shoot = cycle < 0.65 || activeWeapon?.id === 'm93ba' || activeWeapon?.id === 'shotgun';
+      } else if (targetDist <= (activeStats?.range || 650) + 80) {
+        // Respect bot burst cadence cleanly (including sniper/shotgun so bots never instant-snipe)
+        const cycle = (game.elapsed + bot.id * 0.37) % (0.95 * cfg.fireIntervalMult);
+        ai.shoot = Math.abs(da) < 0.35 && cycle < 0.58;
       }
     }
   }
@@ -6874,9 +6875,9 @@ class GameRenderer {
 
   drawTouchSticks(ctx, touch, w, h, hudPrefs = null) {
     const restLeftX = hudPrefs?.leftStick?.x !== undefined ? hudPrefs.leftStick.x * w : 96;
-    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 88;
+    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 98;
     const restRightX = hudPrefs?.rightStick?.x !== undefined ? hudPrefs.rightStick.x * w : w - 96;
-    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 88;
+    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 98;
     const padAlpha = hudPrefs?.opacity ?? 1;
 
     const drawPad = (st, rx, ry, isRight) => {
@@ -6891,8 +6892,8 @@ class GameRenderer {
       // Frosted tactical outer bezel
       ctx.fillStyle = 'rgba(12, 18, 28, 0.44)';
       ctx.strokeStyle = isRight
-        ? (touch.rightFiring ? 'rgba(239, 68, 68, 0.95)' : 'rgba(251, 191, 36, 0.55)')
-        : 'rgba(56, 189, 248, 0.52)';
+        ? (touch.rightFiring ? 'rgba(239, 68, 68, 0.95)' : 'rgba(251, 191, 36, 0.58)')
+        : 'rgba(56, 189, 248, 0.56)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(bx, by, maxR, 0, Math.PI * 2);
@@ -6900,9 +6901,9 @@ class GameRenderer {
       ctx.stroke();
 
       if (isRight) {
-        // Inner AIM-only threshold vs outer FIRE trigger zone
+        // Inner AIM-only threshold vs outer FIRE trigger zone (zero clipped text)
         const fireR = maxR * 0.46;
-        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.85)' : 'rgba(251, 191, 36, 0.55)';
+        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.85)' : 'rgba(251, 191, 36, 0.58)';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -6910,17 +6911,16 @@ class GameRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = touch.rightFiring ? '#fca5a5' : 'rgba(253, 224, 71, 0.72)';
-        ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillStyle = touch.rightFiring ? '#fca5a5' : 'rgba(253, 224, 71, 0.82)';
+        ctx.font = '900 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(touch.rightFiring ? '🔥 FIRING' : 'AIM RING', bx, by - maxR + 13);
-        ctx.fillStyle = 'rgba(248, 113, 113, 0.75)';
-        ctx.fillText('PULL OUT TO SHOOT', bx, by + maxR - 6);
+        ctx.fillText(touch.rightFiring ? '🔥 FIRE' : 'AIM', bx, by - maxR + 15);
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.82)';
+        ctx.fillText('SHOOT', bx, by + maxR - 9);
 
-        // Live laser aim vector beam when aiming
         const aimAng = touch.lastAimAngle ?? 0;
         if (st.active || touch.rightFiring) {
-          ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.7)' : 'rgba(253, 224, 71, 0.45)';
+          ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.72)' : 'rgba(253, 224, 71, 0.5)';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(bx, by);
@@ -6928,11 +6928,11 @@ class GameRenderer {
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
-        ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+        ctx.font = '900 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ JET', bx, by - maxR + 13);
-        ctx.fillText('▼ CROUCH', bx, by + maxR - 6);
+        ctx.fillText('▲ JET', bx, by - maxR + 15);
+        ctx.fillText('▼ DUCK', bx, by + maxR - 9);
         ctx.fillText('◄', bx - maxR + 11, by + 3.5);
         ctx.fillText('►', bx + maxR - 11, by + 3.5);
       }
@@ -9168,10 +9168,20 @@ function loadProfile() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
     const parsed = JSON.parse(raw);
+    const mergedMods = { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) };
+    if (!parsed.v3Migrated) {
+      mergedMods.unlimitedAmmo = true;
+      mergedMods.unlimitedNitro = true;
+      mergedMods.unlimitedBombs = false;
+      mergedMods.godMode = false;
+      mergedMods.rapidFire = false;
+      mergedMods.superSpeed = false;
+    }
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
-      mods: { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) },
+      v3Migrated: true,
+      mods: mergedMods,
       hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
     };
@@ -9574,8 +9584,13 @@ function syncLandscapeStage() {
   const vh = window.innerHeight;
   isRotatedLandscape = vh > vw;
   stageEl.classList.toggle('stage-rotated', isRotatedLandscape);
-  renderer.viewW = isRotatedLandscape ? vh : vw;
-  renderer.viewH = isRotatedLandscape ? vw : vh;
+  const w = isRotatedLandscape ? vh : vw;
+  const h = isRotatedLandscape ? vw : vh;
+  stageEl.style.width = `${w}px`;
+  stageEl.style.height = `${h}px`;
+  stageEl.style.left = isRotatedLandscape ? `${vw}px` : '0px';
+  renderer.viewW = w;
+  renderer.viewH = h;
 }
 
 function toStageCoords(clientX, clientY) {
@@ -10150,7 +10165,15 @@ document.getElementById('btnInstallApp').addEventListener('click', async () => {
 document.getElementById('btnCloseInstall').addEventListener('click', () => installOverlay.classList.add('hidden'));
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!sessionStorage.getItem('da_sw_refreshed')) {
+      sessionStorage.setItem('da_sw_refreshed', '1');
+      location.reload();
+    }
+  });
 }
 
 const settingsOverlay = document.getElementById('settingsOverlay');

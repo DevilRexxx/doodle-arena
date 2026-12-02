@@ -2,9 +2,9 @@ import { hasLineOfSight, raycastMap } from './physics.js';
 import { WEAPONS } from '../data/gameData.js';
 
 const DIFFICULTY_CFG = {
-  recruit: { aimJitter: 0.28, fireIntervalMult: 1.55, reaction: 0.48, grenadeChance: 0.06, jetSkill: 0.55, speedScale: 0.72 },
-  veteran: { aimJitter: 0.14, fireIntervalMult: 1.15, reaction: 0.28, grenadeChance: 0.16, jetSkill: 0.76, speedScale: 0.84 },
-  elite:   { aimJitter: 0.07, fireIntervalMult: 0.96, reaction: 0.15, grenadeChance: 0.26, jetSkill: 0.88, speedScale: 0.92 },
+  recruit: { aimJitter: 0.36, fireIntervalMult: 1.85, reaction: 0.56, grenadeChance: 0.05, jetSkill: 0.52, speedScale: 0.72, turnRate: 5.5 },
+  veteran: { aimJitter: 0.22, fireIntervalMult: 1.38, reaction: 0.34, grenadeChance: 0.14, jetSkill: 0.74, speedScale: 0.84, turnRate: 7.5 },
+  elite:   { aimJitter: 0.11, fireIntervalMult: 1.08, reaction: 0.18, grenadeChance: 0.24, jetSkill: 0.86, speedScale: 0.92, turnRate: 10.5 },
 };
 
 const WEAPON_SCORE = {
@@ -191,15 +191,16 @@ export function updateAIController(bot, dt, game) {
     const tx = target.x + target.vx * leadT * 0.55;
     const ty = target.y - 6 + target.vy * leadT * 0.45;
     const desiredAngle = Math.atan2(ty - (bot.y - 6), tx - bot.x) + ai.aimNoise;
-    ai.aimAngle = desiredAngle;
+    const da = Math.atan2(Math.sin(desiredAngle - ai.aimAngle), Math.cos(desiredAngle - ai.aimAngle));
+    ai.aimAngle += da * Math.min(1, dt * cfg.turnRate);
 
     if (targetVisible) {
       if (targetDist < 48 && bot.meleeTimer <= 0) {
         ai.melee = true;
-      } else if (targetDist <= (activeStats?.range || 650) + 120) {
-        // Respect bot burst cadence
-        const cycle = (game.elapsed + bot.id * 0.37) % (0.85 * cfg.fireIntervalMult);
-        ai.shoot = cycle < 0.65 || activeWeapon?.id === 'm93ba' || activeWeapon?.id === 'shotgun';
+      } else if (targetDist <= (activeStats?.range || 650) + 80) {
+        // Respect bot burst cadence cleanly (including sniper/shotgun so bots never instant-snipe)
+        const cycle = (game.elapsed + bot.id * 0.37) % (0.95 * cfg.fireIntervalMult);
+        ai.shoot = Math.abs(da) < 0.35 && cycle < 0.58;
       }
     }
   }

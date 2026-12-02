@@ -2238,9 +2238,9 @@ export class GameRenderer {
 
   drawTouchSticks(ctx, touch, w, h, hudPrefs = null) {
     const restLeftX = hudPrefs?.leftStick?.x !== undefined ? hudPrefs.leftStick.x * w : 96;
-    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 88;
+    const restLeftY = hudPrefs?.leftStick?.y !== undefined ? hudPrefs.leftStick.y * h : h - 98;
     const restRightX = hudPrefs?.rightStick?.x !== undefined ? hudPrefs.rightStick.x * w : w - 96;
-    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 88;
+    const restRightY = hudPrefs?.rightStick?.y !== undefined ? hudPrefs.rightStick.y * h : h - 98;
     const padAlpha = hudPrefs?.opacity ?? 1;
 
     const drawPad = (st, rx, ry, isRight) => {
@@ -2255,8 +2255,8 @@ export class GameRenderer {
       // Frosted tactical outer bezel
       ctx.fillStyle = 'rgba(12, 18, 28, 0.44)';
       ctx.strokeStyle = isRight
-        ? (touch.rightFiring ? 'rgba(239, 68, 68, 0.95)' : 'rgba(251, 191, 36, 0.55)')
-        : 'rgba(56, 189, 248, 0.52)';
+        ? (touch.rightFiring ? 'rgba(239, 68, 68, 0.95)' : 'rgba(251, 191, 36, 0.58)')
+        : 'rgba(56, 189, 248, 0.56)';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(bx, by, maxR, 0, Math.PI * 2);
@@ -2264,9 +2264,9 @@ export class GameRenderer {
       ctx.stroke();
 
       if (isRight) {
-        // Inner AIM-only threshold vs outer FIRE trigger zone
+        // Inner AIM-only threshold vs outer FIRE trigger zone (zero clipped text)
         const fireR = maxR * 0.46;
-        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.85)' : 'rgba(251, 191, 36, 0.55)';
+        ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.85)' : 'rgba(251, 191, 36, 0.58)';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
         ctx.beginPath();
@@ -2274,17 +2274,16 @@ export class GameRenderer {
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = touch.rightFiring ? '#fca5a5' : 'rgba(253, 224, 71, 0.72)';
-        ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillStyle = touch.rightFiring ? '#fca5a5' : 'rgba(253, 224, 71, 0.82)';
+        ctx.font = '900 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(touch.rightFiring ? '🔥 FIRING' : 'AIM RING', bx, by - maxR + 13);
-        ctx.fillStyle = 'rgba(248, 113, 113, 0.75)';
-        ctx.fillText('PULL OUT TO SHOOT', bx, by + maxR - 6);
+        ctx.fillText(touch.rightFiring ? '🔥 FIRE' : 'AIM', bx, by - maxR + 15);
+        ctx.fillStyle = 'rgba(248, 113, 113, 0.82)';
+        ctx.fillText('SHOOT', bx, by + maxR - 9);
 
-        // Live laser aim vector beam when aiming
         const aimAng = touch.lastAimAngle ?? 0;
         if (st.active || touch.rightFiring) {
-          ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.7)' : 'rgba(253, 224, 71, 0.45)';
+          ctx.strokeStyle = touch.rightFiring ? 'rgba(239, 68, 68, 0.72)' : 'rgba(253, 224, 71, 0.5)';
           ctx.lineWidth = 2.4;
           ctx.beginPath();
           ctx.moveTo(bx, by);
@@ -2292,11 +2291,11 @@ export class GameRenderer {
           ctx.stroke();
         }
       } else {
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.65)';
-        ctx.font = '900 9.5px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+        ctx.font = '900 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ JET', bx, by - maxR + 13);
-        ctx.fillText('▼ CROUCH', bx, by + maxR - 6);
+        ctx.fillText('▲ JET', bx, by - maxR + 15);
+        ctx.fillText('▼ DUCK', bx, by + maxR - 9);
         ctx.fillText('◄', bx - maxR + 11, by + 3.5);
         ctx.fillText('►', bx + maxR - 11, by + 3.5);
       }

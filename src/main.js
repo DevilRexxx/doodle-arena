@@ -114,10 +114,20 @@ function loadProfile() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
     const parsed = JSON.parse(raw);
+    const mergedMods = { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) };
+    if (!parsed.v3Migrated) {
+      mergedMods.unlimitedAmmo = true;
+      mergedMods.unlimitedNitro = true;
+      mergedMods.unlimitedBombs = false;
+      mergedMods.godMode = false;
+      mergedMods.rapidFire = false;
+      mergedMods.superSpeed = false;
+    }
     return {
       ...DEFAULT_PROFILE,
       ...parsed,
-      mods: { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) },
+      v3Migrated: true,
+      mods: mergedMods,
       hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
     };
@@ -520,8 +530,13 @@ function syncLandscapeStage() {
   const vh = window.innerHeight;
   isRotatedLandscape = vh > vw;
   stageEl.classList.toggle('stage-rotated', isRotatedLandscape);
-  renderer.viewW = isRotatedLandscape ? vh : vw;
-  renderer.viewH = isRotatedLandscape ? vw : vh;
+  const w = isRotatedLandscape ? vh : vw;
+  const h = isRotatedLandscape ? vw : vh;
+  stageEl.style.width = `${w}px`;
+  stageEl.style.height = `${h}px`;
+  stageEl.style.left = isRotatedLandscape ? `${vw}px` : '0px';
+  renderer.viewW = w;
+  renderer.viewH = h;
 }
 
 function toStageCoords(clientX, clientY) {
@@ -1096,7 +1111,15 @@ document.getElementById('btnInstallApp').addEventListener('click', async () => {
 document.getElementById('btnCloseInstall').addEventListener('click', () => installOverlay.classList.add('hidden'));
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof location !== 'undefined' && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!sessionStorage.getItem('da_sw_refreshed')) {
+      sessionStorage.setItem('da_sw_refreshed', '1');
+      location.reload();
+    }
+  });
 }
 
 const settingsOverlay = document.getElementById('settingsOverlay');
