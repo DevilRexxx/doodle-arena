@@ -1585,6 +1585,409 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   cursor: pointer;
 }
 
+/* ==================== VISUAL POLISH PASS ==================== */
+/* Glossy top-light sweep on menu buttons */
+.mm-btn { position: relative; overflow: hidden; isolation: isolate; }
+.mm-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.30), rgba(255, 255, 255, 0.02));
+  border-radius: 9px 9px 40% 40% / 9px 9px 16px 16px;
+  pointer-events: none;
+  z-index: 0;
+}
+.mm-btn > * { position: relative; z-index: 1; }
+.mm-btn::after {
+  content: '';
+  position: absolute;
+  top: -60%;
+  left: -35%;
+  width: 40%;
+  height: 220%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: rotate(22deg) translateX(-120%);
+  pointer-events: none;
+  z-index: 0;
+}
+.mm-orange::after { animation: btn-sheen 5.5s ease-in-out infinite; }
+@keyframes btn-sheen {
+  0%, 62% { transform: rotate(22deg) translateX(-120%); }
+  82%, 100% { transform: rotate(22deg) translateX(520%); }
+}
+
+/* HUD glass panels: deeper contrast + subtle rim light */
+.hud-vitals,
+.pro-menu-card,
+.hud-right-top {
+  backdrop-filter: blur(7px) saturate(1.15);
+  -webkit-backdrop-filter: blur(7px) saturate(1.15);
+}
+.hud-vitals {
+  background: linear-gradient(180deg, rgba(52, 62, 52, 0.92), rgba(18, 23, 19, 0.95));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(0, 0, 0, 0.45), 0 4px 14px rgba(0, 0, 0, 0.55);
+  border-color: rgba(8, 11, 15, 0.95);
+}
+.hud-vitals::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 4px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+}
+
+/* Animated sheen inside health / jet bars */
+.bar-fill { position: relative; overflow: hidden; }
+.bar-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 55%);
+  pointer-events: none;
+}
+.bar-fill.hp::after {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 55%),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 13px);
+}
+
+/* Menu deck card gets a faint angled light wash */
+.pro-menu-card {
+  position: relative;
+  overflow: hidden;
+}
+.pro-menu-card::before {
+  content: '';
+  position: absolute;
+  inset: -40% -10% auto;
+  height: 90%;
+  background: radial-gradient(60% 90% at 70% 0%, rgba(120, 190, 255, 0.14), transparent 70%);
+  pointer-events: none;
+}
+
+/* Small HUD chips read as raised metal */
+.mini-hud-btn,
+.ammo-bar-btn,
+.nade-chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Kill feed entries glide in with a soft edge */
+.kill-item {
+  animation: feed-in 0.22s ease-out;
+  background: linear-gradient(180deg, rgba(30, 38, 48, 0.94), rgba(12, 16, 22, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+@keyframes feed-in {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Title glow */
+.mm-title {
+  background: linear-gradient(180deg, #fff6d8 0%, #ffd166 42%, #f59e0b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 0 #0b0e13) drop-shadow(0 0 18px rgba(255, 190, 80, 0.35));
+}
+
+/* ==================================================================== */
+/* ================= ENHANCED VISUAL PASS — HUD & MENU ================ */
+/* ==================================================================== */
+:root {
+  --glass-hi: rgba(255, 255, 255, 0.16);
+  --glass-line: rgba(148, 163, 184, 0.22);
+  --hud-ink: #06090d;
+  --gold: #fbbf24;
+  --gold-hot: #ffd166;
+  --teal: #22d3ee;
+}
+
+/* Subtle cinematic edge frame over the whole HUD */
+.hud::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow:
+    inset 0 0 100px rgba(0, 0, 0, 0.30),
+    inset 0 0 2px rgba(255, 255, 255, 0.10);
+  border-radius: 2px;
+}
+
+/* ---------- Vitals: layered glass with an accent spine ---------- */
+.hud-vitals {
+  width: 198px;
+  padding: 9px 12px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--glass-line);
+  background:
+    linear-gradient(180deg, rgba(38, 48, 46, 0.94), rgba(9, 13, 16, 0.97));
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 var(--glass-hi),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+.hud-vitals::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #ff5a6a, #fbbf24 48%, #38d2ff);
+  opacity: 0.85;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+}
+.hud-vitals::after {
+  content: '';
+  display: block;
+  height: 1px;
+  margin-top: 5px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+}
+.stat-row { gap: 7px; margin-bottom: 6px; }
+.stat-lbl { font-size: 14px; width: 18px; filter: drop-shadow(0 1px 2px #000); }
+.ip-lbl { color: #ff6675; }
+
+/* ---------- Bar tracks: recessed glass with gloss ---------- */
+.bar-track {
+  height: 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #04070a;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.bar-fill { border-radius: 6px; }
+.bar-fill.hp {
+  background: linear-gradient(180deg, #b6ffc4 0%, #48e374 34%, #17a84a 100%);
+  box-shadow: 0 0 12px rgba(72, 227, 116, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.bar-fill.fuel {
+  background: linear-gradient(180deg, #bdf3ff 0%, #38c6f0 34%, #0f7fb8 100%);
+  box-shadow: 0 0 12px rgba(56, 198, 240, 0.40), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+.stat-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  width: 30px;
+  color: #eef6ea;
+  text-shadow: 0 1px 2px #000, 0 0 10px rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- Ammo card: premium weapon plate ---------- */
+.ammo-bar-btn {
+  min-height: 46px;
+  padding: 5px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(251, 191, 36, 0.32);
+  background:
+    linear-gradient(180deg, rgba(32, 40, 50, 0.97), rgba(8, 12, 17, 0.98));
+  box-shadow:
+    0 10px 24px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 26px rgba(251, 191, 36, 0.05);
+  position: relative;
+  gap: 10px;
+}
+.ammo-bar-btn::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.75), transparent);
+  pointer-events: none;
+}
+.hud-wpn-canvas { width: 82px; height: 30px; }
+.wpn-title {
+  font-size: 12.5px;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #e6edf5;
+}
+.wpn-ammo {
+  font-size: 16.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gold);
+  text-shadow: 0 0 12px rgba(251, 191, 36, 0.45), 0 1px 0 #000;
+}
+.reload-track { border-radius: 4px; overflow: hidden; background: #04070a; }
+.reload-fill {
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+}
+.mini-hud-btn {
+  border-radius: 11px;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(180deg, rgba(32, 40, 50, 0.95), rgba(9, 13, 18, 0.97));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.nade-chip {
+  border-color: rgba(74, 222, 128, 0.28);
+  background: linear-gradient(180deg, rgba(24, 44, 34, 0.95), rgba(8, 16, 12, 0.97));
+}
+.nade-chip #nadeVal { color: #bbf7d0; font-weight: 900; }
+
+/* ---------- Score strip + utility buttons ---------- */
+.badge {
+  border: 1px solid var(--glass-line);
+  border-radius: 9px;
+  padding: 5px 10px;
+  background: linear-gradient(180deg, rgba(26, 33, 44, 0.94), rgba(7, 10, 15, 0.96));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4px;
+}
+.badge.accent {
+  border-color: rgba(255, 209, 102, 0.75);
+  background: linear-gradient(180deg, #ffb020 0%, #d97706 55%, #a85403 100%);
+  box-shadow: 0 0 16px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: #fffdf5;
+  font-size: 13px;
+}
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(180deg, rgba(32, 40, 52, 0.94), rgba(9, 13, 19, 0.96));
+  box-shadow: 0 3px 9px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  transition: border-color 0.12s, transform 0.08s, filter 0.12s;
+}
+.icon-btn:hover { border-color: rgba(251, 191, 36, 0.7); filter: brightness(1.12); }
+.icon-btn:active { transform: scale(0.92); }
+
+/* ---------- Leaderboard: glass card with rank numerals ---------- */
+.leaderboard {
+  background: linear-gradient(180deg, rgba(13, 18, 26, 0.92), rgba(5, 8, 12, 0.95));
+  border: 1px solid var(--glass-line);
+  border-radius: 12px;
+  padding: 7px 9px 6px;
+  min-width: 158px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  counter-reset: lb;
+}
+.leaderboard::before {
+  content: 'SQUAD';
+  display: block;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #7dd3fc;
+  opacity: 0.85;
+  margin-bottom: 3px;
+}
+.lb-row {
+  position: relative;
+  padding: 3px 2px 3px 20px;
+  font-size: 11.5px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+.lb-row:last-child { border-bottom: 0; }
+.lb-row::before {
+  counter-increment: lb;
+  content: counter(lb, decimal-leading-zero);
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+  color: #64748b;
+}
+.lb-row.me {
+  color: #fde047;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.02));
+  border-radius: 6px;
+  box-shadow: inset 2px 0 0 #fbbf24;
+}
+.lb-row.me::before { color: #fbbf24; }
+
+/* ---------- Kill feed ---------- */
+.kill-feed { gap: 3px; }
+.kill-item {
+  border-left: 2px solid rgba(251, 191, 36, 0.85);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.2px;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+/* ---------- Bottom chips ---------- */
+.hud-chip {
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(180deg, rgba(22, 29, 38, 0.90), rgba(6, 9, 13, 0.94));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  border-radius: 9px;
+}
+.hint-chip { opacity: 0.85; letter-spacing: 0.2px; }
+
+/* ---------- Home: cinematic hero pedestal ---------- */
+.hero-canvas-box {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 198, 92, 0.26), rgba(132, 88, 34, 0.10) 42%, rgba(8, 12, 18, 0.92) 78%);
+  border: 1px solid rgba(251, 191, 36, 0.40);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    inset 0 0 46px rgba(255, 176, 48, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+.hero-canvas-box::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(118deg, transparent 32%, rgba(255, 226, 168, 0.09) 47%, transparent 62%);
+}
+#homeHeroCanvas {
+  width: min(252px, 100%);
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 26px rgba(255, 186, 70, 0.22));
+}
+.rank-card {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: linear-gradient(180deg, rgba(34, 42, 44, 0.94), rgba(10, 14, 17, 0.97));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+}
+.rank-badge {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 0 14px rgba(251, 191, 36, 0.18);
+}
+.pro-menu-card {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: linear-gradient(180deg, rgba(18, 24, 33, 0.90), rgba(7, 10, 15, 0.93));
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  border-radius: 16px;
+}
+.mm-btn {
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.28),
+    0 5px 0 #0b0e12,
+    0 10px 18px rgba(0, 0, 0, 0.35);
+}
+.mm-btn small { opacity: 0.96; }
+.mm-title { letter-spacing: 1.4px; }
+
+/* ---------- Cinematic corner ticks on the arena ---------- */
+.hud-right-top { z-index: 1; }
+.hud-center-top { z-index: 1; }
+
 </style>
 </head>
 <body>
@@ -6287,6 +6690,304 @@ const THEMES = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Cinematic atmosphere system: sun shafts, volumetric haze, weather, grading.
+// Shared by the canvas fallback and the HUD overlay canvas used by Phaser, so
+// both render paths get the same screen-space finish.
+// ---------------------------------------------------------------------------
+const ATMOS = {
+  jungle: {
+    sun: [0.80, -0.02], sunColor: '255, 232, 168', rayAngle: 2.05, rayAlpha: 0.05,
+    fog: '188, 226, 192', fogAlpha: 0.055, gradeTop: '255, 214, 140', gradeBot: '16, 44, 34',
+    haze: 'rgba(212, 238, 216, 0.10)', weather: 'pollen',
+  },
+  desert: {
+    sun: [0.84, 0.0], sunColor: '255, 226, 158', rayAngle: 2.12, rayAlpha: 0.062,
+    fog: '244, 220, 172', fogAlpha: 0.055, gradeTop: '255, 232, 180', gradeBot: '86, 47, 18',
+    haze: 'rgba(255, 236, 190, 0.12)', weather: 'dust',
+  },
+  snow: {
+    sun: [0.74, -0.02], sunColor: '214, 238, 255', rayAngle: 2.0, rayAlpha: 0.05,
+    fog: '206, 228, 250', fogAlpha: 0.07, gradeTop: '186, 218, 255', gradeBot: '22, 38, 66',
+    haze: 'rgba(228, 242, 255, 0.12)', weather: 'snow',
+  },
+  moon: {
+    sun: [0.86, 0.02], sunColor: '150, 192, 255', rayAngle: 2.1, rayAlpha: 0.042,
+    fog: '92, 120, 180', fogAlpha: 0.06, gradeTop: '96, 138, 230', gradeBot: '6, 10, 22',
+    haze: 'rgba(90, 120, 190, 0.10)', weather: 'embers',
+  },
+};
+
+let grainPattern = null;
+function getGrainPattern(ctx) {
+  if (grainPattern) return grainPattern;
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 96;
+  const g = c.getContext('2d');
+  const img = g.createImageData(96, 96);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 90 + Math.random() * 130;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+    img.data[i + 3] = Math.random() * 70;
+  }
+  g.putImageData(img, 0, 0);
+  grainPattern = ctx.createPattern(c, 'repeat');
+  return grainPattern;
+}
+
+function drawGodRays(ctx, w, h, cfg, elapsed) {
+  const sx = w * cfg.sun[0];
+  const sy = h * cfg.sun[1];
+  const len = Math.hypot(w, h) * 1.3;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  // Warm bloom around the light source.
+  const bloom = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(w, h) * 0.4);
+  bloom.addColorStop(0, `rgba(${cfg.sunColor}, ${cfg.rayAlpha * 2.2})`);
+  bloom.addColorStop(0.35, `rgba(${cfg.sunColor}, ${cfg.rayAlpha * 0.7})`);
+  bloom.addColorStop(1, `rgba(${cfg.sunColor}, 0)`);
+  ctx.fillStyle = bloom;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 7; i++) {
+    const sweep = Math.sin(elapsed * 0.09 + i * 1.7) * 0.025;
+    const ang = cfg.rayAngle + (i - 3) * 0.115 + sweep;
+    const half = (0.012 + (i % 3) * 0.009) * len;
+    const flicker = 0.55 + 0.45 * Math.sin(elapsed * 0.6 + i * 2.1);
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(ang);
+    const grad = ctx.createLinearGradient(0, 0, 0, len);
+    grad.addColorStop(0, `rgba(${cfg.sunColor}, ${cfg.rayAlpha * flicker})`);
+    grad.addColorStop(0.35, `rgba(${cfg.sunColor}, ${cfg.rayAlpha * 0.5 * flicker})`);
+    grad.addColorStop(0.8, `rgba(${cfg.sunColor}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-7, 0);
+    ctx.lineTo(-half, len);
+    ctx.lineTo(half, len);
+    ctx.lineTo(7, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawFogBands(ctx, w, h, cfg, elapsed, camX) {
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const bandY = h * (0.5 + i * 0.16) + Math.sin(elapsed * 0.18 + i * 1.9) * 9;
+    const drift = ((camX * (0.04 + i * 0.02) + elapsed * (5 + i * 3)) % (w + 240)) - 120;
+    const grad = ctx.createLinearGradient(0, bandY - 48, 0, bandY + 48);
+    grad.addColorStop(0, `rgba(${cfg.fog}, 0)`);
+    grad.addColorStop(0.45, `rgba(${cfg.fog}, ${cfg.fogAlpha * (0.7 + i * 0.18)})`);
+    grad.addColorStop(0.62, `rgba(${cfg.fog}, ${cfg.fogAlpha * (0.55 + i * 0.15)})`);
+    grad.addColorStop(1, `rgba(${cfg.fog}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.ellipse(drift + w * 0.5, bandY, w * 0.78, 46 + i * 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Low ground haze anchors floating arena islands.
+  const ground = ctx.createLinearGradient(0, h * 0.72, 0, h);
+  ground.addColorStop(0, `rgba(${cfg.fog}, 0)`);
+  ground.addColorStop(1, `rgba(${cfg.fog}, ${cfg.fogAlpha * 1.4})`);
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, h * 0.72, w, h * 0.28);
+  ctx.restore();
+}
+
+function drawScreenWeather(ctx, w, h, cfg, elapsed, camX) {
+  const kind = cfg.weather;
+  if (kind === 'snow') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    for (let i = 0; i < 46; i++) {
+      const seedX = (i * 0.618033) % 1;
+      const seedY = (i * 0.381966) % 1;
+      const speed = 0.018 + (i % 5) * 0.006;
+      const drift = Math.sin(elapsed * 0.7 + i) * 14;
+      const x = ((seedX + elapsed * 0.012) % 1) * w + drift;
+      const y = ((seedY + elapsed * speed) % 1) * h;
+      const r = 0.8 + (i % 4) * 0.7;
+      ctx.globalAlpha = 0.18 + (i % 3) * 0.16;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if (kind === 'dust') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 236, 192, 0.22)';
+    for (let i = 0; i < 22; i++) {
+      const y = (((i * 0.37 + elapsed * 0.05) % 1) * h);
+      const x = (((camX * 0.08 + elapsed * (40 + i * 3) * 0.4 + i * 97) % (w + 200)) - 100);
+      ctx.globalAlpha = 0.12 + (i % 3) * 0.05;
+      ctx.lineWidth = 1 + (i % 2);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + 28 + (i % 5) * 9, y + 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else if (kind === 'embers') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 18; i++) {
+      const x = (((i * 0.53 + elapsed * 0.008) % 1) * w) + Math.sin(elapsed * 0.7 + i) * 18;
+      const y = ((1 - ((i * 0.29 + elapsed * 0.035) % 1)) * h);
+      const a = 0.15 + 0.25 * (0.5 + 0.5 * Math.sin(elapsed * 2 + i));
+      ctx.fillStyle = `rgba(255, 170, 90, ${a})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.2 + (i % 3) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else {
+    // Fireflies / jungle pollen.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 20; i++) {
+      const x = ((i * 0.41 + elapsed * 0.006) % 1) * w + Math.sin(elapsed * 0.5 + i * 2.2) * 22;
+      const y = ((i * 0.63 + elapsed * 0.01) % 1) * h * 0.85;
+      const tw = 0.5 + 0.5 * Math.sin(elapsed * 2.4 + i * 1.3);
+      ctx.fillStyle = `rgba(196, 255, 150, ${0.1 + tw * 0.35})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.1 + tw * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+function drawScreenAtmosphere(ctx, w, h, theme, elapsed, camX, opts = {}) {
+  const cfg = ATMOS[theme] || ATMOS.jungle;
+
+  // Render the heavy full-screen FX into a half-res buffer and blit it back.
+  // Slow-moving haze, rays and weather don't need per-pixel updates each frame,
+  // and this keeps fill-rate cost low on mobile GPUs.
+  if (typeof document !== 'undefined' && !opts.noCache) {
+    const key = `atmos_${theme}`;
+    const cache = (drawScreenAtmosphere._cache ||= new Map());
+    let entry = cache.get(key);
+    const bw = Math.max(320, Math.round(w * 0.5));
+    const bh = Math.max(180, Math.round(h * 0.5));
+    if (!entry || entry.canvas.width !== bw || entry.canvas.height !== bh) {
+      const canvas = document.createElement('canvas');
+      canvas.width = bw;
+      canvas.height = bh;
+      entry = { canvas, ctx: canvas.getContext('2d'), last: -1e9 };
+      cache.set(key, entry);
+    }
+    const now = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    if (now - entry.last > 55) {
+      const a = entry.ctx;
+      a.setTransform(1, 0, 0, 1, 0, 0);
+      a.clearRect(0, 0, bw, bh);
+      a.save();
+      a.scale(0.5, 0.5);
+      const lw = w;
+      const lh = h;
+      drawGodRays(a, lw, lh, cfg, elapsed);
+      drawFogBands(a, lw, lh, cfg, elapsed, camX || 0);
+      drawScreenWeather(a, lw, lh, cfg, elapsed, camX || 0);
+      const grade = a.createLinearGradient(0, 0, 0, lh);
+      grade.addColorStop(0, `rgba(${cfg.gradeTop}, 0.16)`);
+      grade.addColorStop(0.46, 'rgba(0,0,0,0)');
+      grade.addColorStop(1, `rgba(${cfg.gradeBot}, 0.24)`);
+      a.fillStyle = grade;
+      a.fillRect(0, 0, lw, lh);
+      const pattern = getGrainPattern(a);
+      if (pattern) {
+        const drift = Math.floor(elapsed * 24);
+        a.save();
+        a.globalAlpha = 0.05;
+        a.translate(-(drift % 96), -((drift * 7) % 96));
+        a.fillStyle = pattern;
+        a.fillRect(0, 0, lw + 96, lh + 96);
+        a.restore();
+      }
+      a.restore();
+      entry.last = now;
+    }
+    ctx.drawImage(entry.canvas, 0, 0, w, h);
+    return;
+  }
+
+  ctx.save();
+  drawGodRays(ctx, w, h, cfg, elapsed);
+  drawFogBands(ctx, w, h, cfg, elapsed, camX || 0);
+  drawScreenWeather(ctx, w, h, cfg, elapsed, camX || 0);
+
+  // Cinematic split-tone grade.
+  const grade = ctx.createLinearGradient(0, 0, 0, h);
+  grade.addColorStop(0, `rgba(${cfg.gradeTop}, 0.16)`);
+  grade.addColorStop(0.46, 'rgba(0,0,0,0)');
+  grade.addColorStop(1, `rgba(${cfg.gradeBot}, 0.24)`);
+  ctx.fillStyle = grade;
+  ctx.fillRect(0, 0, w, h);
+
+  // Low-alpha film grain keeps large painted areas from looking flat.
+  const pattern = getGrainPattern(ctx);
+  if (pattern) {
+    const drift = Math.floor(elapsed * 24);
+    ctx.save();
+    ctx.globalAlpha = 0.05;
+    ctx.translate(-(drift % 96), -((drift * 7) % 96));
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, w + 96, h + 96);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+let shadowSprite = null;
+function getShadowSprite() {
+  if (shadowSprite || typeof document === 'undefined') return shadowSprite;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(0,0,0,0.46)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.24)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  shadowSprite = c;
+  return shadowSprite;
+}
+
+function getVignette(w, h, theme) {
+  if (typeof document === 'undefined') return null;
+  const key = `${Math.round(w)}x${Math.round(h)}:${theme}`;
+  const cache = (getVignette._cache ||= new Map());
+  let entry = cache.get(key);
+  if (entry) return entry;
+  const bw = Math.max(2, Math.round(w * 0.5));
+  const bh = Math.max(2, Math.round(h * 0.5));
+  const c = document.createElement('canvas');
+  c.width = bw;
+  c.height = bh;
+  const g = c.getContext('2d');
+  g.scale(0.5, 0.5);
+  const vig = g.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+  vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  vig.addColorStop(0.62, 'rgba(0, 0, 0, 0.10)');
+  vig.addColorStop(1, 'rgba(0, 0, 0, 0.46)');
+  g.fillStyle = vig;
+  g.fillRect(0, 0, w, h);
+  const top = g.createLinearGradient(0, 0, 0, h * 0.42);
+  top.addColorStop(0, theme === 'moon' ? 'rgba(130, 178, 255, 0.09)' : 'rgba(255, 244, 205, 0.10)');
+  top.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  g.fillStyle = top;
+  g.fillRect(0, 0, w, h * 0.42);
+  if (cache.size > 6) cache.clear();
+  cache.set(key, c);
+  return c;
+}
+
 function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer) {
   if (jetActive && fuel > 0 && !empTimer) {
     const flicker = 16 + Math.random() * 14;
@@ -6875,10 +7576,18 @@ function drawCommandoFigure(ctx, opts) {
   ctx.translate(x, y + crouchShift);
 
   if (grounded) {
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath();
-    ctx.ellipse(0, crouching ? 15.5 : 27, crouching ? 13 : 16, 4.2, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Soft two-layer contact shadow: tight core + wide ambient penumbra.
+    const shR = crouching ? 15 : 18;
+    const shY = crouching ? 15.5 : 27;
+    const shadow = getShadowSprite();
+    if (shadow) {
+      ctx.drawImage(shadow, -shR, shY - shR * 0.3, shR * 2, shR * 0.62);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, shY, shR, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if (crouching) {
@@ -7643,9 +8352,21 @@ function renderHomeBackdrop(ctx, w, h, elapsed) {
     const dx = (w - dw) * 0.5 + swayX;
     const dy = (h - dh) * 0.5;
     ctx.drawImage(aiBg, dx, dy, dw, dh);
+
+    // Living atmosphere over the painted backdrop: drift, light, pollen, grain.
+    const menuAtmos = { ...ATMOS.jungle, rayAlpha: 0.05, fogAlpha: 0.05 };
+    drawGodRays(ctx, w, h, menuAtmos, elapsed);
+    drawScreenWeather(ctx, w, h, { ...menuAtmos, weather: 'pollen' }, elapsed, 0);
+    const grade = ctx.createLinearGradient(0, 0, 0, h);
+    grade.addColorStop(0, 'rgba(255, 214, 160, 0.07)');
+    grade.addColorStop(0.55, 'rgba(0,0,0,0)');
+    grade.addColorStop(1, 'rgba(12, 26, 20, 0.20)');
+    ctx.fillStyle = grade;
+    ctx.fillRect(0, 0, w, h);
+
     const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, Math.min(w, h) * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
     vig.addColorStop(0, 'rgba(18, 22, 32, 0.08)');
-    vig.addColorStop(1, 'rgba(10, 14, 22, 0.42)');
+    vig.addColorStop(1, 'rgba(10, 14, 22, 0.44)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
     return;
@@ -7838,12 +8559,29 @@ class GameRenderer {
       }
     }
 
-    // 2. Ambient drop shadows under solid overhangs
+    // 2. Ambient occlusion under solid overhangs + directional contact shading
     for (let ty = 0; ty < map.height - 1; ty++) {
       for (let tx = 0; tx < map.width; tx++) {
-        if (map.tiles[ty * map.width + tx] && !map.tiles[(ty + 1) * map.width + tx]) {
-          g.fillStyle = 'rgba(0,0,0,0.22)';
-          g.fillRect(tx * ts, (ty + 1) * ts, ts, 8);
+        const solid = map.tiles[ty * map.width + tx];
+        const below = map.tiles[(ty + 1) * map.width + tx];
+        if (solid && !below) {
+          const y0 = (ty + 1) * ts;
+          const sh = map.theme === 'snow' ? 26 : 30;
+          const grad = g.createLinearGradient(0, y0, 0, y0 + sh);
+          grad.addColorStop(0, 'rgba(0,0,0,0.34)');
+          grad.addColorStop(0.45, 'rgba(0,0,0,0.14)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = grad;
+          g.fillRect(tx * ts, y0, ts, sh);
+        }
+        const right = tx < map.width - 1 ? map.tiles[ty * map.width + (tx + 1)] : 0;
+        if (solid && !right) {
+          const x0 = (tx + 1) * ts;
+          const grad = g.createLinearGradient(x0, 0, x0 + 14, 0);
+          grad.addColorStop(0, 'rgba(0,0,0,0.24)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = grad;
+          g.fillRect(x0, ty * ts, 14, ts);
         }
       }
     }
@@ -7891,6 +8629,21 @@ class GameRenderer {
             g.moveTo(ox + 28, oy + 50);
             g.lineTo(ox + 46, oy + 28);
             g.stroke();
+            // Frosted glass depth: cool shadow toward the bottom-right.
+            const glass = g.createLinearGradient(ox, oy, ox + ts, oy + ts);
+            glass.addColorStop(0, 'rgba(255,255,255,0.16)');
+            glass.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+            glass.addColorStop(1, 'rgba(26, 62, 96, 0.22)');
+            g.fillStyle = glass;
+            g.fillRect(ox, oy, ts, ts);
+          } else {
+            // Warm/cool falloff so flat masonry reads as a lit volume.
+            const face = g.createLinearGradient(ox, oy, ox + ts, oy + ts);
+            face.addColorStop(0, 'rgba(255,255,255,0.12)');
+            face.addColorStop(0.5, 'rgba(255,255,255,0)');
+            face.addColorStop(1, 'rgba(0,0,0,0.14)');
+            g.fillStyle = face;
+            g.fillRect(ox, oy, ts, ts);
           }
           g.strokeStyle = 'rgba(0,0,0,0.22)';
           g.lineWidth = 1.6;
@@ -8110,6 +8863,67 @@ class GameRenderer {
           }
           g.stroke();
         }
+
+        // ---- Biome dressing pass (stable per-tile RNG) ----
+        const seed = ((tx * 73856093) ^ (ty * 19349663)) >>> 0;
+        const rnd = makePropRng(seed);
+        if (botEmpty && map.theme === 'jungle') {
+          // Hanging vines and leaves from canopy edges.
+          const vines = 1 + Math.floor(rnd() * 3);
+          for (let v = 0; v < vines; v++) {
+            const vx = ox + 8 + rnd() * (ts - 16);
+            const len = 12 + rnd() * 30;
+            g.strokeStyle = 'rgba(52, 92, 44, 0.95)';
+            g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(vx, oy + ts);
+            g.quadraticCurveTo(vx + 4 * Math.sin(rnd() * 6), oy + ts + len * 0.55, vx - 2 + rnd() * 4, oy + ts + len);
+            g.stroke();
+            g.fillStyle = rnd() > 0.5 ? '#4e8c3d' : '#3d7132';
+            g.beginPath();
+            g.ellipse(vx + 3, oy + ts + len * 0.6, 3.2, 1.6, rnd() * 2, 0, Math.PI * 2);
+            g.fill();
+          }
+          // Moss lip on the solid edge.
+          g.fillStyle = 'rgba(94, 150, 72, 0.55)';
+          g.fillRect(ox + 2, oy + ts - 3, ts - 4, 3);
+        } else if (botEmpty && map.theme === 'moon') {
+          // Bioluminescent crystal clusters growing under floating rock.
+          if (rnd() > 0.45) {
+            const cx = ox + 12 + rnd() * (ts - 24);
+            const glow = g.createRadialGradient(cx, oy + ts + 4, 0, cx, oy + ts + 4, 22);
+            glow.addColorStop(0, 'rgba(80, 220, 255, 0.30)');
+            glow.addColorStop(1, 'rgba(80, 220, 255, 0)');
+            g.fillStyle = glow;
+            g.beginPath();
+            g.arc(cx, oy + ts + 4, 22, 0, Math.PI * 2);
+            g.fill();
+            for (let c = 0; c < 3; c++) {
+              const ch = 6 + rnd() * 12;
+              g.fillStyle = c % 2 ? '#7fe9ff' : '#4bc7e8';
+              g.strokeStyle = 'rgba(10, 30, 50, 0.7)';
+              g.lineWidth = 1;
+              g.beginPath();
+              g.moveTo(cx + c * 5 - 5, oy + ts);
+              g.lineTo(cx + c * 5 - 1, oy + ts + ch);
+              g.lineTo(cx + c * 5 + 4, oy + ts);
+              g.closePath();
+              g.fill();
+              g.stroke();
+            }
+          }
+        } else if (topEmpty && map.theme === 'snow') {
+          // Wind-blown sparkle on exposed snow crust.
+          if (rnd() > 0.55) {
+            g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`;
+            for (let s = 0; s < 3; s++) {
+              g.fillRect(ox + 6 + rnd() * (ts - 12), oy + 3 + rnd() * 8, 1.4, 1.4);
+            }
+          }
+        } else if (topEmpty && map.theme === 'desert') {
+          g.fillStyle = 'rgba(255, 244, 206, 0.5)';
+          g.fillRect(ox + 3, oy + 1.5, ts - 6, 1.6);
+        }
       }
     }
 
@@ -8151,34 +8965,80 @@ class GameRenderer {
     }
     ctx.restore();
 
-    // Soft cinematic vignette + top light so the arena feels lit, not flat.
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(0.66, 'rgba(0, 0, 0, 0.07)');
-    vig.addColorStop(1, 'rgba(0, 0, 0, 0.38)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
+    // Screen-space cinematic pass: light shafts, haze, weather and grade.
+    drawScreenAtmosphere(ctx, w, h, theme, elapsed, game.camera?.x || 0);
 
-    const top = ctx.createLinearGradient(0, 0, 0, h * 0.42);
-    top.addColorStop(0, theme === 'moon' ? 'rgba(130, 178, 255, 0.07)' : 'rgba(255, 244, 205, 0.08)');
-    top.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = top;
-    ctx.fillRect(0, 0, w, h * 0.42);
+    // Dynamic scene lights: muzzle flashes and explosions cast real screen glow.
+    const cam = game.camera;
+    if (cam) {
+      const zoom = cam.zoom || 1;
+      const sx = (wx) => (wx - cam.x) * zoom + w * 0.5;
+      const sy = (wy) => (wy - cam.y) * zoom + h * 0.5;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const player = game.player;
+      if (player?.alive && player.muzzleFlash > 0.05) {
+        const mx = sx(player.x + Math.cos(player.aimAngle) * 26);
+        const my = sy(player.y - 4 + Math.sin(player.aimAngle) * 26);
+        const i = Math.min(1, player.muzzleFlash);
+        const r = 120 * i + 30;
+        const flash = ctx.createRadialGradient(mx, my, 0, mx, my, r);
+        flash.addColorStop(0, `rgba(255, 236, 178, ${0.30 * i})`);
+        flash.addColorStop(0.4, `rgba(255, 176, 84, ${0.15 * i})`);
+        flash.addColorStop(1, 'rgba(255, 140, 40, 0)');
+        ctx.fillStyle = flash;
+        ctx.fillRect(mx - r, my - r, r * 2, r * 2);
+      }
+      for (const pt of game.particles || []) {
+        if (!pt.starburst) continue;
+        const lf = pt.life / pt.maxLife;
+        const ex = sx(pt.x);
+        const ey = sy(pt.y);
+        if (ex < -220 || ex > w + 220 || ey < -220 || ey > h + 220) continue;
+        const r = (pt.size * 3.2) * (0.8 + lf * 0.8);
+        const flash = ctx.createRadialGradient(ex, ey, 0, ex, ey, r);
+        flash.addColorStop(0, `rgba(255, 244, 205, ${0.34 * lf})`);
+        flash.addColorStop(0.45, `rgba(255, 150, 60, ${0.16 * lf})`);
+        flash.addColorStop(1, 'rgba(255, 90, 0, 0)');
+        ctx.fillStyle = flash;
+        ctx.fillRect(ex - r, ey - r, r * 2, r * 2);
+      }
+      ctx.restore();
+    }
+
+    // Soft cinematic vignette so the arena feels lit, not flat.
+    const vigCanvas = getVignette(w, h, theme);
+    if (vigCanvas) {
+      ctx.drawImage(vigCanvas, 0, 0, w, h);
+    } else {
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.32, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(0.62, 'rgba(0, 0, 0, 0.10)');
+      vig.addColorStop(1, 'rgba(0, 0, 0, 0.46)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+      const top = ctx.createLinearGradient(0, 0, 0, h * 0.42);
+      top.addColorStop(0, theme === 'moon' ? 'rgba(130, 178, 255, 0.09)' : 'rgba(255, 244, 205, 0.10)');
+      top.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, w, h * 0.42);
+    }
+
+    // Critical-health pulse: a slow heartbeat edge that warns without clutter.
+    const player = game.player;
+    if (player?.alive && player.hp / Math.max(1, player.maxHp) < 0.3) {
+      const beat = 0.5 + 0.5 * Math.sin(elapsed * 6.5);
+      const low = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.3, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      low.addColorStop(0, 'rgba(190, 16, 30, 0)');
+      low.addColorStop(1, `rgba(190, 16, 30, ${0.08 + beat * 0.16})`);
+      ctx.fillStyle = low;
+      ctx.fillRect(0, 0, w, h);
+    }
   }
 
   renderOverlayUi(ctx, game, w, h) {
     const player = game.player;
     const map = game.map;
-    if (map?.theme === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      for (const sf of this.snowflakes) {
-        const sx = ((sf.x + game.elapsed * 0.025) % 1) * w;
-        const sy = ((sf.y + game.elapsed * sf.s) % 1) * h;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
     this.drawCinematicOverlay(ctx, game, w, h);
     if (player && player.damageFlash > 0) {
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.28, w * 0.5, h * 0.5, w * 0.72);
@@ -8407,6 +9267,30 @@ class GameRenderer {
       const sAim = lerpAngle(s.prevAimAngle ?? s.aimAngle, s.aimAngle, alpha);
       const sLean = lerpVal(s.prevLeanAngle ?? (s.leanAngle || 0), s.leanAngle || 0, alpha);
       const sWalk = lerpVal(s.prevWalkPhase ?? (s.walkPhase || 0), s.walkPhase || 0, alpha);
+
+      // Hero lighting: a soft warm halo + pulsing ground ring keeps the player
+      // readable against busy terrain without breaking the painted look.
+      if (s.isPlayer) {
+        const pulse = 0.5 + 0.5 * Math.sin(game.elapsed * 2.4);
+        const halo = ctx.createRadialGradient(sx, sy - 10, 3, sx, sy - 10, 44);
+        halo.addColorStop(0, `rgba(255, 226, 140, ${0.13 + pulse * 0.05})`);
+        halo.addColorStop(0.55, 'rgba(255, 196, 84, 0.05)');
+        halo.addColorStop(1, 'rgba(255, 180, 60, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(sx, sy - 10, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 214, 102, ${0.28 + pulse * 0.16})`;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -game.elapsed * 18;
+        ctx.beginPath();
+        ctx.ellipse(sx, sy + (s.crouching ? 15.5 : 27), 19 + pulse * 2, 5.4, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       drawCommandoFigure(ctx, {
         x: sx,
         y: sy,
@@ -8472,6 +9356,26 @@ class GameRenderer {
       this.drawProjectile(ctx, p);
     }
 
+    // Cached soft-glow sprites keep hundreds of particles cheap on mobile GPUs.
+    const glowCache = (drawScreenAtmosphere._glowCache ||= new Map());
+    const getGlow = (color) => {
+      let sprite = glowCache.get(color);
+      if (!sprite) {
+        sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 64;
+        const sg = sprite.getContext('2d');
+        const rg = sg.createRadialGradient(32, 32, 0, 32, 32, 32);
+        rg.addColorStop(0, color);
+        rg.addColorStop(0.45, color);
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        sg.fillStyle = rg;
+        sg.fillRect(0, 0, 64, 64);
+        glowCache.set(color, sprite);
+        if (glowCache.size > 40) glowCache.delete(glowCache.keys().next().value);
+      }
+      return sprite;
+    };
+
     for (const pt of game.particles) {
       const a = Math.max(0, pt.life / pt.maxLife);
       ctx.globalAlpha = a;
@@ -8509,11 +9413,32 @@ class GameRenderer {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.size * (1.75 - a * 0.75), 0, Math.PI * 2);
         ctx.stroke();
-      } else {
-        ctx.fillStyle = pt.color;
+      } else if (typeof pt.color === 'string' && pt.color.startsWith('#')) {
+        // Hot embers, sparks and flashes bloom additively.
+        const d = pt.size * (2.6 + (1 - a) * 2.2);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = a * 0.85;
+        const sprite = getGlow(pt.color);
+        ctx.drawImage(sprite, pt.x - d / 2, pt.y - d / 2, d, d);
+        ctx.restore();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = '#fffdf0';
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, Math.max(0.7, pt.size * 0.35), 0, Math.PI * 2);
         ctx.fill();
+      } else {
+        // Smoke / debris use a soft falloff instead of hard circles.
+        if (pt.size > 2.4) {
+          const sprite = getGlow(pt.color);
+          const d = pt.size * 2.6;
+          ctx.drawImage(sprite, pt.x - d / 2, pt.y - d / 2, d, d);
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
     ctx.globalAlpha = 1;
@@ -8567,17 +9492,6 @@ class GameRenderer {
     ctx.restore(); // end world transform
 
     this.drawCinematicOverlay(ctx, game, w, h);
-
-    if (map.theme === 'snow') {
-      ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      for (const sf of this.snowflakes) {
-        const sx = ((sf.x + game.elapsed * 0.025) % 1) * w;
-        const sy = ((sf.y + game.elapsed * sf.s) % 1) * h;
-        ctx.beginPath();
-        ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
 
     if (player && player.damageFlash > 0) {
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.28, w * 0.5, h * 0.5, w * 0.72);
@@ -8703,36 +9617,106 @@ class GameRenderer {
     const sy = rh / (map.height * map.tileSize);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(12, 18, 26, 0.76)';
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 2.2;
+    // Frosted tactical display background.
+    const bg = ctx.createLinearGradient(rx, ry, rx, ry + rh);
+    bg.addColorStop(0, 'rgba(20, 32, 44, 0.88)');
+    bg.addColorStop(1, 'rgba(7, 12, 18, 0.88)');
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.55)';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.roundRect(rx, ry, rw, rh, 8);
     ctx.fill();
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(rx + 2, ry + 2, rw - 4, rh - 4, 6);
+    ctx.stroke();
 
-    ctx.fillStyle = 'rgba(135, 165, 190, 0.32)';
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(rx + 3, ry + 3, rw - 6, rh - 6, 6);
+    ctx.clip();
+
+    // Subtle scan grid.
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.09)';
+    ctx.lineWidth = 1;
+    for (let gx = rx + 18; gx < rx + rw; gx += 22) {
+      ctx.beginPath(); ctx.moveTo(gx, ry); ctx.lineTo(gx, ry + rh); ctx.stroke();
+    }
+    for (let gy = ry + 16; gy < ry + rh; gy += 16) {
+      ctx.beginPath(); ctx.moveTo(rx, gy); ctx.lineTo(rx + rw, gy); ctx.stroke();
+    }
+
+    // Rotating sweep beam anchored at the player.
+    const p = game.player;
+    const cx = rx + (p ? p.x * sx : rw * 0.5);
+    const cy = ry + (p ? p.y * sy : rh * 0.5);
+    const sweep = (game.elapsed || 0) * 1.7;
+    const beam = ctx.createConicGradient ? ctx.createConicGradient(sweep, cx, cy) : null;
+    if (beam) {
+      beam.addColorStop(0, 'rgba(94, 234, 212, 0.22)');
+      beam.addColorStop(0.14, 'rgba(94, 234, 212, 0.0)');
+      beam.addColorStop(1, 'rgba(94, 234, 212, 0)');
+      ctx.fillStyle = beam;
+      ctx.fillRect(rx, ry, rw, rh);
+    }
+
+    // Terrain silhouette.
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.34)';
     for (let ty = 0; ty < map.height; ty += 2) {
       for (let tx = 0; tx < map.width; tx += 2) {
         if (map.tiles[ty * map.width + tx]) {
-          ctx.fillRect(rx + tx * map.tileSize * sx, ry + ty * map.tileSize * sy, 3, 2);
+          ctx.fillRect(rx + tx * map.tileSize * sx, ry + ty * map.tileSize * sy, 2.6, 1.8);
         }
       }
     }
 
+    // Loot blips.
     ctx.fillStyle = '#ffd147';
     for (const pk of game.pickups) {
       if (!pk.active) continue;
       ctx.fillRect(rx + pk.x * sx - 1, ry + pk.y * sy - 1, 2.2, 2.2);
     }
 
+    // Hostiles with a faint threat halo; player with an expanding ping.
     for (const s of game.soldiers) {
       if (!s.alive) continue;
-      ctx.fillStyle = s.isPlayer ? '#4ade80' : '#ef4444';
-      ctx.beginPath();
-      ctx.arc(rx + s.x * sx, ry + s.y * sy, s.isPlayer ? 3.2 : 2.5, 0, Math.PI * 2);
-      ctx.fill();
+      const px = rx + s.x * sx;
+      const py = ry + s.y * sy;
+      if (s.isPlayer) {
+        const ping = ((game.elapsed * 0.9) % 1);
+        ctx.strokeStyle = `rgba(74, 222, 128, ${0.5 * (1 - ping)})`;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(px, py, 3.5 + ping * 9, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+        ctx.beginPath();
+        ctx.arc(px, py, 5.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+
+    // Edge scanline shimmer.
+    const scanY = ry + ((game.elapsed || 0) * 26) % rh;
+    const scan = ctx.createLinearGradient(0, scanY - 6, 0, scanY + 6);
+    scan.addColorStop(0, 'rgba(94, 234, 212, 0)');
+    scan.addColorStop(0.5, 'rgba(94, 234, 212, 0.16)');
+    scan.addColorStop(1, 'rgba(94, 234, 212, 0)');
+    ctx.fillStyle = scan;
+    ctx.fillRect(rx, scanY - 6, rw, 12);
+    ctx.restore();
     ctx.restore();
   }
 
@@ -8865,20 +9849,52 @@ class GameRenderer {
       ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
       ctx.fill();
     } else if (p.kind === 'beam') {
+      ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = p.color || '#48f0ff';
-      ctx.lineWidth = p.width || 3;
-      ctx.beginPath();
-      ctx.moveTo(p.prevX, p.prevY);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-    } else {
-      ctx.strokeStyle = p.color || '#ffe169';
-      ctx.lineWidth = 2.8;
+      ctx.globalAlpha = 0.35;
+      ctx.lineWidth = (p.width || 3) * 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(p.prevX, p.prevY);
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = p.width || 3;
+      ctx.strokeStyle = '#eafcff';
+      ctx.beginPath();
+      ctx.moveTo(p.prevX, p.prevY);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    } else {
+      // Tracer round: additive bloom halo + hot white core with a tapered tail.
+      const ang = Math.atan2(p.y - p.prevY, p.x - p.prevX) || 0;
+      const bx = p.x - Math.cos(ang) * 22;
+      const by = p.y - Math.sin(ang) * 22;
+      ctx.globalCompositeOperation = 'lighter';
+      const trail = ctx.createLinearGradient(bx, by, p.x, p.y);
+      const glowCol = (p.color || '#ffe169');
+      trail.addColorStop(0, 'rgba(255, 220, 130, 0)');
+      trail.addColorStop(0.55, 'rgba(255, 214, 120, 0.30)');
+      trail.addColorStop(1, 'rgba(255, 248, 214, 0.72)');
+      ctx.strokeStyle = glowCol;
+      ctx.globalAlpha = 0.30;
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = trail;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255, 255, 240, 0.95)';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 1.9, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
