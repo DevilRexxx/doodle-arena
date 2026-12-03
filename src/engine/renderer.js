@@ -2,6 +2,7 @@ import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
 import { drawAimLaser2D } from './aim.js';
 import { PhaserArenaBridge } from './phaserEngine.js';
+import { CHAR_RIG } from '../charRig.js';
 
 function lerpVal(a, b, t) {
   return a + (b - a) * t;
@@ -13,6 +14,25 @@ function lerpAngle(a, b, t) {
 }
 
 const BACKDROP_IMAGES = {};
+
+// Supplied avatar body-part pack: lazily loaded layer textures for the 2D
+// canvas fallback (Phaser loads the same files through its preloader).
+const CHAR_LAYER_IMAGES = {};
+function charLayerImages(id) {
+  if (typeof Image === 'undefined' || !CHAR_RIG[id]) return null;
+  let entry = CHAR_LAYER_IMAGES[id];
+  if (!entry) {
+    const make = (part) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = `assets/custom/chars/${id}/${part}.png`;
+      return img;
+    };
+    entry = { body: make('body'), head: make('head'), leg: CHAR_RIG[id].combined ? null : make('leg') };
+    CHAR_LAYER_IMAGES[id] = entry;
+  }
+  return entry;
+}
 const BACKDROP_SOURCES = {
   home: './assets/bg_home.jpg',
   jungle: './assets/bg_jungle.jpg',
@@ -1107,6 +1127,14 @@ export function drawCommandoFigure(ctx, opts) {
     walkPhase = null,
   } = opts;
 
+  if (avatar.body && CHAR_RIG[avatar.body]) {
+    const layers = charLayerImages(avatar.body);
+    if (layers && layers.body.complete && layers.body.naturalWidth > 0 && layers.head.complete) {
+      drawPartCommando(ctx, opts, layers, CHAR_RIG[avatar.body]);
+      return;
+    }
+  }
+
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
@@ -1320,6 +1348,151 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.beginPath();
     ctx.arc(0, -8, 24 + Math.sin(elapsed * 32) * 3, 0, Math.PI * 2);
     ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawPartCommando(ctx, opts, layers, rig) {
+  const {
+    x = 0, y = 0, aimAngle = 0, vx = 0, grounded = true, crouching = false,
+    jetActive = false, fuel = 100, maxFuel = 100, empTimer = 0, recoilAnim = 0,
+    meleeSwingTimer = 0, elapsed = 0, weaponId = 'uzi', dualId = null,
+    muzzleFlash = 0, leanAngle = 0, walkPhase = null,
+  } = opts;
+
+  const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
+  const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
+  const speedRatio = Math.min(1, Math.abs(vx) / 180);
+  const stridePhase = grounded && walkPhase !== null ? walkPhase : (speedRatio > 0.1 ? elapsed * 18 : 0);
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (grounded) {
+    const shR = crouching ? 15 : 18;
+    const shY = crouching ? 15.5 : 27;
+    const shadow = getShadowSprite();
+    if (shadow) {
+      ctx.drawImage(shadow, -shR, shY - shR * 0.3, shR * 2, shR * 0.62);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, shY, shR, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (crouching) ctx.scale(0.95, 0.85);
+  if (leanAngle) ctx.rotate(leanAngle);
+
+  const drawLayer = (img, cx, cy, scale) => {
+    if (!img || !img.complete || !img.naturalWidth) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(facing * scale, scale);
+    ctx.drawImage(img, -img.width / 2, -img.height / 2);
+    ctx.restore();
+  };
+
+  // Legs (behind body) swing around their hip; one rig image is mirrored.
+  if (layers.leg && layers.leg.complete && layers.leg.naturalWidth) {
+    let backAng = -0.06;
+    let frontAng = 0.06;
+    if (crouching) { backAng = -0.45; frontAng = 0.45; }
+    else if (!grounded) { backAng = -0.25; frontAng = -0.12; }
+    else if (Math.abs(vx) > 8) {
+      const ang = Math.sin(stridePhase) * 0.65;
+      backAng = -ang;
+      frontAng = ang;
+    }
+    for (const [side, ang, flip] of [[-1, backAng, true], [1, frontAng, false]]) {
+      ctx.save();
+      ctx.translate(side * rig.legX, rig.legTop);
+      ctx.rotate(ang * facing);
+      ctx.scale((flip ? -1 : 1) * 0.5, 0.5);
+      ctx.drawImage(layers.leg, -layers.leg.width / 2, 0);
+      ctx.restore();
+    }
+  }
+
+  drawLayer(layers.body, 0, rig.bodyY + breathe * 0.3, 0.5);
+  drawLayer(layers.head, 0, rig.headY + breathe * 0.5, 0.5);
+
+  // Weapon rides the aim angle; the supplied body art stays intact.
+  if (weaponId) {
+    ctx.save();
+    ctx.translate(6, -2 + breathe);
+    ctx.rotate(aimAngle);
+    if (facing < 0) ctx.scale(1, -1);
+    ctx.translate(-recoilAnim * 2.5, 0);
+    drawDetailedWeapon(ctx, weaponId, {
+      scale: 0.92, muzzleGlow: muzzleFlash, spinPhase: elapsed,
+    });
+    ctx.restore();
+  }
+
+  if (dualId) {
+    ctx.save();
+    ctx.translate(-2, -6 + breathe);
+    ctx.rotate(aimAngle + 0.05 * facing);
+    if (facing < 0) ctx.scale(1, -1);
+    drawDetailedWeapon(ctx, dualId, { scale: 0.86, muzzleGlow: muzzleFlash, spinPhase: elapsed });
+    ctx.restore();
+  }
+
+  if (muzzleFlash > 0.15) {
+    const mx = 6 + Math.cos(aimAngle) * 31;
+    const my = -2 + Math.sin(aimAngle) * 31;
+    const g = ctx.createRadialGradient(mx, my, 1, mx, my, 13);
+    g.addColorStop(0, `rgba(255,250,210,${0.95 * muzzleFlash})`);
+    g.addColorStop(0.4, `rgba(255,193,64,${0.7 * muzzleFlash})`);
+    g.addColorStop(1, 'rgba(255,120,20,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(mx, my, 13, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (meleeSwingTimer > 0) {
+    ctx.save();
+    ctx.rotate(aimAngle);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.arc(16, 0, 30, -0.95, 0.95);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(130, 225, 255, 0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(16, 0, 25, -0.75, 0.75);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (empTimer > 0) {
+    ctx.strokeStyle = '#4de8ff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -8, 24 + Math.sin(elapsed * 32) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (jetActive && fuel > 0 && !empTimer) {
+    const boost = (maxFuel || 100) > 110;
+    ctx.save();
+    ctx.translate(-facing * 12, 15);
+    const g = ctx.createLinearGradient(0, 0, 0, 16);
+    g.addColorStop(0, boost ? 'rgba(56,189,248,0.95)' : 'rgba(255,196,80,0.95)');
+    g.addColorStop(1, 'rgba(255,80,20,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(-4, 0);
+    ctx.lineTo(4, 0);
+    ctx.lineTo(0, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
   ctx.restore();
