@@ -3,7 +3,6 @@
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
 import { computeAimLaser } from './aim.js';
-import { CHAR_IDS, CHAR_RIG } from '../charRig.js';
 
 export class PhaserArenaBridge {
   constructor(canvas, hostRenderer, art) {
@@ -46,18 +45,6 @@ export class PhaserArenaBridge {
         this.emitBlood = null;
         this.lastShakeTrigger = 0;
         this.errCount = 0;
-      }
-
-      preload() {
-        // Supplied transparent avatar part pack, assembled into 3 animated
-        // layers per character (head / body+arms / leg).
-        for (const id of CHAR_IDS) {
-          this.load.image(`char_body_${id}`, `assets/custom/chars/${id}/body.png`);
-          this.load.image(`char_head_${id}`, `assets/custom/chars/${id}/head.png`);
-          if (id !== 'inferno') {
-            this.load.image(`char_leg_${id}`, `assets/custom/chars/${id}/leg.png`);
-          }
-        }
       }
 
       create() {
@@ -341,48 +328,8 @@ export class PhaserArenaBridge {
         });
       }
 
-      getSoldierBodyId(s, idx) {
-        const body = s.avatar?.body;
-        if (body && CHAR_RIG[body]) return body;
-        // Stable fallback so bots and older clients still show a varied roster.
-        let h = (idx + 1) * 2654435761;
-        const name = String(s.name || '');
-        for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
-        return CHAR_IDS[Math.abs(h) % CHAR_IDS.length];
-      }
-
-      applySoldierCharacter(node, bodyId, avKey) {
-        const rig = CHAR_RIG[bodyId] || CHAR_RIG.ranger;
-        node.bodyId = bodyId;
-        node.rig = rig;
-        const hasPack = this.textures.exists(`char_body_${bodyId}`);
-        node.charReady = hasPack;
-        if (hasPack) {
-          node.pack.setVisible(false);
-          node.torso.setTexture(`char_body_${bodyId}`).setScale(0.5).setPosition(0, rig.bodyY);
-          node.head.setTexture(`char_head_${bodyId}`).setScale(0.5).setPosition(0, rig.headY);
-          if (!rig.combined && this.textures.exists(`char_leg_${bodyId}`)) {
-            node.legBack.setTexture(`char_leg_${bodyId}`).setOrigin(0.5, 0).setScale(0.5)
-              .setPosition(-rig.legX, rig.legTop).setVisible(true);
-            node.legFront.setTexture(`char_leg_${bodyId}`).setOrigin(0.5, 0).setScale(0.5)
-              .setPosition(rig.legX, rig.legTop).setVisible(true);
-          } else {
-            node.legBack.setVisible(false);
-            node.legFront.setVisible(false);
-          }
-        } else {
-          // Fallback if the part pack failed to load: keep the old canvas rig.
-          node.pack.setVisible(true).setTexture(`pack_${avKey}`);
-          node.torso.setTexture(`torso_${avKey}`).setScale(1).setPosition(0, 0);
-          node.head.setTexture(`head_${avKey}`).setScale(1).setPosition(0, -18);
-          node.legBack.setTexture('fx_leg').setOrigin(0.5, 0.15).setScale(1).setPosition(-3, 9).setVisible(true);
-          node.legFront.setTexture('fx_leg').setOrigin(0.5, 0.15).setScale(1).setPosition(3, 9).setVisible(true);
-        }
-      }
-
       getOrCreateSoldierNode(s, idx) {
         const avKey = this.getSoldierAvatarKey(s);
-        const bodyId = this.getSoldierBodyId(s, idx);
         this.ensureSoldierPartTextures(s, avKey);
 
         let node = this.soldiersMap.get(idx);
@@ -407,7 +354,7 @@ export class PhaserArenaBridge {
           const hpGfx = this.add.graphics();
           // Text is authored large and counter-scaled so it stays crisp and
           // screen-sized at every zoom level (including 6x zoom-out).
-          const nameTxt = this.add.text(0, -60, s.name || 'Commando', {
+          const nameTxt = this.add.text(0, -45, s.name || 'Commando', {
             fontFamily: 'system-ui, sans-serif',
             fontSize: '44px',
             fontStyle: 'bold',
@@ -415,7 +362,7 @@ export class PhaserArenaBridge {
             stroke: '#000000',
             strokeThickness: 12,
           }).setOrigin(0.5, 0.5).setScale(0.25);
-          const chatTxt = this.add.text(0, -80, '', {
+          const chatTxt = this.add.text(0, -64, '', {
             fontFamily: 'system-ui, sans-serif',
             fontSize: '42px',
             fontStyle: 'bold',
@@ -426,11 +373,12 @@ export class PhaserArenaBridge {
 
           cont.add([shadow, jetGlow, legBack, legFront, pack, torso, head, dualWpn, wpn, muzzleOrb, hpGfx, nameTxt, chatTxt]);
           node = { cont, shadow, jetGlow, legBack, legFront, pack, torso, head, wpn, dualWpn, muzzleOrb, hpGfx, nameTxt, chatTxt, avKey };
-          this.applySoldierCharacter(node, bodyId, avKey);
           this.soldiersMap.set(idx, node);
-        } else if (node.avKey !== avKey || node.bodyId !== bodyId) {
+        } else if (node.avKey !== avKey) {
+          node.pack.setTexture(`pack_${avKey}`);
+          node.torso.setTexture(`torso_${avKey}`);
+          node.head.setTexture(`head_${avKey}`);
           node.avKey = avKey;
-          this.applySoldierCharacter(node, bodyId, avKey);
         }
         return node;
       }
@@ -550,9 +498,9 @@ export class PhaserArenaBridge {
           if (!s.isPlayer) {
             const pct = Math.max(0, Math.min(1, s.hp / Math.max(1, s.maxHp)));
             node.hpGfx.fillStyle(0x0a0d14, 0.78);
-            node.hpGfx.fillRect(-19, -55, 38, 6);
+            node.hpGfx.fillRect(-19, -39, 38, 6);
             node.hpGfx.fillStyle(pct > 0.5 ? 0x43d96b : pct > 0.25 ? 0xf5b324 : 0xff3b3b, 1);
-            node.hpGfx.fillRect(-18, -54, 36 * pct, 4);
+            node.hpGfx.fillRect(-18, -38, 36 * pct, 4);
           }
 
           if (s.chatText && s.chatTimer > 0) {

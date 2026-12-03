@@ -2097,18 +2097,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
 #tCrouch .t-ico { width: 21px; height: 21px; }
 
-/* Supplied transparent avatar body-part characters */
-.char-card { overflow: hidden; }
-.char-thumb {
-  width: 100%;
-  height: 86px;
-  object-fit: contain;
-  object-position: center bottom;
-  display: block;
-  image-rendering: auto;
-}
-.part-card.char-card span { font-size: 10px; letter-spacing: .04em; }
-
 </style>
 </head>
 <body>
@@ -2400,7 +2388,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
               <button data-tab="portrait" class="active">Face</button>
-              <button data-tab="body">Body</button>
               <button data-tab="suit">Dress</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
@@ -5825,18 +5812,6 @@ class PhaserArenaBridge {
         this.errCount = 0;
       }
 
-      preload() {
-        // Supplied transparent avatar part pack, assembled into 3 animated
-        // layers per character (head / body+arms / leg).
-        for (const id of CHAR_IDS) {
-          this.load.image(`char_body_${id}`, `assets/custom/chars/${id}/body.png`);
-          this.load.image(`char_head_${id}`, `assets/custom/chars/${id}/head.png`);
-          if (id !== 'inferno') {
-            this.load.image(`char_leg_${id}`, `assets/custom/chars/${id}/leg.png`);
-          }
-        }
-      }
-
       create() {
         try {
           bridge.scene = this;
@@ -6118,48 +6093,8 @@ class PhaserArenaBridge {
         });
       }
 
-      getSoldierBodyId(s, idx) {
-        const body = s.avatar?.body;
-        if (body && CHAR_RIG[body]) return body;
-        // Stable fallback so bots and older clients still show a varied roster.
-        let h = (idx + 1) * 2654435761;
-        const name = String(s.name || '');
-        for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) | 0;
-        return CHAR_IDS[Math.abs(h) % CHAR_IDS.length];
-      }
-
-      applySoldierCharacter(node, bodyId, avKey) {
-        const rig = CHAR_RIG[bodyId] || CHAR_RIG.ranger;
-        node.bodyId = bodyId;
-        node.rig = rig;
-        const hasPack = this.textures.exists(`char_body_${bodyId}`);
-        node.charReady = hasPack;
-        if (hasPack) {
-          node.pack.setVisible(false);
-          node.torso.setTexture(`char_body_${bodyId}`).setScale(0.5).setPosition(0, rig.bodyY);
-          node.head.setTexture(`char_head_${bodyId}`).setScale(0.5).setPosition(0, rig.headY);
-          if (!rig.combined && this.textures.exists(`char_leg_${bodyId}`)) {
-            node.legBack.setTexture(`char_leg_${bodyId}`).setOrigin(0.5, 0).setScale(0.5)
-              .setPosition(-rig.legX, rig.legTop).setVisible(true);
-            node.legFront.setTexture(`char_leg_${bodyId}`).setOrigin(0.5, 0).setScale(0.5)
-              .setPosition(rig.legX, rig.legTop).setVisible(true);
-          } else {
-            node.legBack.setVisible(false);
-            node.legFront.setVisible(false);
-          }
-        } else {
-          // Fallback if the part pack failed to load: keep the old canvas rig.
-          node.pack.setVisible(true).setTexture(`pack_${avKey}`);
-          node.torso.setTexture(`torso_${avKey}`).setScale(1).setPosition(0, 0);
-          node.head.setTexture(`head_${avKey}`).setScale(1).setPosition(0, -18);
-          node.legBack.setTexture('fx_leg').setOrigin(0.5, 0.15).setScale(1).setPosition(-3, 9).setVisible(true);
-          node.legFront.setTexture('fx_leg').setOrigin(0.5, 0.15).setScale(1).setPosition(3, 9).setVisible(true);
-        }
-      }
-
       getOrCreateSoldierNode(s, idx) {
         const avKey = this.getSoldierAvatarKey(s);
-        const bodyId = this.getSoldierBodyId(s, idx);
         this.ensureSoldierPartTextures(s, avKey);
 
         let node = this.soldiersMap.get(idx);
@@ -6184,7 +6119,7 @@ class PhaserArenaBridge {
           const hpGfx = this.add.graphics();
           // Text is authored large and counter-scaled so it stays crisp and
           // screen-sized at every zoom level (including 6x zoom-out).
-          const nameTxt = this.add.text(0, -60, s.name || 'Commando', {
+          const nameTxt = this.add.text(0, -45, s.name || 'Commando', {
             fontFamily: 'system-ui, sans-serif',
             fontSize: '44px',
             fontStyle: 'bold',
@@ -6192,7 +6127,7 @@ class PhaserArenaBridge {
             stroke: '#000000',
             strokeThickness: 12,
           }).setOrigin(0.5, 0.5).setScale(0.25);
-          const chatTxt = this.add.text(0, -80, '', {
+          const chatTxt = this.add.text(0, -64, '', {
             fontFamily: 'system-ui, sans-serif',
             fontSize: '42px',
             fontStyle: 'bold',
@@ -6203,11 +6138,12 @@ class PhaserArenaBridge {
 
           cont.add([shadow, jetGlow, legBack, legFront, pack, torso, head, dualWpn, wpn, muzzleOrb, hpGfx, nameTxt, chatTxt]);
           node = { cont, shadow, jetGlow, legBack, legFront, pack, torso, head, wpn, dualWpn, muzzleOrb, hpGfx, nameTxt, chatTxt, avKey };
-          this.applySoldierCharacter(node, bodyId, avKey);
           this.soldiersMap.set(idx, node);
-        } else if (node.avKey !== avKey || node.bodyId !== bodyId) {
+        } else if (node.avKey !== avKey) {
+          node.pack.setTexture(`pack_${avKey}`);
+          node.torso.setTexture(`torso_${avKey}`);
+          node.head.setTexture(`head_${avKey}`);
           node.avKey = avKey;
-          this.applySoldierCharacter(node, bodyId, avKey);
         }
         return node;
       }
@@ -6327,9 +6263,9 @@ class PhaserArenaBridge {
           if (!s.isPlayer) {
             const pct = Math.max(0, Math.min(1, s.hp / Math.max(1, s.maxHp)));
             node.hpGfx.fillStyle(0x0a0d14, 0.78);
-            node.hpGfx.fillRect(-19, -55, 38, 6);
+            node.hpGfx.fillRect(-19, -39, 38, 6);
             node.hpGfx.fillStyle(pct > 0.5 ? 0x43d96b : pct > 0.25 ? 0xf5b324 : 0xff3b3b, 1);
-            node.hpGfx.fillRect(-18, -54, 36 * pct, 4);
+            node.hpGfx.fillRect(-18, -38, 36 * pct, 4);
           }
 
           if (s.chatText && s.chatTimer > 0) {
@@ -6663,7 +6599,6 @@ class PhaserArenaBridge {
 
 
 
-
 function lerpVal(a, b, t) {
   return a + (b - a) * t;
 }
@@ -6674,25 +6609,6 @@ function lerpAngle(a, b, t) {
 }
 
 const BACKDROP_IMAGES = {};
-
-// Supplied avatar body-part pack: lazily loaded layer textures for the 2D
-// canvas fallback (Phaser loads the same files through its preloader).
-const CHAR_LAYER_IMAGES = {};
-function charLayerImages(id) {
-  if (typeof Image === 'undefined' || !CHAR_RIG[id]) return null;
-  let entry = CHAR_LAYER_IMAGES[id];
-  if (!entry) {
-    const make = (part) => {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = `assets/custom/chars/${id}/${part}.png`;
-      return img;
-    };
-    entry = { body: make('body'), head: make('head'), leg: CHAR_RIG[id].combined ? null : make('leg') };
-    CHAR_LAYER_IMAGES[id] = entry;
-  }
-  return entry;
-}
 const BACKDROP_SOURCES = {
   home: './assets/bg_home.jpg',
   jungle: './assets/bg_jungle.jpg',
@@ -7777,14 +7693,6 @@ function drawCommandoFigure(ctx, opts) {
     walkPhase = null,
   } = opts;
 
-  if (avatar.body && CHAR_RIG[avatar.body]) {
-    const layers = charLayerImages(avatar.body);
-    if (layers && layers.body.complete && layers.body.naturalWidth > 0 && layers.head.complete) {
-      drawPartCommando(ctx, opts, layers, CHAR_RIG[avatar.body]);
-      return;
-    }
-  }
-
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
@@ -7998,151 +7906,6 @@ function drawCommandoFigure(ctx, opts) {
     ctx.beginPath();
     ctx.arc(0, -8, 24 + Math.sin(elapsed * 32) * 3, 0, Math.PI * 2);
     ctx.stroke();
-  }
-
-  ctx.restore();
-}
-
-function drawPartCommando(ctx, opts, layers, rig) {
-  const {
-    x = 0, y = 0, aimAngle = 0, vx = 0, grounded = true, crouching = false,
-    jetActive = false, fuel = 100, maxFuel = 100, empTimer = 0, recoilAnim = 0,
-    meleeSwingTimer = 0, elapsed = 0, weaponId = 'uzi', dualId = null,
-    muzzleFlash = 0, leanAngle = 0, walkPhase = null,
-  } = opts;
-
-  const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
-  const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
-  const speedRatio = Math.min(1, Math.abs(vx) / 180);
-  const stridePhase = grounded && walkPhase !== null ? walkPhase : (speedRatio > 0.1 ? elapsed * 18 : 0);
-
-  ctx.save();
-  ctx.translate(x, y);
-
-  if (grounded) {
-    const shR = crouching ? 15 : 18;
-    const shY = crouching ? 15.5 : 27;
-    const shadow = getShadowSprite();
-    if (shadow) {
-      ctx.drawImage(shadow, -shR, shY - shR * 0.3, shR * 2, shR * 0.62);
-    } else {
-      ctx.fillStyle = 'rgba(0,0,0,0.32)';
-      ctx.beginPath();
-      ctx.ellipse(0, shY, shR, 4.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  if (crouching) ctx.scale(0.95, 0.85);
-  if (leanAngle) ctx.rotate(leanAngle);
-
-  const drawLayer = (img, cx, cy, scale) => {
-    if (!img || !img.complete || !img.naturalWidth) return;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(facing * scale, scale);
-    ctx.drawImage(img, -img.width / 2, -img.height / 2);
-    ctx.restore();
-  };
-
-  // Legs (behind body) swing around their hip; one rig image is mirrored.
-  if (layers.leg && layers.leg.complete && layers.leg.naturalWidth) {
-    let backAng = -0.06;
-    let frontAng = 0.06;
-    if (crouching) { backAng = -0.45; frontAng = 0.45; }
-    else if (!grounded) { backAng = -0.25; frontAng = -0.12; }
-    else if (Math.abs(vx) > 8) {
-      const ang = Math.sin(stridePhase) * 0.65;
-      backAng = -ang;
-      frontAng = ang;
-    }
-    for (const [side, ang, flip] of [[-1, backAng, true], [1, frontAng, false]]) {
-      ctx.save();
-      ctx.translate(side * rig.legX, rig.legTop);
-      ctx.rotate(ang * facing);
-      ctx.scale((flip ? -1 : 1) * 0.5, 0.5);
-      ctx.drawImage(layers.leg, -layers.leg.width / 2, 0);
-      ctx.restore();
-    }
-  }
-
-  drawLayer(layers.body, 0, rig.bodyY + breathe * 0.3, 0.5);
-  drawLayer(layers.head, 0, rig.headY + breathe * 0.5, 0.5);
-
-  // Weapon rides the aim angle; the supplied body art stays intact.
-  if (weaponId) {
-    ctx.save();
-    ctx.translate(6, -2 + breathe);
-    ctx.rotate(aimAngle);
-    if (facing < 0) ctx.scale(1, -1);
-    ctx.translate(-recoilAnim * 2.5, 0);
-    drawDetailedWeapon(ctx, weaponId, {
-      scale: 0.92, muzzleGlow: muzzleFlash, spinPhase: elapsed,
-    });
-    ctx.restore();
-  }
-
-  if (dualId) {
-    ctx.save();
-    ctx.translate(-2, -6 + breathe);
-    ctx.rotate(aimAngle + 0.05 * facing);
-    if (facing < 0) ctx.scale(1, -1);
-    drawDetailedWeapon(ctx, dualId, { scale: 0.86, muzzleGlow: muzzleFlash, spinPhase: elapsed });
-    ctx.restore();
-  }
-
-  if (muzzleFlash > 0.15) {
-    const mx = 6 + Math.cos(aimAngle) * 31;
-    const my = -2 + Math.sin(aimAngle) * 31;
-    const g = ctx.createRadialGradient(mx, my, 1, mx, my, 13);
-    g.addColorStop(0, `rgba(255,250,210,${0.95 * muzzleFlash})`);
-    g.addColorStop(0.4, `rgba(255,193,64,${0.7 * muzzleFlash})`);
-    g.addColorStop(1, 'rgba(255,120,20,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(mx, my, 13, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  if (meleeSwingTimer > 0) {
-    ctx.save();
-    ctx.rotate(aimAngle);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
-    ctx.lineWidth = 5.5;
-    ctx.beginPath();
-    ctx.arc(16, 0, 30, -0.95, 0.95);
-    ctx.stroke();
-    ctx.strokeStyle = 'rgba(130, 225, 255, 0.7)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(16, 0, 25, -0.75, 0.75);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  if (empTimer > 0) {
-    ctx.strokeStyle = '#4de8ff';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, -8, 24 + Math.sin(elapsed * 32) * 3, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  if (jetActive && fuel > 0 && !empTimer) {
-    const boost = (maxFuel || 100) > 110;
-    ctx.save();
-    ctx.translate(-facing * 12, 15);
-    const g = ctx.createLinearGradient(0, 0, 0, 16);
-    g.addColorStop(0, boost ? 'rgba(56,189,248,0.95)' : 'rgba(255,196,80,0.95)');
-    g.addColorStop(1, 'rgba(255,80,20,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(-4, 0);
-    ctx.lineTo(4, 0);
-    ctx.lineTo(0, 15);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
   }
 
   ctx.restore();
@@ -13617,7 +13380,6 @@ class RoomNetwork {
 
 
 
-
 const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('gameCanvas');
 const renderer = new GameRenderer(canvas);
@@ -13713,7 +13475,6 @@ const DEFAULT_PROFILE = {
     beard: 'stubble',
     pack: 'twin',
     portrait: 'p01',
-    body: 'ranger',
   },
 };
 
@@ -13904,7 +13665,6 @@ function renderHairColorSwatches() {
 
 function getTabItems(tab) {
   if (tab === 'portrait') return PORTRAITS;
-  if (tab === 'body') return CHARACTERS;
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
@@ -13940,30 +13700,6 @@ function renderAvatarGrid() {
         profile.avatar.portrait = p.id;
         saveProfile();
         syncHomeRankCard();
-        roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
-        renderAvatarGrid();
-      });
-      avatarPartGrid.appendChild(card);
-    });
-    return;
-  }
-
-  if (activeAvatarTab === 'body') {
-    CHARACTERS.forEach((c) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'part-card char-card' + (profile.avatar.body === c.id ? ' active' : '');
-      const img = document.createElement('img');
-      img.className = 'char-thumb';
-      img.src = charPreviewSrc(c.id);
-      img.alt = c.name;
-      img.loading = 'lazy';
-      const lbl = document.createElement('span');
-      lbl.textContent = c.name;
-      card.append(img, lbl);
-      card.addEventListener('click', () => {
-        profile.avatar.body = c.id;
-        saveProfile();
         roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
         renderAvatarGrid();
       });

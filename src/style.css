@@ -2083,15 +2083,3 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 #tZoom .t-ico { display: inline-block; width: 18px; height: 18px; vertical-align: middle; margin-right: 2px; }
 .btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
 #tCrouch .t-ico { width: 21px; height: 21px; }
-
-/* Supplied transparent avatar body-part characters */
-.char-card { overflow: hidden; }
-.char-thumb {
-  width: 100%;
-  height: 86px;
-  object-fit: contain;
-  object-position: center bottom;
-  display: block;
-  image-rendering: auto;
-}
-.part-card.char-card span { font-size: 10px; letter-spacing: .04em; }

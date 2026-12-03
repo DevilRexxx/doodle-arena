@@ -16,7 +16,6 @@ import {
   SUIT_PRESETS,
 } from './engine/renderer.js';
 import { GameEngine } from './engine/game.js';
-import { CHARACTERS, charPreviewSrc } from './charRig.js';
 import { randomRoomCode, RoomNetwork } from './net/roomNet.js';
 
 const stageEl = document.getElementById('stage');
@@ -114,7 +113,6 @@ const DEFAULT_PROFILE = {
     beard: 'stubble',
     pack: 'twin',
     portrait: 'p01',
-    body: 'ranger',
   },
 };
 
@@ -305,7 +303,6 @@ function renderHairColorSwatches() {
 
 function getTabItems(tab) {
   if (tab === 'portrait') return PORTRAITS;
-  if (tab === 'body') return CHARACTERS;
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
@@ -341,30 +338,6 @@ function renderAvatarGrid() {
         profile.avatar.portrait = p.id;
         saveProfile();
         syncHomeRankCard();
-        roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
-        renderAvatarGrid();
-      });
-      avatarPartGrid.appendChild(card);
-    });
-    return;
-  }
-
-  if (activeAvatarTab === 'body') {
-    CHARACTERS.forEach((c) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'part-card char-card' + (profile.avatar.body === c.id ? ' active' : '');
-      const img = document.createElement('img');
-      img.className = 'char-thumb';
-      img.src = charPreviewSrc(c.id);
-      img.alt = c.name;
-      img.loading = 'lazy';
-      const lbl = document.createElement('span');
-      lbl.textContent = c.name;
-      card.append(img, lbl);
-      card.addEventListener('click', () => {
-        profile.avatar.body = c.id;
-        saveProfile();
         roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
         renderAvatarGrid();
       });
