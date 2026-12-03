@@ -282,10 +282,10 @@ sim.startMatch({ mapId: 'outpost', mode: 'deathmatch', difficulty: 'veteran', bo
 const zUzi = sim.getZoomConfig('uzi');
 assert.deepEqual(zUzi.labels, [1, 2, 3], 'SMG zoom-out is capped at 3x by weapon range');
 assert.equal(zUzi.scales[0], 1, '1x keeps the normal camera scale');
-assert.ok(Math.abs(zUzi.scales[2] - 1 / 3) < 1e-3, '3x shows one-third scale (zoomed out)');
+assert.ok(Math.abs(zUzi.scales[2] - (1 - (2 / 3) * (2 / 5))) < 1e-3, 'SMG 3x only zooms out to ~0.73 scale');
 assert.deepEqual(sim.getZoomConfig('shotgun').labels, [1, 2], 'Shotgun is capped at 2x zoom-out');
 assert.deepEqual(sim.getZoomConfig('m93ba').labels, [1, 2, 3, 4, 5, 6], 'Sniper range allows the full 6x zoom-out');
-assert.ok(Math.abs(sim.getZoomConfig('m93ba').scales[5] - 1 / 6) < 1e-3, '6x widens the view to one-sixth scale so the whole map fits');
+assert.ok(Math.abs(sim.getZoomConfig('m93ba').scales[5] - 1 / 3) < 1e-3, '6x reaches one-third scale (the old 3x amount), not one-sixth');
 sim.camera.zoomIdx = 0;
 sim.camera.zoomDir = 1;
 for (let z = 0; z < 2; z++) sim.cycleZoom();

@@ -1924,10 +1924,12 @@ export class GameEngine {
   }
 
   getZoomConfig(wpnId) {
-    // Zoom-out steps: 1x is the normal camera, each press widens the view
-    // (2x = half scale, ... 6x = one sixth). How far a weapon can zoom out is
-    // limited by its range: shotguns stop at 2x, SMGs/pistols at 3x, rifles at
-    // 4x, DMR/M16 at 5x and only long-range optics (sniper/PHASR) reach 6x.
+    // Zoom-out steps: 1x is the normal camera and the curve is intentionally
+    // gentle. The deepest 6x step only reaches one-third scale (roughly the
+    // old 3x view) so the world stays readable while still fitting the arena.
+    // How far a weapon can go is limited by its range: shotguns stop at 2x,
+    // SMGs/pistols at 3x, rifles at 4x, DMR/M16 at 5x and long-range optics
+    // (sniper/PHASR) reach the full 6x.
     const st = WEAPONS[wpnId] || WEAPONS.deagle;
     const range = Number(st.range) || 0;
     let maxStep;
@@ -1941,11 +1943,15 @@ export class GameEngine {
     const boost = Math.max(0, Math.round(((Number(this.mods?.zoomBoost) || 1) - 1) * 2));
     maxStep = Math.min(6, maxStep + boost);
 
+    const DEEPEST = 1 / 3;
     const labels = [];
     const scales = [];
     for (let level = 1; level <= maxStep; level++) {
       labels.push(level);
-      scales.push(Number((1 / level).toFixed(4)));
+      // Every step shares the same 6-level curve; a weapon cap only stops the
+      // player early instead of re-stretching the curve to reach 1/3 scale.
+      const t = (level - 1) / 5;
+      scales.push(Number((1 - (1 - DEEPEST) * t).toFixed(4)));
     }
     return { scales, labels, maxStep };
   }
