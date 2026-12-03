@@ -280,6 +280,24 @@ assert.equal(clientSim.soldiers.find((s) => s.peerId === 'peer_2').targetX, Math
 // 5g. Verify Expanded Free Sky (-480) & Abyss (+420) movement + Out-of-Bounds auto health drain & elimination + Zoom button fix
 sim.startMatch({ mapId: 'outpost', mode: 'deathmatch', difficulty: 'veteran', botCount: 1, starterWeapon: 'uzi', playerName: 'SkyTest' });
 assert.ok(sim.getZoomConfig('uzi').scales.length >= 3, 'Uzi & standard weapons have multi-stage zoom on 🔍 button');
+// Zoom direction regression: every extra label must pull the camera back (smaller
+// camera zoom = wider view). 3x must show MORE of the map than 1x, never less.
+{
+  const uziZoom = sim.getZoomConfig('uzi');
+  assert.equal(uziZoom.scales[0], 1, '1x is the normal view');
+  assert.ok(uziZoom.scales[2] < uziZoom.scales[1], '2x pulls back further than 1x');
+  assert.ok(uziZoom.scales[2] < uziZoom.scales[0], '3x pulls back further than 1x');
+  sim.camera.zoomIdx = 2;
+  sim.updateCamera(1);
+  const zoomAt3x = sim.camera.zoom;
+  sim.camera.zoomIdx = 0;
+  sim.updateCamera(1);
+  const zoomAt1x = sim.camera.zoom;
+  assert.ok(zoomAt3x < zoomAt1x, 'Camera at 3x is zoomed out compared to 1x');
+  const sniperZoom = sim.getZoomConfig('m14');
+  assert.equal(sniperZoom.scales.length, 6, 'Sniper rifles unlock the 6x pull-back');
+  assert.ok(sniperZoom.scales[5] <= 0.1671, '6x sees the whole battlefield');
+}
 sim.player.y = -260;
 sim.player.hp = 100;
 for (let f = 0; f < 15; f++) sim.step(1 / 60);
