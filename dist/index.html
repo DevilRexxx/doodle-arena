@@ -6111,6 +6111,7 @@ let RIG_OVERRIDES = {};
 // the gun sweeps up or down. Dual-wield keeps the true shoulder because that
 // arm then carries its own gun.
 const SUPPORT_SHOULDER_FACTOR = 0.5;
+const SHOULDER_OVERLAP_FACTOR = 0.12;
 
 function canUseImage() {
   return typeof Image !== 'undefined';
@@ -6376,6 +6377,7 @@ function computeAvatarLayout(cfg, state = {}) {
   // resolution keeps the same shoulder/hip width in the shared local space.
   const hipSpread = torso.w * joints.hipSpread;
   const shoulderSpread = torso.w * joints.shoulderSpread;
+  const shoulderOverlap = torso.w * SHOULDER_OVERLAP_FACTOR;
 
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
   const stridePhase = grounded && state.walkPhase != null
@@ -6497,11 +6499,11 @@ function computeAvatarLayout(cfg, state = {}) {
 
   const supportSpread = state.dualId ? shoulderSpread : shoulderSpread * SUPPORT_SHOULDER_FACTOR;
   const armBackPos = {
-    x: (-supportSpread + (p.armBack.offsetX || 0)) * facing,
+    x: (-(supportSpread - shoulderOverlap) + (p.armBack.offsetX || 0)) * facing,
     y: shoulderY + (p.armBack.offsetY || 0) + breathe * 0.25,
   };
   const armFrontPos = {
-    x: (shoulderSpread + (p.armFront.offsetX || 0)) * facing,
+    x: (shoulderSpread - shoulderOverlap + (p.armFront.offsetX || 0)) * facing,
     y: shoulderY + (p.armFront.offsetY || 0) + breathe * 0.25,
   };
   const frontArm = armHand(p.armFront, armF, armFrontPos);

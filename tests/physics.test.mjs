@@ -45,6 +45,13 @@ for (const skinId of AVATAR_SKIN_IDS) {
   for (const aimAngle of [0, Math.PI]) {
     for (const useSkinWeapon of [false, true]) {
       const layout = computeAvatarLayout(cfg, { aimAngle, useSkinWeapon });
+      const shoulderSpread = cfg.parts.torso.w * cfg.baseScale * cfg.joints.shoulderSpread;
+      assert.ok(Math.abs(layout.parts.armFront.x) < shoulderSpread
+        && Math.sign(layout.parts.armFront.x) === layout.facing,
+      `${skinId} front shoulder overlaps the torso while facing ${layout.facing}`);
+      assert.ok(Math.abs(layout.parts.armBack.x) < shoulderSpread * 0.5
+        && Math.sign(layout.parts.armBack.x) === -layout.facing,
+      `${skinId} back shoulder overlaps the torso while facing ${layout.facing}`);
       const weapon = layout.parts.weapon;
       const foregripX = useSkinWeapon
         ? ((cfg.parts.weapon.foregripX ?? 0.62) - cfg.parts.weapon.pivotX)
