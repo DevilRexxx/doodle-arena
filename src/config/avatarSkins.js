@@ -16,23 +16,16 @@ export const AVATAR_PART_LABELS = {
   weapon: 'Weapon',
 };
 
-// Joint defaults are in world pixels / normalized image units.
 export const DEFAULT_RIG_JOINTS = {
-  footY: 27,          // ground contact in the player's local space
-  legAnchor: 0.94,    // how much of the leg hangs below the hip
-  hipSpread: 3,       // half-distance between the two hip joints
-  torsoOverlap: 2,    // torso sinks into the hips
-  headOverlap: 2,     // head neck sinks into the torso
-  shoulderInset: 0.18,// shoulder height as a fraction of torso height
-  shoulderSpread: 2,  // half-distance between the two shoulder joints
+  footY: 27,
+  legAnchor: 0.94,
+  hipSpread: 3,
+  torsoOverlap: 2,
+  headOverlap: 2,
+  shoulderInset: 0.18,
+  shoulderSpread: 2,
 };
 
-// Per-part defaults. pivotX/pivotY are normalized (0..1) image anchors;
-// offsetX/offsetY are world-pixel offsets from the joint; scale is a
-// multiplier on top of the skin's baseScale; rotation is in radians.
-// handX / handY mark the fist centre inside the part image. The rig rotates
-// each arm so that this anchor points along the exact aim angle, then attaches
-// the weapon to it. That keeps bent arms and hanging arms equally correct.
 const PART_DEFAULTS = {
   jetpack:  { pivotX: 0.50, pivotY: 0.50, offsetX: -11, offsetY: 3, scale: 1, rotation: 0, optional: true },
   head:     { pivotX: 0.50, pivotY: 0.97, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
@@ -41,14 +34,7 @@ const PART_DEFAULTS = {
   legRight: { pivotX: 0.50, pivotY: 0.03, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
   armBack:  { pivotX: 0.50, pivotY: 0.03, offsetX: 0, offsetY: 0, scale: 1, rotation: 0, handX: 0.50, handY: 0.92 },
   armFront: { pivotX: 0.12, pivotY: 0.05, offsetX: 0, offsetY: 0, scale: 1, rotation: 0, handX: 0.80, handY: 0.82 },
-  // muzzleX / muzzleY are world-pixel offsets in the weapon's own rotated
-  // space: X along the barrel, Y lateral (+y down before facing flip). null
-  // means "auto-detect from the weapon art" so every skin aligns by default.
-  // muzzleAngle is an extra rotation applied only to the muzzle anchor.
-  weapon:   {
-    pivotX: 0.35, pivotY: 0.72, offsetX: 0, offsetY: 0, scale: 1, rotation: 0,
-    muzzleX: null, muzzleY: null, muzzleAngle: 0,
-  },
+  weapon:   { pivotX: 0.35, pivotY: 0.72, offsetX: 0, offsetY: 0, scale: 1, rotation: 0, muzzleX: null, muzzleY: null, muzzleAngle: 0 },
 };
 
 export const AVATAR_SKINS = {
@@ -66,7 +52,6 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/soldier/armFront.png', w: 169, h: 180 },
       weapon: { src: 'assets/custom/avatar/soldier/weapon.png', w: 390, h: 152 },
     },
-    // Soldier is the default, so no overrides needed. (এটি আগে থেকেই ঠিক আছে)
   },
   army: {
     id: 'army',
@@ -111,7 +96,11 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 25, hipSpread: 2.5, torsoOverlap: 3 },
-      parts: { head: { pivotY: 0.88 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.35 } }
+      parts: { 
+        head: { pivotX: 0.25, pivotY: 0.88, offsetX: 2 }, // মাথা ডানে আনতে pivotX কমানো হলো
+        torso: { pivotY: 0.90 }, 
+        armFront: { pivotX: 0.35 } 
+      }
     }
   },
   ghost: {
@@ -130,7 +119,11 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 25, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.88 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.35 } }
+      parts: { 
+        head: { pivotX: 0.25, pivotY: 0.88, offsetX: 2 }, 
+        torso: { pivotY: 0.90 }, 
+        armFront: { pivotX: 0.35 } 
+      }
     }
   },
   cowboy: {
@@ -149,7 +142,10 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 24, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85, offsetY: 1 }, torso: { pivotY: 0.90 } }
+      parts: { 
+        head: { pivotX: 0.25, pivotY: 0.85, offsetX: 3 }, 
+        torso: { pivotY: 0.90 } 
+      }
     }
   },
   ninja: {
@@ -168,7 +164,10 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 25, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { 
+        head: { pivotX: 0.25, pivotY: 0.85, offsetX: 3 }, 
+        torso: { pivotY: 0.90 } 
+      }
     }
   },
   santa: {
@@ -187,7 +186,10 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 26, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.86 }, torso: { pivotY: 0.90 } }
+      parts: { 
+        head: { pivotX: 0.35, pivotY: 0.80, offsetY: 4 }, // মাথা নিচে নামানো হলো
+        torso: { pivotY: 0.90 } 
+      }
     }
   },
   pirate: {
@@ -205,10 +207,10 @@ export const AVATAR_SKINS = {
       weapon: { src: 'assets/custom/avatar/pirate/weapon.png', w: 236, h: 98 },
     },
     overrides: {
-      baseScale: 1.05, 
-      joints: { footY: 22, hipSpread: 2, torsoOverlap: 5, headOverlap: 4 },
+      baseScale: 1.5, // অনেক ছোট হয়ে গেছিল, স্কেল বাড়ানো হলো
+      joints: { footY: 20, hipSpread: 2, torsoOverlap: 5, headOverlap: 4 },
       parts: {
-        head: { pivotY: 0.80, offsetY: 2 },
+        head: { pivotX: 0.4, pivotY: 0.80, offsetY: 2 },
         torso: { pivotY: 0.85 },
         armFront: { pivotX: 0.40, pivotY: 0.15 },
         armBack: { pivotX: 0.40, pivotY: 0.15 },
@@ -233,7 +235,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 25, hipSpread: 2.5, torsoOverlap: 3 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.40 } }
+      parts: { head: { pivotX: 0.35, pivotY: 0.85 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.40 } }
     }
   },
   wolf: {
@@ -252,7 +254,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 24, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { head: { pivotX: 0.35, pivotY: 0.85 }, torso: { pivotY: 0.90 } }
     }
   },
   tiger: {
@@ -271,7 +273,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 23, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { head: { pivotX: 0.25, pivotY: 0.85, offsetX: 2 }, torso: { pivotY: 0.90 } }
     }
   },
   dino: {
@@ -290,7 +292,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 23, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { head: { pivotX: 0.25, pivotY: 0.85, offsetX: 2 }, torso: { pivotY: 0.90 } }
     }
   },
   panda: {
@@ -309,7 +311,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 24, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { head: { pivotX: 0.35, pivotY: 0.85 }, torso: { pivotY: 0.90 } }
     }
   },
   zombie: {
@@ -328,7 +330,7 @@ export const AVATAR_SKINS = {
     },
     overrides: {
       joints: { footY: 25, hipSpread: 2.5 },
-      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+      parts: { head: { pivotX: 0.35, pivotY: 0.85 }, torso: { pivotY: 0.90 } }
     }
   },
 };
@@ -349,30 +351,46 @@ export function getPartDefaults(partKey) {
   return { ...(PART_DEFAULTS[partKey] || {}) };
 }
 
-// Merge the registry defaults with any live tuner overrides. Overrides are
-// stored as { baseScale, joints, parts: { partKey: {...} } } and never
-// mutate the registry itself.
-export function resolveSkinConfig(skinId, overrides = null) {
+// 👇 এই ফাংশনটিই ছিল আসল কালপ্রিট! আমি এটি ফিক্স করেছি।
+export function resolveSkinConfig(skinId, externalOverrides = null) {
   const skin = getAvatarSkin(skinId);
   if (!skin) return null;
+
+  // স্কিনের ভেতরের overrides এবং বাইরের (টিউনার) overrides দুটোকেই মার্জ করা হচ্ছে
+  const skinOverrides = skin.overrides || {};
+  const activeOverrides = {
+    ...skinOverrides,
+    ...externalOverrides,
+    joints: { ...(skinOverrides.joints || {}), ...(externalOverrides?.joints || {}) },
+    parts: { ...(skinOverrides.parts || {}), ...(externalOverrides?.parts || {}) }
+  };
+
   const cfg = {
     ...skin,
     baseScale: skin.baseScale,
     joints: { ...DEFAULT_RIG_JOINTS },
     parts: {},
   };
+
   for (const key of AVATAR_PART_KEYS) {
     cfg.parts[key] = {
       ...skin.parts[key],
       ...PART_DEFAULTS[key],
     };
   }
-  if (!overrides) return cfg;
-  if (Number.isFinite(overrides.baseScale)) cfg.baseScale = skin.baseScale * overrides.baseScale;
-  if (overrides.joints) cfg.joints = { ...cfg.joints, ...overrides.joints };
-  if (overrides.parts) {
+
+  // এখন activeOverrides অ্যাপ্লাই হবে
+  if (Number.isFinite(activeOverrides.baseScale)) {
+    cfg.baseScale = skin.baseScale * activeOverrides.baseScale;
+  }
+  if (activeOverrides.joints) {
+    cfg.joints = { ...cfg.joints, ...activeOverrides.joints };
+  }
+  if (activeOverrides.parts) {
     for (const key of AVATAR_PART_KEYS) {
-      if (overrides.parts[key]) cfg.parts[key] = { ...cfg.parts[key], ...overrides.parts[key] };
+      if (activeOverrides.parts[key]) {
+        cfg.parts[key] = { ...cfg.parts[key], ...activeOverrides.parts[key] };
+      }
     }
   }
   return cfg;
