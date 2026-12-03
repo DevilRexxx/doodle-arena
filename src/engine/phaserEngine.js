@@ -3,7 +3,7 @@
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
 import { computeAimLaser } from './aim.js';
-import { AVATAR_PART_KEYS, getAvatarSkin } from '../config/avatarSkins.js';
+import { AVATAR_PART_KEYS, CLASSIC_CHARACTER_RENDERING, getAvatarSkin } from '../config/avatarSkins.js';
 import {
   computeAvatarLayout,
   getAvatarRigConfig,
@@ -481,7 +481,7 @@ export class PhaserArenaBridge {
 
           node.shadow.setVisible(s.grounded);
 
-          const rigId = s.avatar?.rig || null;
+          const rigId = CLASSIC_CHARACTER_RENDERING ? null : s.avatar?.rig || null;
           const rigReady = Boolean(rigId) && this.ensureRigTextures(rigId);
           const useSkinWeapon = Boolean(s.avatar?.useSkinWeapon);
           const rigLayout = rigReady

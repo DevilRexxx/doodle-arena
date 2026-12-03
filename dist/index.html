@@ -5792,6 +5792,7 @@ function drawAimLaser2D(ctx, game, alpha = 1) {
 // every limb lands exactly on its neck, shoulder or hip joint.
 // Part images live in assets/custom/avatar/<skinId>/<part>.png
 const AVATAR_PART_KEYS = ['jetpack', 'head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
+const CLASSIC_CHARACTER_RENDERING = true;
 const AVATAR_PART_LABELS = {
   jetpack: 'Jetpack',
   head: 'Head',
@@ -6294,7 +6295,7 @@ function getMuzzleWorld(soldier, opts = {}) {
   const px = Number(opts.x ?? s.x) || 0;
   const py = Number(opts.y ?? s.y) || 0;
   const avatar = opts.avatar || s.avatar || {};
-  const skinId = getAvatarSkin(avatar.rig) ? avatar.rig : null;
+  const skinId = !CLASSIC_CHARACTER_RENDERING && getAvatarSkin(avatar.rig) ? avatar.rig : null;
   const cfg = skinId ? resolveSkinConfig(skinId, getRigOverrides(skinId)) : null;
   const useSkin = Boolean(opts.useSkinWeapon ?? avatar.useSkinWeapon);
   const isDual = Boolean(opts.dualId);
@@ -6700,6 +6701,7 @@ function drawPart(ctx, img, part) {
  * flash / melee arc effects) or null when the skin textures are not ready yet.
  */
 function drawAvatarRig(ctx, opts, helpers = {}) {
+  if (CLASSIC_CHARACTER_RENDERING) return null;
   const skinId = opts.skinId || opts.avatar?.rig;
   const cfg = resolveSkinConfig(skinId, getRigOverrides(skinId));
   if (!cfg) return null;
@@ -7249,7 +7251,7 @@ class PhaserArenaBridge {
 
           node.shadow.setVisible(s.grounded);
 
-          const rigId = s.avatar?.rig || null;
+          const rigId = CLASSIC_CHARACTER_RENDERING ? null : s.avatar?.rig || null;
           const rigReady = Boolean(rigId) && this.ensureRigTextures(rigId);
           const useSkinWeapon = Boolean(s.avatar?.useSkinWeapon);
           const rigLayout = rigReady
@@ -7794,6 +7796,7 @@ class PhaserArenaBridge {
 
 
 // === src/engine/renderer.js ===
+
 
 
 
@@ -8928,7 +8931,7 @@ function drawCommandoFigure(ctx, opts) {
 
   // Modular PNG rig path. The old vector commando remains the fallback while
   // the seven part textures are still loading (or when a skin has no rig).
-  if (avatar.rig) {
+  if (!CLASSIC_CHARACTER_RENDERING && avatar.rig) {
     if (isAvatarRigReady(avatar.rig)) {
       if (drawModularCommando(ctx, opts)) return;
     } else {
@@ -14996,7 +14999,7 @@ const studioCam = { s: 2.05, tx: 115, ty: 104 };
 function updateStudioCamera(aim, jet) {
   const rigId = profile.avatar?.rig;
   let target = { s: 2.05, tx: 115, ty: jet ? 92 : 104 };
-  if (rigId && isAvatarRigReady(rigId)) {
+  if (!CLASSIC_CHARACTER_RENDERING && rigId && isAvatarRigReady(rigId)) {
     const cfg = resolveSkinConfig(rigId, getRigOverrides(rigId));
     if (cfg) {
       const layout = computeAvatarLayout(cfg, {
@@ -15096,10 +15099,12 @@ function renderHairColorSwatches() {
 function getTabItems(tab) {
   if (tab === 'portrait') return PORTRAITS;
   if (tab === 'rig') {
-    return [
-      ...AVATAR_SKIN_IDS.map((id) => ({ id, name: AVATAR_SKINS[id].name })),
-      { id: CLASSIC_SKIN_ID, name: 'Classic Vector' },
-    ];
+    return CLASSIC_CHARACTER_RENDERING
+      ? [{ id: CLASSIC_SKIN_ID, name: 'Classic 2D' }]
+      : [
+        ...AVATAR_SKIN_IDS.map((id) => ({ id, name: AVATAR_SKINS[id].name })),
+        { id: CLASSIC_SKIN_ID, name: 'Classic Vector' },
+      ];
   }
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
@@ -15116,7 +15121,7 @@ function renderAvatarGrid() {
   avatarPartGrid.innerHTML = '';
   const items = getTabItems(activeAvatarTab);
   const currentVal = activeAvatarTab === 'rig'
-    ? (profile.avatar.rig || CLASSIC_SKIN_ID)
+    ? (CLASSIC_CHARACTER_RENDERING ? CLASSIC_SKIN_ID : (profile.avatar.rig || CLASSIC_SKIN_ID))
     : profile.avatar[activeAvatarTab];
 
   if (activeAvatarTab === 'portrait') {
@@ -15146,7 +15151,7 @@ function renderAvatarGrid() {
     return;
   }
 
-  if (activeAvatarTab === 'rig') {
+  if (activeAvatarTab === 'rig' && !CLASSIC_CHARACTER_RENDERING) {
     // Part cards are static canvases, so preload the skin atlases and repaint
     // the grid once the PNGs have decoded. The live studio preview redraws
     // itself every frame and needs no retry.

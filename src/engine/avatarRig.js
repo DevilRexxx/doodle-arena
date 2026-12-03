@@ -3,6 +3,7 @@
 // aim; this module only turns those values into local part transforms.
 import {
   AVATAR_PART_KEYS,
+  CLASSIC_CHARACTER_RENDERING,
   DEFAULT_RIG_JOINTS,
   getAvatarSkin,
   resolveSkinConfig,
@@ -214,7 +215,7 @@ export function getMuzzleWorld(soldier, opts = {}) {
   const px = Number(opts.x ?? s.x) || 0;
   const py = Number(opts.y ?? s.y) || 0;
   const avatar = opts.avatar || s.avatar || {};
-  const skinId = getAvatarSkin(avatar.rig) ? avatar.rig : null;
+  const skinId = !CLASSIC_CHARACTER_RENDERING && getAvatarSkin(avatar.rig) ? avatar.rig : null;
   const cfg = skinId ? resolveSkinConfig(skinId, getRigOverrides(skinId)) : null;
   const useSkin = Boolean(opts.useSkinWeapon ?? avatar.useSkinWeapon);
   const isDual = Boolean(opts.dualId);
@@ -620,6 +621,7 @@ function drawPart(ctx, img, part) {
  * flash / melee arc effects) or null when the skin textures are not ready yet.
  */
 export function drawAvatarRig(ctx, opts, helpers = {}) {
+  if (CLASSIC_CHARACTER_RENDERING) return null;
   const skinId = opts.skinId || opts.avatar?.rig;
   const cfg = resolveSkinConfig(skinId, getRigOverrides(skinId));
   if (!cfg) return null;

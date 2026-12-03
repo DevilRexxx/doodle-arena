@@ -4,8 +4,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { MAPS, TILE_POLYGONS, WEAPONS } from '../src/data/gameData.js';
-import { AVATAR_SKIN_IDS } from '../src/config/avatarSkins.js';
-import { computeAvatarLayout, getAvatarRigConfig } from '../src/engine/avatarRig.js';
+import { AVATAR_SKIN_IDS, CLASSIC_CHARACTER_RENDERING } from '../src/config/avatarSkins.js';
+import { computeAvatarLayout, drawAvatarRig, getAvatarRigConfig, getMuzzleWorld } from '../src/engine/avatarRig.js';
 import {
   canSoldierStand,
   collideCirclePoly,
@@ -38,6 +38,19 @@ for (const id of requiredWeapons) {
   assert.ok(WEAPONS[id], `Missing weapon ${id}`);
   assert.ok(WEAPONS[id].name, `Missing name for ${id}`);
 }
+
+// 2a. Verify classic 2D characters stay enabled and ignore saved PNG rig choices
+assert.equal(CLASSIC_CHARACTER_RENDERING, true);
+assert.equal(drawAvatarRig(null, { skinId: AVATAR_SKIN_IDS[0] }), null,
+  'Classic character mode bypasses the modular PNG renderer');
+const classicMuzzle = getMuzzleWorld({
+  x: 100,
+  y: 200,
+  aimAngle: 0,
+  avatar: { rig: AVATAR_SKIN_IDS[0], useSkinWeapon: true },
+});
+assert.equal(classicMuzzle.handWorldX, 100, 'Classic avatar uses the vector weapon origin');
+assert.equal(classicMuzzle.handWorldY, 198, 'Classic avatar keeps the vector weapon muzzle height');
 
 // 2b. Verify support hands land on the grip for every avatar facing either way
 for (const skinId of AVATAR_SKIN_IDS) {

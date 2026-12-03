@@ -5,6 +5,7 @@
 // Part images live in assets/custom/avatar/<skinId>/<part>.png
 
 export const AVATAR_PART_KEYS = ['jetpack', 'head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
+export const CLASSIC_CHARACTER_RENDERING = true;
 
 export const AVATAR_PART_LABELS = {
   jetpack: 'Jetpack',

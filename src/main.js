@@ -22,6 +22,7 @@ import {
   AVATAR_PART_LABELS,
   AVATAR_SKIN_IDS,
   AVATAR_SKINS,
+  CLASSIC_CHARACTER_RENDERING,
   CLASSIC_SKIN_ID,
   getAvatarSkin,
   resolveSkinConfig,
@@ -262,7 +263,7 @@ const studioCam = { s: 2.05, tx: 115, ty: 104 };
 function updateStudioCamera(aim, jet) {
   const rigId = profile.avatar?.rig;
   let target = { s: 2.05, tx: 115, ty: jet ? 92 : 104 };
-  if (rigId && isAvatarRigReady(rigId)) {
+  if (!CLASSIC_CHARACTER_RENDERING && rigId && isAvatarRigReady(rigId)) {
     const cfg = resolveSkinConfig(rigId, getRigOverrides(rigId));
     if (cfg) {
       const layout = computeAvatarLayout(cfg, {
@@ -362,10 +363,12 @@ function renderHairColorSwatches() {
 function getTabItems(tab) {
   if (tab === 'portrait') return PORTRAITS;
   if (tab === 'rig') {
-    return [
-      ...AVATAR_SKIN_IDS.map((id) => ({ id, name: AVATAR_SKINS[id].name })),
-      { id: CLASSIC_SKIN_ID, name: 'Classic Vector' },
-    ];
+    return CLASSIC_CHARACTER_RENDERING
+      ? [{ id: CLASSIC_SKIN_ID, name: 'Classic 2D' }]
+      : [
+        ...AVATAR_SKIN_IDS.map((id) => ({ id, name: AVATAR_SKINS[id].name })),
+        { id: CLASSIC_SKIN_ID, name: 'Classic Vector' },
+      ];
   }
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
@@ -382,7 +385,7 @@ function renderAvatarGrid() {
   avatarPartGrid.innerHTML = '';
   const items = getTabItems(activeAvatarTab);
   const currentVal = activeAvatarTab === 'rig'
-    ? (profile.avatar.rig || CLASSIC_SKIN_ID)
+    ? (CLASSIC_CHARACTER_RENDERING ? CLASSIC_SKIN_ID : (profile.avatar.rig || CLASSIC_SKIN_ID))
     : profile.avatar[activeAvatarTab];
 
   if (activeAvatarTab === 'portrait') {
@@ -412,7 +415,7 @@ function renderAvatarGrid() {
     return;
   }
 
-  if (activeAvatarTab === 'rig') {
+  if (activeAvatarTab === 'rig' && !CLASSIC_CHARACTER_RENDERING) {
     // Part cards are static canvases, so preload the skin atlases and repaint
     // the grid once the PNGs have decoded. The live studio preview redraws
     // itself every frame and needs no retry.

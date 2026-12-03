@@ -1,4 +1,5 @@
 import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
+import { CLASSIC_CHARACTER_RENDERING } from '../config/avatarSkins.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
 import { drawAimLaser2D } from './aim.js';
 import { PhaserArenaBridge } from './phaserEngine.js';
@@ -1143,7 +1144,7 @@ export function drawCommandoFigure(ctx, opts) {
 
   // Modular PNG rig path. The old vector commando remains the fallback while
   // the seven part textures are still loading (or when a skin has no rig).
-  if (avatar.rig) {
+  if (!CLASSIC_CHARACTER_RENDERING && avatar.rig) {
     if (isAvatarRigReady(avatar.rig)) {
       if (drawModularCommando(ctx, opts)) return;
     } else {
