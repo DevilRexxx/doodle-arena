@@ -9,8 +9,11 @@ import {
   resolveSoldierMap,
 } from './physics.js';
 import { createAIState, updateAIController } from './ai.js';
+import { getAvatarSkin } from '../config/avatarSkins.js';
+import { getMuzzleWorld } from './avatarRig.js';
 
 const BOT_NAMES = ['Sarge', 'Viper', 'Ghost', 'Blitz', 'Rambo', 'Shadow', 'Tank', 'Nova'];
+const BOT_RIGS = ['army', 'swat', 'ghost', 'cowboy', 'ninja', 'santa', 'wolf', 'tiger', 'dino', 'panda', 'zombie'];
 const BOT_COLORS = [
   { body: '#d9483b', helmet: '#9e2a22' },
   { body: '#3b7dd9', helmet: '#255396' },
@@ -163,6 +166,29 @@ export class GameEngine {
     }
     sfx.playPickup();
     this.emitHud();
+  }
+
+  /**
+   * Live skin switch for the local player. The rig renderer reads the skin id
+   * from the soldier's avatar every frame, so no sprite is recreated here:
+   * only the avatar reference changes and the next frame swaps textures.
+   */
+  setPlayerSkin(skinId) {
+    const id = skinId === 'classic' || !skinId ? null : skinId;
+    if (id && !getAvatarSkin(id)) return false;
+    this.playerAvatar = { ...(this.playerAvatar || {}) };
+    if (id) this.playerAvatar.rig = id;
+    else delete this.playerAvatar.rig;
+    if (this.player) {
+      this.player.avatar = { ...(this.player.avatar || {}) };
+      if (id) this.player.avatar.rig = id;
+      else delete this.player.avatar.rig;
+    }
+    if (this.net) {
+      this.net.updateProfile({ name: this.playerName, avatar: this.playerAvatar });
+    }
+    this.emitHud();
+    return true;
   }
 
   impersonateSoldier(name, avatar) {
@@ -418,6 +444,7 @@ export class GameEngine {
         eyewear: botEyes[(id * 2) % botEyes.length],
         beard: botBeards[id % botBeards.length],
         pack: botPacks[id % botPacks.length],
+        rig: BOT_RIGS[(id - 1) % BOT_RIGS.length],
       },
     });
     if (this.mode === 'survival' && waveBoost > 0) {
@@ -1202,8 +1229,16 @@ export class GameEngine {
       if (this.shells.length > 70) this.shells.shift();
     }
 
-    const muzzleX = s.x + Math.cos(s.aimAngle) * 22;
-    const muzzleY = s.y - 4 + Math.sin(s.aimAngle) * 22 + (isDual ? -5 : 0);
+    // Bullets leave the actual gun muzzle (hand joint + weapon transform), not
+    // the character centre. The laser and muzzle flash use the same helper.
+    const muzzle = getMuzzleWorld(s, {
+      aimAngle: s.aimAngle,
+      dualId: isDual ? wpn.id : null,
+      recoil: s.recoilAnim,
+      elapsed: this.elapsed,
+    });
+    const muzzleX = muzzle.x;
+    const muzzleY = muzzle.y;
 
     // Muzzle flash particle + gunsmoke wisp
     this.particles.push({

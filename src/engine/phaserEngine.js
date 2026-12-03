@@ -3,6 +3,13 @@
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
 import { computeAimLaser } from './aim.js';
+import { AVATAR_PART_KEYS, getAvatarSkin } from '../config/avatarSkins.js';
+import {
+  computeAvatarLayout,
+  getAvatarRigConfig,
+  getAvatarRigImage,
+  getMuzzleWorld,
+} from './avatarRig.js';
 
 export class PhaserArenaBridge {
   constructor(canvas, hostRenderer, art) {
@@ -39,6 +46,7 @@ export class PhaserArenaBridge {
         this.grenadePool = [];
         this.floatTextsPool = [];
         this.bakedParts = new Set();
+        this.rigTextureRequests = new Set();
         this.emitFire = null;
         this.emitSpark = null;
         this.emitSmoke = null;
@@ -304,6 +312,7 @@ export class PhaserArenaBridge {
           av.beard || 'stubble',
           av.eyewear || 'classic',
           av.pack || 'twin',
+          av.rig || 'classic',
         ].join('|');
       }
 
@@ -328,6 +337,41 @@ export class PhaserArenaBridge {
         });
       }
 
+      // Load the seven PNG part textures for a rig skin. Textures are created
+      // once per skin and then reused by every soldier wearing that skin, so
+      // switching skins never leaks or duplicates GPU textures.
+      ensureRigTextures(skinId) {
+        const skin = getAvatarSkin(skinId);
+        if (!skin) return false;
+        let allReady = true;
+        for (const key of AVATAR_PART_KEYS) {
+          const texKey = `rig_${skinId}_${key}`;
+          if (this.textures.exists(texKey)) continue;
+          allReady = false;
+          if (this.rigTextureRequests.has(texKey)) continue;
+          this.rigTextureRequests.add(texKey);
+          const img = getAvatarRigImage(skin.parts[key].src);
+          if (!img) continue;
+          const finalize = () => {
+            if (!this.textures.exists(texKey)) {
+              const c = document.createElement('canvas');
+              c.width = img.naturalWidth || img.width || 1;
+              c.height = img.naturalHeight || img.height || 1;
+              c.getContext('2d').drawImage(img, 0, 0);
+              this.textures.addCanvas(texKey, c);
+            }
+            this.rigTextureRequests.delete(texKey);
+          };
+          if (img.complete && img.naturalWidth) {
+            finalize();
+          } else {
+            img.addEventListener('load', finalize, { once: true });
+            img.addEventListener('error', () => this.rigTextureRequests.delete(texKey), { once: true });
+          }
+        }
+        return allReady;
+      }
+
       getOrCreateSoldierNode(s, idx) {
         const avKey = this.getSoldierAvatarKey(s);
         this.ensureSoldierPartTextures(s, avKey);
@@ -347,6 +391,13 @@ export class PhaserArenaBridge {
           const head = this.add.image(0, -18, `head_${avKey}`);
           const wpn = this.add.image(4, -2, 'wpn_uzi').setOrigin(46 / 112, 0.5);
           const dualWpn = this.add.image(4, -2, 'wpn_uzi').setOrigin(46 / 112, 0.5).setVisible(false);
+          const rigParts = {};
+          // Render order (bottom -> top): back arm/dual -> legs -> torso -> head
+          // -> front arm -> weapon. Container children draw in insertion order,
+          // and the muzzle orb / HUD are added after the spread so they stay on top.
+          for (const key of ['armBack', 'dualWeapon', 'legLeft', 'legRight', 'torso', 'head', 'armFront', 'weapon']) {
+            rigParts[key] = this.add.image(0, 0, 'fx_glow').setVisible(false);
+          }
           const muzzleOrb = this.add.image(0, 0, 'fx_glow')
             .setBlendMode(Phaser.BlendModes.ADD)
             .setScale(0.75)
@@ -371,8 +422,11 @@ export class PhaserArenaBridge {
             padding: { x: 24, y: 12 },
           }).setOrigin(0.5, 0.5).setScale(0.25).setVisible(false);
 
-          cont.add([shadow, jetGlow, legBack, legFront, pack, torso, head, dualWpn, wpn, muzzleOrb, hpGfx, nameTxt, chatTxt]);
-          node = { cont, shadow, jetGlow, legBack, legFront, pack, torso, head, wpn, dualWpn, muzzleOrb, hpGfx, nameTxt, chatTxt, avKey };
+          cont.add([shadow, jetGlow, legBack, legFront, pack, torso, head, dualWpn, ...Object.values(rigParts), wpn, muzzleOrb, hpGfx, nameTxt, chatTxt]);
+          node = {
+            cont, shadow, jetGlow, legBack, legFront, pack, torso, head, wpn, dualWpn,
+            rigParts, rigSkin: null, rigOrderKey: '', muzzleOrb, hpGfx, nameTxt, chatTxt, avKey,
+          };
           this.soldiersMap.set(idx, node);
         } else if (node.avKey !== avKey) {
           node.pack.setTexture(`pack_${avKey}`);
@@ -425,23 +479,75 @@ export class PhaserArenaBridge {
           node.cont.setRotation(sLean);
 
           node.shadow.setVisible(s.grounded);
-          node.pack.setFlipX(facing < 0);
-          node.torso.setFlipX(facing < 0);
-          node.head.setFlipX(facing < 0);
 
-          if (s.crouching) {
-            node.legBack.setRotation(-facing * 0.45);
-            node.legFront.setRotation(facing * 0.45);
-          } else if (!s.grounded) {
-            node.legBack.setRotation(facing * 0.25);
-            node.legFront.setRotation(facing * 0.12);
-          } else if (Math.abs(s.vx) > 8) {
-            const ang = Math.sin(sWalk) * 0.65;
-            node.legBack.setRotation(-ang);
-            node.legFront.setRotation(ang);
+          const rigId = s.avatar?.rig || null;
+          const rigReady = Boolean(rigId) && this.ensureRigTextures(rigId);
+          const useSkinWeapon = Boolean(s.avatar?.useSkinWeapon);
+          const rigLayout = rigReady
+            ? computeAvatarLayout(getAvatarRigConfig(rigId), {
+              aimAngle: sAim,
+              vx: s.vx,
+              grounded: s.grounded,
+              crouching: s.crouching,
+              walkPhase: sWalk,
+              elapsed: game.elapsed,
+              dualId: s.dualWeapon?.id || null,
+            })
+            : null;
+          const rigOn = Boolean(rigLayout);
+          const labelLift = rigOn ? 6 : 0;
+
+          node.pack.setVisible(!rigOn);
+          node.legBack.setVisible(!rigOn);
+          node.legFront.setVisible(!rigOn);
+          node.torso.setVisible(!rigOn);
+          node.head.setVisible(!rigOn);
+          for (const key of AVATAR_PART_KEYS) node.rigParts[key].setVisible(false);
+          node.rigParts.dualWeapon.setVisible(false);
+
+          if (rigOn) {
+            for (const key of AVATAR_PART_KEYS) {
+              const part = rigLayout.parts[key];
+              const img = node.rigParts[key];
+              const texKey = `rig_${rigId}_${key}`;
+              if (img.texture.key !== texKey) img.setTexture(texKey);
+              img.setOrigin(part.pivotX, part.pivotY);
+              img.setPosition(part.x, part.y);
+              img.setRotation(part.rotation);
+              img.setScale(part.scaleX, part.scaleY);
+              img.setVisible(true);
+            }
+            node.rigParts.weapon.setVisible(useSkinWeapon);
+            if (useSkinWeapon && s.dualWeapon?.id) {
+              const d = rigLayout.parts.dualWeapon;
+              const dimg = node.rigParts.dualWeapon;
+              const texKey = `rig_${rigId}_weapon`;
+              if (dimg.texture.key !== texKey) dimg.setTexture(texKey);
+              dimg.setOrigin(d.pivotX, d.pivotY);
+              dimg.setPosition(d.x, d.y);
+              dimg.setRotation(d.rotation);
+              dimg.setScale(d.scaleX, d.scaleY);
+              dimg.setVisible(true);
+            }
           } else {
-            node.legBack.setRotation(0.06);
-            node.legFront.setRotation(-0.06);
+            node.pack.setFlipX(facing < 0);
+            node.torso.setFlipX(facing < 0);
+            node.head.setFlipX(facing < 0);
+
+            if (s.crouching) {
+              node.legBack.setRotation(-facing * 0.45);
+              node.legFront.setRotation(facing * 0.45);
+            } else if (!s.grounded) {
+              node.legBack.setRotation(facing * 0.25);
+              node.legFront.setRotation(facing * 0.12);
+            } else if (Math.abs(s.vx) > 8) {
+              const ang = Math.sin(sWalk) * 0.65;
+              node.legBack.setRotation(-ang);
+              node.legFront.setRotation(ang);
+            } else {
+              node.legBack.setRotation(0.06);
+              node.legFront.setRotation(-0.06);
+            }
           }
 
           const wpnId = s.weapons?.[s.activeSlot]?.id || 'uzi';
@@ -449,19 +555,41 @@ export class PhaserArenaBridge {
           if (node.wpn.texture.key !== wpnKey) node.wpn.setTexture(wpnKey);
           const rec = (s.recoilAnim || 0) * 5.2;
           const swingAng = (s.meleeSwingTimer || 0) > 0 ? Math.sin((s.meleeSwingTimer / 0.25) * Math.PI) * 1.05 * facing : 0;
-          node.wpn.setPosition(facing * 4 - Math.cos(sAim) * rec, -2 - Math.sin(sAim) * rec);
-          node.wpn.setRotation(sAim + swingAng);
-          node.wpn.setFlipY(facing < 0);
 
-          if (s.dualWeapon?.id) {
-            const dKey = this.textures.exists(`wpn_${s.dualWeapon.id}`) ? `wpn_${s.dualWeapon.id}` : wpnKey;
-            if (node.dualWpn.texture.key !== dKey) node.dualWpn.setTexture(dKey);
-            node.dualWpn.setVisible(true);
-            node.dualWpn.setPosition(facing * 6, 3);
-            node.dualWpn.setRotation(sAim + 0.08 * facing);
-            node.dualWpn.setFlipY(facing < 0);
+          if (rigOn) {
+            node.wpn.setVisible(!useSkinWeapon);
+            if (!useSkinWeapon) {
+              const hand = rigLayout.parts.weapon;
+              node.wpn.setPosition(hand.x - Math.cos(sAim) * rec, hand.y - Math.sin(sAim) * rec);
+              node.wpn.setRotation(sAim + swingAng);
+              node.wpn.setFlipY(facing < 0);
+            }
+            if (s.dualWeapon?.id && !useSkinWeapon) {
+              const dKey = this.textures.exists(`wpn_${s.dualWeapon.id}`) ? `wpn_${s.dualWeapon.id}` : wpnKey;
+              if (node.dualWpn.texture.key !== dKey) node.dualWpn.setTexture(dKey);
+              node.dualWpn.setVisible(true);
+              node.dualWpn.setPosition(rigLayout.backHand.x, rigLayout.backHand.y);
+              node.dualWpn.setRotation(sAim + 0.08 * facing);
+              node.dualWpn.setFlipY(facing < 0);
+            } else {
+              node.dualWpn.setVisible(false);
+            }
           } else {
-            node.dualWpn.setVisible(false);
+            node.wpn.setVisible(true);
+            node.wpn.setPosition(facing * 4 - Math.cos(sAim) * rec, -2 - Math.sin(sAim) * rec);
+            node.wpn.setRotation(sAim + swingAng);
+            node.wpn.setFlipY(facing < 0);
+
+            if (s.dualWeapon?.id) {
+              const dKey = this.textures.exists(`wpn_${s.dualWeapon.id}`) ? `wpn_${s.dualWeapon.id}` : wpnKey;
+              if (node.dualWpn.texture.key !== dKey) node.dualWpn.setTexture(dKey);
+              node.dualWpn.setVisible(true);
+              node.dualWpn.setPosition(facing * 6, 3);
+              node.dualWpn.setRotation(sAim + 0.08 * facing);
+              node.dualWpn.setFlipY(facing < 0);
+            } else {
+              node.dualWpn.setVisible(false);
+            }
           }
 
           const jetOn = Boolean(s.jetActive && s.fuel > 0 && !s.empTimer);
@@ -479,8 +607,16 @@ export class PhaserArenaBridge {
           const flashing = (s.muzzleFlash || 0) > 0.15;
           node.muzzleOrb.setVisible(flashing);
           if (flashing) {
-            const mx = Math.cos(sAim) * 32;
-            const my = -2 + Math.sin(sAim) * 32;
+            const mz = getMuzzleWorld(s, {
+              aimAngle: sAim,
+              elapsed: game.elapsed,
+              vx: s.vx,
+              grounded: s.grounded,
+              crouching: s.crouching,
+              walkPhase: sWalk,
+            });
+            const mx = mz.x;
+            const my = mz.y;
             node.muzzleOrb.setPosition(mx, my);
             node.muzzleOrb.setTint(wpnId === 'phasr' || wpnId === 'emp' ? 0x48e8ff : 0xfde047);
             node.muzzleOrb.setAlpha(Math.min(1, s.muzzleFlash));
@@ -494,13 +630,15 @@ export class PhaserArenaBridge {
 
           node.nameTxt.setText(s.name || 'Commando');
           node.nameTxt.setColor(s.isPlayer ? '#86efac' : '#f8fafc');
+          node.nameTxt.setY(-45 - labelLift);
+          node.chatTxt.setY(-64 - labelLift);
           node.hpGfx.clear();
           if (!s.isPlayer) {
             const pct = Math.max(0, Math.min(1, s.hp / Math.max(1, s.maxHp)));
             node.hpGfx.fillStyle(0x0a0d14, 0.78);
-            node.hpGfx.fillRect(-19, -39, 38, 6);
+            node.hpGfx.fillRect(-19, -39 - labelLift, 38, 6);
             node.hpGfx.fillStyle(pct > 0.5 ? 0x43d96b : pct > 0.25 ? 0xf5b324 : 0xff3b3b, 1);
-            node.hpGfx.fillRect(-18, -38, 36 * pct, 4);
+            node.hpGfx.fillRect(-18, -38 - labelLift, 36 * pct, 4);
           }
 
           if (s.chatText && s.chatTimer > 0) {
@@ -669,19 +807,44 @@ export class PhaserArenaBridge {
           }
         }
 
-        const laser = computeAimLaser(game, alpha);
-        if (laser) {
+        // The same muzzle-origin that the 2D path now uses, so bullet/laser/flash
+        // all agree on exactly where the gun fires from — regardless of avatar rig.
+        const muzzle = getMuzzleWorld(s, {
+          aimAngle: s.aimAngle,
+          elapsed: game.elapsed,
+          vx: s.vx,
+          grounded: s.grounded,
+          crouching: s.crouching,
+          walkPhase: sWalk,
+        });
+        const cx = muzzle.x;
+        const cy = muzzle.y;
+        const baseRange = (st.range || 0) > 40 ? st.range : 760;
+        const range = Math.min(4000, baseRange * (game.mods && game.mods.longRange ? 3.2 : 1));
+        const cos = Math.cos(s.aimAngle);
+        const sin = Math.sin(s.aimAngle);
+        const hit = game.map ? raycastMap(game.map, cx, cy, cx + cos * range, cy + sin * range) : null;
+        const wallDist = hit ? Math.hypot(hit.x - cx, hit.y - cy) : range;
+        if (wallDist <= 4) {
+          // too close to show
+        } else {
+          const endDist = Math.max(4, wallDist);
+          const x1 = cx;
+          const y1 = cy;
+          const x2 = cx + cos * endDist;
+          const y2 = cy + sin * endDist;
+          const style = LASER_STYLES[wpn.id] || DEFAULT_STYLE;
           const pulse = 0.75 + 0.25 * Math.sin((game.elapsed || 0) * 9.5);
-          g.lineStyle(7, laser.hex, 0.07 + 0.05 * pulse);
-          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
-          g.lineStyle(2.1, laser.hex, 0.3 + 0.18 * pulse);
-          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
+          g.lineStyle(7, style.hex, 0.07 + 0.05 * pulse);
+          g.lineBetween(x1, y1, x2, y2);
+          g.lineStyle(2.1, style.hex, 0.3 + 0.18 * pulse);
+          g.lineBetween(x1, y1, x2, y2);
           g.lineStyle(0.8, 0xffffff, 0.45 + 0.3 * pulse);
-          g.lineBetween(laser.x1, laser.y1, laser.x2, laser.y2);
-          g.fillStyle(laser.hex, 0.95);
-          g.fillCircle(laser.x2, laser.y2, 2.1);
-          g.lineStyle(1, laser.hex, 0.35);
-          g.strokeCircle(laser.x2, laser.y2, 5.2);
+          g.lineBetween(x1, y1, x2, y2);
+          g.fillStyle(style.hex, 0.95);
+          g.fillCircle(x2, y2, 2.1);
+          g.lineStyle(1, style.hex, 0.35);
+          g.strokeCircle(x2, y2, 5.2);
         }
 
         if (game.mods?.wallHack && player) {

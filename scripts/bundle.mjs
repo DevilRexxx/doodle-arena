@@ -14,6 +14,8 @@ const moduleOrder = [
   'src/engine/ai.js',
   'src/engine/weaponArt.js',
   'src/engine/aim.js',
+  'src/config/avatarSkins.js',
+  'src/engine/avatarRig.js',
   'src/engine/phaserEngine.js',
   'src/engine/renderer.js',
   'src/engine/game.js',

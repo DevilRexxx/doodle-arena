@@ -17,6 +17,26 @@ import {
 } from './engine/renderer.js';
 import { GameEngine } from './engine/game.js';
 import { randomRoomCode, RoomNetwork } from './net/roomNet.js';
+import {
+  AVATAR_PART_KEYS,
+  AVATAR_PART_LABELS,
+  AVATAR_SKIN_IDS,
+  AVATAR_SKINS,
+  CLASSIC_SKIN_ID,
+  getAvatarSkin,
+} from './config/avatarSkins.js';
+import {
+  exportRigConfig,
+  getAvatarRigConfig,
+  isAvatarRigReady,
+  loadRigOverrides,
+  preloadAvatarSkin,
+  resetRigPartOverride,
+  resetRigSkinOverride,
+  saveRigOverrides,
+  setRigBaseScaleOverride,
+  setRigPartOverride,
+} from './engine/avatarRig.js';
 
 const stageEl = document.getElementById('stage');
 const canvas = document.getElementById('gameCanvas');
@@ -113,6 +133,7 @@ const DEFAULT_PROFILE = {
     beard: 'stubble',
     pack: 'twin',
     portrait: 'p01',
+    rig: 'soldier',
   },
 };
 
@@ -236,6 +257,7 @@ function showScreen(name) {
 let activeAvatarTab = 'portrait';
 let studioAimAngle = -0.05;
 let studioTestJet = false;
+let rigPreviewRetry = null;
 
 document.getElementById('btnTestJet').addEventListener('click', (e) => {
   studioTestJet = !studioTestJet;
@@ -303,6 +325,12 @@ function renderHairColorSwatches() {
 
 function getTabItems(tab) {
   if (tab === 'portrait') return PORTRAITS;
+  if (tab === 'rig') {
+    return [
+      ...AVATAR_SKIN_IDS.map((id) => ({ id, name: AVATAR_SKINS[id].name })),
+      { id: CLASSIC_SKIN_ID, name: 'Classic Vector' },
+    ];
+  }
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
@@ -317,7 +345,9 @@ function renderAvatarGrid() {
   renderHairColorSwatches();
   avatarPartGrid.innerHTML = '';
   const items = getTabItems(activeAvatarTab);
-  const currentVal = profile.avatar[activeAvatarTab];
+  const currentVal = activeAvatarTab === 'rig'
+    ? (profile.avatar.rig || CLASSIC_SKIN_ID)
+    : profile.avatar[activeAvatarTab];
 
   if (activeAvatarTab === 'portrait') {
     const badge = document.getElementById('studioPortrait');
@@ -346,6 +376,19 @@ function renderAvatarGrid() {
     return;
   }
 
+  if (activeAvatarTab === 'rig') {
+    // Part cards are static canvases, so preload the skin atlases and repaint
+    // the grid once the PNGs have decoded. The live studio preview redraws
+    // itself every frame and needs no retry.
+    for (const id of AVATAR_SKIN_IDS) preloadAvatarSkin(id);
+    if (!AVATAR_SKIN_IDS.every(isAvatarRigReady)) {
+      clearTimeout(rigPreviewRetry);
+      rigPreviewRetry = setTimeout(() => {
+        if (activeAvatarTab === 'rig') renderAvatarGrid();
+      }, 650);
+    }
+  }
+
   items.forEach((item) => {
     const card = document.createElement('button');
     card.type = 'button';
@@ -355,7 +398,13 @@ function renderAvatarGrid() {
     c.width = 68;
     c.height = 54;
     const g = c.getContext('2d');
-    const tempAvatar = { ...profile.avatar, [activeAvatarTab]: item.id };
+    const tempAvatar = { ...profile.avatar };
+    if (activeAvatarTab === 'rig') {
+      if (item.id === CLASSIC_SKIN_ID) delete tempAvatar.rig;
+      else tempAvatar.rig = item.id;
+    } else {
+      tempAvatar[activeAvatarTab] = item.id;
+    }
     // Auto-show bare hair when picking hairstyles
     if (activeAvatarTab === 'hair' && tempAvatar.hat !== 'none' && tempAvatar.hat !== 'bandana') {
       tempAvatar.hat = 'none';
@@ -372,7 +421,7 @@ function renderAvatarGrid() {
       grounded: true,
       elapsed: 0.4,
       avatar: tempAvatar,
-      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' ? 'uzi' : null,
+      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' || activeAvatarTab === 'rig' ? 'uzi' : null,
     });
     g.restore();
 
@@ -380,7 +429,12 @@ function renderAvatarGrid() {
     lbl.textContent = item.name;
     card.append(c, lbl);
     card.addEventListener('click', () => {
-      profile.avatar[activeAvatarTab] = item.id;
+      if (activeAvatarTab === 'rig') {
+        if (item.id === CLASSIC_SKIN_ID) delete profile.avatar.rig;
+        else profile.avatar.rig = item.id;
+      } else {
+        profile.avatar[activeAvatarTab] = item.id;
+      }
       if (activeAvatarTab === 'hair' && item.id !== 'none' && profile.avatar.hat !== 'none' && profile.avatar.hat !== 'bandana') {
         profile.avatar.hat = 'none';
       }
@@ -403,6 +457,7 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
     portrait: pick(PORTRAITS).id,
+    rig: pick(AVATAR_SKIN_IDS),
   };
   saveProfile();
   renderAvatarGrid();
@@ -751,6 +806,230 @@ function handleMatchEnd(summary) {
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
+
+// ================== MODULAR RIG TUNER (DEV / DEBUG) ==================
+loadRigOverrides();
+
+const RIG_TUNER_SLIDERS = [
+  { prop: 'offsetX', label: 'Offset X', min: -40, max: 40, step: 0.1, digits: 1 },
+  { prop: 'offsetY', label: 'Offset Y', min: -40, max: 40, step: 0.1, digits: 1 },
+  { prop: 'pivotX', label: 'Anchor X', min: 0, max: 1, step: 0.01, digits: 2 },
+  { prop: 'pivotY', label: 'Anchor Y', min: 0, max: 1, step: 0.01, digits: 2 },
+  { prop: 'scale', label: 'Scale', min: 0.4, max: 1.8, step: 0.01, digits: 2 },
+  { prop: 'rotation', label: 'Rotate', min: -180, max: 180, step: 1, digits: 0, degrees: true },
+];
+
+const rigTuner = {
+  panel: document.getElementById('rigTunerPanel'),
+  toggle: document.getElementById('rigTunerToggle'),
+  close: document.getElementById('rigTunerClose'),
+  skinSelect: document.getElementById('rigTunerSkin'),
+  partSelect: document.getElementById('rigTunerPart'),
+  sliders: document.getElementById('rigTunerSliders'),
+  status: document.getElementById('rigTunerStatus'),
+  preview: document.getElementById('rigTunerPreview'),
+  visible: false,
+  skinId: getAvatarSkin(profile.avatar?.rig) ? profile.avatar.rig : 'soldier',
+  partKey: 'head',
+};
+
+function rigTunerCurrentSkinId() {
+  return getAvatarSkin(rigTuner.skinId) ? rigTuner.skinId : 'soldier';
+}
+
+function rigTunerSetStatus(text, ok = true) {
+  if (!rigTuner.status) return;
+  rigTuner.status.textContent = text || '';
+  rigTuner.status.style.color = ok ? '#86efac' : '#fca5a5';
+}
+
+function rigTunerApplySkin(skinId) {
+  const safeId = getAvatarSkin(skinId) ? skinId : 'soldier';
+  rigTuner.skinId = safeId;
+  profile.avatar.rig = safeId;
+  saveProfile();
+  if (game.player) game.setPlayerSkin(safeId);
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+  if (rigTuner.skinSelect) rigTuner.skinSelect.value = safeId;
+  rigTunerRenderSliders();
+  rigTunerSetStatus(`Skin: ${AVATAR_SKINS[safeId].name}`);
+}
+
+function rigTunerFormat(def, value) {
+  if (def.degrees) return `${Math.round(value)}°`;
+  return Number(value).toFixed(def.digits);
+}
+
+function rigTunerReadValue(def) {
+  const cfg = getAvatarRigConfig(rigTunerCurrentSkinId());
+  if (!cfg) return 0;
+  if (def.prop === '__baseScale') {
+    const skin = getAvatarSkin(rigTunerCurrentSkinId());
+    return skin ? cfg.baseScale / skin.baseScale : 1;
+  }
+  const part = cfg.parts[rigTuner.partKey];
+  if (!part) return 0;
+  const raw = Number(part[def.prop]) || 0;
+  return def.degrees ? raw * 180 / Math.PI : raw;
+}
+
+function rigTunerWriteValue(def, uiValue) {
+  const skinId = rigTunerCurrentSkinId();
+  if (def.prop === '__baseScale') {
+    setRigBaseScaleOverride(skinId, uiValue);
+  } else {
+    const value = def.degrees ? uiValue * Math.PI / 180 : uiValue;
+    setRigPartOverride(skinId, rigTuner.partKey, { [def.prop]: value });
+  }
+  saveRigOverrides();
+}
+
+function rigTunerAddSlider(def) {
+  const row = document.createElement('label');
+  row.className = 'rig-tuner-slider';
+  const name = document.createElement('span');
+  name.textContent = def.label;
+  const input = document.createElement('input');
+  input.type = 'range';
+  input.min = String(def.min);
+  input.max = String(def.max);
+  input.step = String(def.step);
+  input.value = String(rigTunerReadValue(def));
+  const out = document.createElement('output');
+  out.textContent = rigTunerFormat(def, Number(input.value));
+  input.addEventListener('input', () => {
+    const value = Number(input.value);
+    out.textContent = rigTunerFormat(def, value);
+    rigTunerWriteValue(def, value);
+  });
+  row.append(name, input, out);
+  rigTuner.sliders.appendChild(row);
+}
+
+function rigTunerRenderSliders() {
+  if (!rigTuner.sliders) return;
+  rigTuner.sliders.innerHTML = '';
+  rigTunerAddSlider({ prop: '__baseScale', label: 'Base', min: 0.5, max: 1.6, step: 0.01, digits: 2 });
+  for (const def of RIG_TUNER_SLIDERS) rigTunerAddSlider(def);
+}
+
+function rigTunerPopulate() {
+  if (rigTuner.skinSelect) {
+    rigTuner.skinSelect.innerHTML = '';
+    for (const id of AVATAR_SKIN_IDS) {
+      const opt = document.createElement('option');
+      opt.value = id;
+      opt.textContent = AVATAR_SKINS[id].name;
+      rigTuner.skinSelect.appendChild(opt);
+    }
+    rigTuner.skinSelect.value = rigTunerCurrentSkinId();
+  }
+  if (rigTuner.partSelect) {
+    rigTuner.partSelect.innerHTML = '';
+    for (const key of AVATAR_PART_KEYS) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = AVATAR_PART_LABELS[key] || key;
+      rigTuner.partSelect.appendChild(opt);
+    }
+    rigTuner.partSelect.value = rigTuner.partKey;
+  }
+}
+
+function rigTunerToggle(force) {
+  const next = typeof force === 'boolean' ? force : !rigTuner.visible;
+  rigTuner.visible = next;
+  rigTuner.panel?.classList.toggle('hidden', !next);
+  rigTuner.toggle?.classList.toggle('active', next);
+  if (next) {
+    const current = game.player?.avatar?.rig;
+    if (getAvatarSkin(current)) rigTuner.skinId = current;
+    rigTunerPopulate();
+    rigTunerRenderSliders();
+    rigTunerSetStatus('Live tuning. F2 closes.');
+  }
+}
+
+async function rigTunerCopyJson() {
+  const cfg = exportRigConfig(rigTunerCurrentSkinId());
+  if (!cfg) {
+    rigTunerSetStatus('Nothing to copy.', false);
+    return;
+  }
+  const text = JSON.stringify(cfg, null, 2);
+  let copied = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    }
+  } catch {
+    copied = false;
+  }
+  if (!copied) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { copied = document.execCommand('copy'); } catch { copied = false; }
+    ta.remove();
+  }
+  rigTunerSetStatus(copied ? 'Rig JSON copied to clipboard.' : 'Copy blocked by the browser.', copied);
+}
+
+function drawRigTunerPreview(elapsed) {
+  if (!rigTuner.visible || !rigTuner.preview) return;
+  const skinId = rigTunerCurrentSkinId();
+  drawHiDpi(rigTuner.preview, 150, 170, (g) => {
+    g.translate(75, 142);
+    g.scale(1.55, 1.55);
+    drawCommandoFigure(g, {
+      x: 0,
+      y: 0,
+      aimAngle: -0.35,
+      grounded: true,
+      elapsed,
+      avatar: { ...profile.avatar, rig: skinId },
+      weaponId: 'uzi',
+    });
+  });
+}
+
+rigTuner.toggle?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  rigTunerToggle();
+});
+rigTuner.close?.addEventListener('click', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  rigTunerToggle(false);
+});
+rigTuner.skinSelect?.addEventListener('change', () => {
+  rigTunerApplySkin(rigTuner.skinSelect.value);
+});
+rigTuner.partSelect?.addEventListener('change', () => {
+  rigTuner.partKey = rigTuner.partSelect.value;
+  rigTunerRenderSliders();
+});
+document.getElementById('rigTunerResetPart')?.addEventListener('click', () => {
+  resetRigPartOverride(rigTunerCurrentSkinId(), rigTuner.partKey);
+  saveRigOverrides();
+  rigTunerRenderSliders();
+  rigTunerSetStatus('Part reset.');
+});
+document.getElementById('rigTunerResetSkin')?.addEventListener('click', () => {
+  resetRigSkinOverride(rigTunerCurrentSkinId());
+  saveRigOverrides();
+  rigTunerRenderSliders();
+  rigTunerSetStatus('Skin reset.');
+});
+document.getElementById('rigTunerCopy')?.addEventListener('click', rigTunerCopyJson);
+for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) {
+  rigTuner.panel?.addEventListener(type, (e) => e.stopPropagation(), { passive: type !== 'keydown' });
+}
 
 // ================== BUILD CHOOSE-A-MAP GRID (10 AUTHENTIC MAPS) ==================
 const mapGrid = document.getElementById('mapGrid');
@@ -1725,6 +2004,11 @@ if (tCrouchBtn) {
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.code === 'F2') {
+    e.preventDefault();
+    rigTunerToggle();
+    return;
+  }
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -1869,6 +2153,7 @@ function loop(now) {
     game.step(dt);
   }
   renderer.render(game);
+  drawRigTunerPreview(game.elapsed);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

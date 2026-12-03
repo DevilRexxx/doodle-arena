@@ -2,6 +2,7 @@ import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
 import { drawAimLaser2D } from './aim.js';
 import { PhaserArenaBridge } from './phaserEngine.js';
+import { drawAvatarRig, getMuzzleWorld, isAvatarRigReady, preloadAvatarSkin } from './avatarRig.js';
 
 function lerpVal(a, b, t) {
   return a + (b - a) * t;
@@ -1107,6 +1108,16 @@ export function drawCommandoFigure(ctx, opts) {
     walkPhase = null,
   } = opts;
 
+  // Modular PNG rig path. The old vector commando remains the fallback while
+  // the seven part textures are still loading (or when a skin has no rig).
+  if (avatar.rig) {
+    if (isAvatarRigReady(avatar.rig)) {
+      if (drawModularCommando(ctx, opts)) return;
+    } else {
+      preloadAvatarSkin(avatar.rig);
+    }
+  }
+
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
@@ -1323,6 +1334,106 @@ export function drawCommandoFigure(ctx, opts) {
   }
 
   ctx.restore();
+}
+
+/**
+ * Modular-rig wrapper. It deliberately mirrors the existing wrapper's shadow,
+ * crouch scale, lean, jetpack and effects so the gameplay-facing values stay
+ * identical; only the body artwork changes.
+ */
+function drawModularCommando(ctx, opts) {
+  const {
+    x = 0,
+    y = 0,
+    aimAngle = 0,
+    vx = 0,
+    grounded = true,
+    crouching = false,
+    jetActive = false,
+    fuel = 100,
+    maxFuel = 100,
+    empTimer = 0,
+    recoilAnim = 0,
+    meleeSwingTimer = 0,
+    elapsed = 0,
+    avatar = {},
+    weaponId = 'uzi',
+    dualId = null,
+    muzzleFlash = 0,
+    leanAngle = 0,
+    walkPhase = null,
+    useSkinWeapon = false,
+  } = opts;
+
+  const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
+  const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (grounded) {
+    const shR = crouching ? 15 : 18;
+    const shY = crouching ? 15.5 : 27;
+    const shadow = getShadowSprite();
+    if (shadow) {
+      ctx.drawImage(shadow, -shR, shY - shR * 0.3, shR * 2, shR * 0.62);
+    } else {
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath();
+      ctx.ellipse(0, shY, shR, 4.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (crouching) ctx.scale(0.95, 0.85);
+  if (leanAngle) ctx.rotate(leanAngle);
+
+  drawJetpack(ctx, facing, breathe, avatar.pack || 'twin', jetActive, fuel, maxFuel, empTimer);
+
+  const layout = drawAvatarRig(ctx, {
+    ...opts,
+    skinId: avatar.rig,
+    breathe,
+    walkPhase,
+    useSkinWeapon,
+  }, { drawDetailedWeapon, drawArmAndGun });
+
+  if (!layout) {
+    ctx.restore();
+    return false;
+  }
+
+  // Muzzle flash is handled inside drawAvatarRig via the weapon helper: it is
+  // placed on the barrel axis by the arm/gun transform itself, so recoil is
+  // always respected.
+
+  if (meleeSwingTimer > 0) {
+    ctx.save();
+    ctx.translate(layout.weapon.x, layout.weapon.y);
+    ctx.rotate(aimAngle);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.lineWidth = 5.5;
+    ctx.beginPath();
+    ctx.arc(16, 0, 30, -0.95, 0.95);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(130, 225, 255, 0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(20, 0, 25, -0.75, 0.75);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (empTimer > 0) {
+    ctx.strokeStyle = '#4de8ff';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(0, -8, 24 + Math.sin(elapsed * 32) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  return true;
 }
 
 function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, scale, elapsed, muzzleFlash) {
@@ -2523,8 +2634,13 @@ export class GameRenderer {
       ctx.globalCompositeOperation = 'lighter';
       const player = game.player;
       if (player?.alive && player.muzzleFlash > 0.05) {
-        const mx = sx(player.x + Math.cos(player.aimAngle) * 26);
-        const my = sy(player.y - 4 + Math.sin(player.aimAngle) * 26);
+        const mz = getMuzzleWorld(player, {
+          aimAngle: player.aimAngle,
+          recoil: player.recoilAnim,
+          elapsed,
+        });
+        const mx = sx(mz.x);
+        const my = sy(mz.y);
         const i = Math.min(1, player.muzzleFlash);
         const r = 120 * i + 30;
         const flash = ctx.createRadialGradient(mx, my, 0, mx, my, r);

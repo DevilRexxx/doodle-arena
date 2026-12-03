@@ -301,6 +301,7 @@
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
               <button data-tab="portrait" class="active">Face</button>
+              <button data-tab="rig">Body</button>
               <button data-tab="suit">Dress</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
@@ -702,6 +703,33 @@
           <button id="btnEndLobby" class="btn secondary">HOME MENU</button>
         </div>
       </div>
+    </div>
+
+    <!-- ================= MODULAR RIG TUNER (DEV / DEBUG) ================= -->
+    <button id="rigTunerToggle" type="button" class="rig-tuner-toggle" title="Rig Tuner (F2)">RIG</button>
+    <div id="rigTunerPanel" class="rig-tuner-panel hidden">
+      <div class="rig-tuner-head">
+        <strong>MODULAR RIG TUNER</strong>
+        <button id="rigTunerClose" type="button" class="rig-tuner-x" title="Close">✕</button>
+      </div>
+      <div class="rig-tuner-row">
+        <label for="rigTunerSkin">Skin</label>
+        <select id="rigTunerSkin"></select>
+      </div>
+      <div class="rig-tuner-row">
+        <label for="rigTunerPart">Part</label>
+        <select id="rigTunerPart"></select>
+      </div>
+      <div class="rig-tuner-preview">
+        <canvas id="rigTunerPreview" width="150" height="170"></canvas>
+      </div>
+      <div id="rigTunerSliders" class="rig-tuner-sliders"></div>
+      <div class="rig-tuner-actions">
+        <button id="rigTunerResetPart" type="button">Reset Part</button>
+        <button id="rigTunerResetSkin" type="button">Reset Skin</button>
+        <button id="rigTunerCopy" type="button">Copy JSON</button>
+      </div>
+      <div id="rigTunerStatus" class="rig-tuner-status"></div>
     </div>
   </div>
 

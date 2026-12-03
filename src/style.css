@@ -2083,3 +2083,156 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 #tZoom .t-ico { display: inline-block; width: 18px; height: 18px; vertical-align: middle; margin-right: 2px; }
 .btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
 #tCrouch .t-ico { width: 21px; height: 21px; }
+
+/* ==================== MODULAR RIG TUNER (DEV / DEBUG) ==================== */
+.rig-tuner-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  z-index: 45;
+  width: 30px;
+  height: 48px;
+  border: 1px solid #4b5b70;
+  border-right: 0;
+  border-radius: 8px 0 0 8px;
+  background: rgba(12, 18, 26, 0.82);
+  color: #fbbf24;
+  font: 900 10px/1 system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.rig-tuner-toggle:hover,
+.rig-tuner-toggle.active {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: #fbbf24;
+}
+
+.rig-tuner-panel {
+  position: absolute;
+  top: 40px;
+  right: 8px;
+  z-index: 80;
+  width: min(330px, 48vw);
+  max-height: calc(100% - 50px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px 10px 10px;
+  border: 1px solid #43536a;
+  border-radius: 10px;
+  background: rgba(8, 13, 20, 0.95);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  color: #e5eef8;
+  font: 11px/1.35 system-ui, sans-serif;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+.rig-tuner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #fbbf24;
+  letter-spacing: 0.05em;
+}
+.rig-tuner-x {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 14px;
+  cursor: pointer;
+}
+.rig-tuner-row {
+  display: grid;
+  grid-template-columns: 42px 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 5px 0;
+}
+.rig-tuner-row label {
+  color: #94a3b8;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+}
+.rig-tuner-row select {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid #3b4a5e;
+  border-radius: 5px;
+  background: #111a25;
+  color: #e5eef8;
+  font: 11px system-ui, sans-serif;
+}
+.rig-tuner-preview {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 6px;
+  border: 1px solid #263345;
+  border-radius: 8px;
+  background: radial-gradient(circle at 50% 38%, #1b2837, #0b1118 72%);
+}
+.rig-tuner-preview canvas {
+  width: 150px;
+  height: 170px;
+  display: block;
+}
+.rig-tuner-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 0 8px;
+}
+.rig-tuner-slider {
+  display: grid;
+  grid-template-columns: 58px 1fr 46px;
+  gap: 6px;
+  align-items: center;
+}
+.rig-tuner-slider span {
+  color: #94a3b8;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rig-tuner-slider input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  accent-color: #fbbf24;
+}
+.rig-tuner-slider output {
+  color: #fbbf24;
+  font-size: 10px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rig-tuner-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 5px;
+}
+.rig-tuner-actions button {
+  padding: 5px 4px;
+  border: 1px solid #3b4a5e;
+  border-radius: 5px;
+  background: #16202c;
+  color: #dbe7f3;
+  font: 800 9px/1.1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.rig-tuner-actions button:hover {
+  border-color: #fbbf24;
+  color: #fbbf24;
+}
+.rig-tuner-status {
+  min-height: 13px;
+  margin-top: 5px;
+  color: #86efac;
+  font-size: 9px;
+}
