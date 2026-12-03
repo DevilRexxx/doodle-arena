@@ -395,7 +395,7 @@ export class PhaserArenaBridge {
           // Render order (bottom -> top): back arm/dual -> legs -> torso -> head
           // -> front arm -> weapon. Container children draw in insertion order,
           // and the muzzle orb / HUD are added after the spread so they stay on top.
-          for (const key of ['armBack', 'dualWeapon', 'legLeft', 'legRight', 'torso', 'head', 'armFront', 'weapon']) {
+          for (const key of ['jetpack', 'armBack', 'dualWeapon', 'legLeft', 'legRight', 'torso', 'head', 'armFront', 'weapon']) {
             rigParts[key] = this.add.image(0, 0, 'fx_glow').setVisible(false);
           }
           const muzzleOrb = this.add.image(0, 0, 'fx_glow')
@@ -510,24 +510,36 @@ export class PhaserArenaBridge {
               const part = rigLayout.parts[key];
               const img = node.rigParts[key];
               const texKey = `rig_${rigId}_${key}`;
-              if (img.texture.key !== texKey) img.setTexture(texKey);
-              img.setOrigin(part.pivotX, part.pivotY);
-              img.setPosition(part.x, part.y);
-              img.setRotation(part.rotation);
-              img.setScale(part.scaleX, part.scaleY);
-              img.setVisible(true);
+              const hasTex = this.textures.exists(texKey);
+              if (hasTex) {
+                if (img.texture.key !== texKey) img.setTexture(texKey);
+                img.setOrigin(part.pivotX, part.pivotY);
+                img.setPosition(part.x, part.y);
+                img.setRotation(part.rotation);
+                img.setScale(part.scaleX, part.scaleY);
+                img.setVisible(true);
+              } else {
+                img.setVisible(false);
+              }
             }
+            // Jetpack: fall back to vector pack node when no PNG rig part exists
+            const jetHasTex = this.textures.exists(`rig_${rigId}_jetpack`);
+            node.pack.setVisible(!jetHasTex);
+            if (!jetHasTex) node.pack.setFlipX(facing < 0);
+
             node.rigParts.weapon.setVisible(useSkinWeapon);
             if (useSkinWeapon && s.dualWeapon?.id) {
               const d = rigLayout.parts.dualWeapon;
               const dimg = node.rigParts.dualWeapon;
               const texKey = `rig_${rigId}_weapon`;
-              if (dimg.texture.key !== texKey) dimg.setTexture(texKey);
-              dimg.setOrigin(d.pivotX, d.pivotY);
-              dimg.setPosition(d.x, d.y);
-              dimg.setRotation(d.rotation);
-              dimg.setScale(d.scaleX, d.scaleY);
-              dimg.setVisible(true);
+              if (dimg.texture.key !== texKey && this.textures.exists(texKey)) dimg.setTexture(texKey);
+              if (this.textures.exists(texKey)) {
+                dimg.setOrigin(d.pivotX, d.pivotY);
+                dimg.setPosition(d.x, d.y);
+                dimg.setRotation(d.rotation);
+                dimg.setScale(d.scaleX, d.scaleY);
+                dimg.setVisible(true);
+              }
             }
           } else {
             node.pack.setFlipX(facing < 0);

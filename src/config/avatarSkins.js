@@ -3,9 +3,10 @@
 // the default pivot / offset / scale values used by the joint rig.
 // Part images live in assets/custom/avatar/<skinId>/<part>.png
 
-export const AVATAR_PART_KEYS = ['head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
+export const AVATAR_PART_KEYS = ['jetpack', 'head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
 
 export const AVATAR_PART_LABELS = {
+  jetpack: 'Jetpack',
   head: 'Head',
   torso: 'Torso',
   legLeft: 'Leg Left (far)',
@@ -33,6 +34,7 @@ export const DEFAULT_RIG_JOINTS = {
 // each arm so that this anchor points along the exact aim angle, then attaches
 // the weapon to it. That keeps bent arms and hanging arms equally correct.
 const PART_DEFAULTS = {
+  jetpack:  { pivotX: 0.50, pivotY: 0.50, offsetX: -11, offsetY: 3, scale: 1, rotation: 0, optional: true },
   head:     { pivotX: 0.50, pivotY: 0.97, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
   torso:    { pivotX: 0.50, pivotY: 0.97, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
   legLeft:  { pivotX: 0.50, pivotY: 0.03, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
@@ -55,6 +57,7 @@ export const AVATAR_SKINS = {
     name: 'Default Soldier',
     baseScale: 0.09,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/soldier/head.png', w: 246, h: 258 },
       torso: { src: 'assets/custom/avatar/soldier/torso.png', w: 219, h: 356 },
       legLeft: { src: 'assets/custom/avatar/soldier/legLeft.png', w: 115, h: 299 },
@@ -69,6 +72,7 @@ export const AVATAR_SKINS = {
     name: 'Desert Army',
     baseScale: 0.1692,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/army/head.png', w: 151, h: 154 },
       torso: { src: 'assets/custom/avatar/army/torso.png', w: 120, h: 144 },
       legLeft: { src: 'assets/custom/avatar/army/legLeft.png', w: 74, h: 190 },
@@ -83,6 +87,7 @@ export const AVATAR_SKINS = {
     name: 'SWAT Breacher',
     baseScale: 0.1472,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/swat/head.png', w: 160, h: 166 },
       torso: { src: 'assets/custom/avatar/swat/torso.png', w: 147, h: 177 },
       legLeft: { src: 'assets/custom/avatar/swat/legLeft.png', w: 83, h: 218 },
@@ -97,6 +102,7 @@ export const AVATAR_SKINS = {
     name: 'Ghost Skull',
     baseScale: 0.1452,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/ghost/head.png', w: 153, h: 171 },
       torso: { src: 'assets/custom/avatar/ghost/torso.png', w: 148, h: 183 },
       legLeft: { src: 'assets/custom/avatar/ghost/legLeft.png', w: 81, h: 214 },
@@ -111,6 +117,7 @@ export const AVATAR_SKINS = {
     name: 'Cowboy Ranger',
     baseScale: 0.1419,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/cowboy/head.png', w: 203, h: 183 },
       torso: { src: 'assets/custom/avatar/cowboy/torso.png', w: 148, h: 185 },
       legLeft: { src: 'assets/custom/avatar/cowboy/legLeft.png', w: 82, h: 213 },
@@ -125,6 +132,7 @@ export const AVATAR_SKINS = {
     name: 'Crimson Ninja',
     baseScale: 0.1438,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/ninja/head.png', w: 186, h: 152 },
       torso: { src: 'assets/custom/avatar/ninja/torso.png', w: 143, h: 201 },
       legLeft: { src: 'assets/custom/avatar/ninja/legLeft.png', w: 82, h: 221 },
@@ -139,6 +147,7 @@ export const AVATAR_SKINS = {
     name: 'Santa Ops',
     baseScale: 0.1402,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/santa/head.png', w: 174, h: 156 },
       torso: { src: 'assets/custom/avatar/santa/torso.png', w: 149, h: 213 },
       legLeft: { src: 'assets/custom/avatar/santa/legLeft.png', w: 85, h: 219 },
@@ -153,6 +162,7 @@ export const AVATAR_SKINS = {
     name: 'Pirate Captain',
     baseScale: 0.1378,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/pirate/head.png', w: 182, h: 158 },
       torso: { src: 'assets/custom/avatar/pirate/torso.png', w: 141, h: 212 },
       legLeft: { src: 'assets/custom/avatar/pirate/legLeft.png', w: 89, h: 229 },
@@ -167,6 +177,7 @@ export const AVATAR_SKINS = {
     name: 'Tricolor Trooper',
     baseScale: 0.1372,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/india/head.png', w: 128, h: 153 },
       torso: { src: 'assets/custom/avatar/india/torso.png', w: 133, h: 224 },
       legLeft: { src: 'assets/custom/avatar/india/legLeft.png', w: 85, h: 224 },
@@ -181,6 +192,7 @@ export const AVATAR_SKINS = {
     name: 'Wolf Pack',
     baseScale: 0.1498,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/wolf/head.png', w: 154, h: 169 },
       torso: { src: 'assets/custom/avatar/wolf/torso.png', w: 119, h: 194 },
       legLeft: { src: 'assets/custom/avatar/wolf/legLeft.png', w: 77, h: 186 },
@@ -195,6 +207,7 @@ export const AVATAR_SKINS = {
     name: 'Tiger Stripe',
     baseScale: 0.1538,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/tiger/head.png', w: 154, h: 157 },
       torso: { src: 'assets/custom/avatar/tiger/torso.png', w: 123, h: 193 },
       legLeft: { src: 'assets/custom/avatar/tiger/legLeft.png', w: 77, h: 185 },
@@ -209,6 +222,7 @@ export const AVATAR_SKINS = {
     name: 'Dino Trooper',
     baseScale: 0.1518,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/dino/head.png', w: 166, h: 173 },
       torso: { src: 'assets/custom/avatar/dino/torso.png', w: 128, h: 183 },
       legLeft: { src: 'assets/custom/avatar/dino/legLeft.png', w: 77, h: 186 },
@@ -223,6 +237,7 @@ export const AVATAR_SKINS = {
     name: 'Panda Commando',
     baseScale: 0.1535,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/panda/head.png', w: 155, h: 156 },
       torso: { src: 'assets/custom/avatar/panda/torso.png', w: 128, h: 195 },
       legLeft: { src: 'assets/custom/avatar/panda/legLeft.png', w: 75, h: 185 },
@@ -237,6 +252,7 @@ export const AVATAR_SKINS = {
     name: 'Zombie Grunt',
     baseScale: 0.1361,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/zombie/head.png', w: 133, h: 154 },
       torso: { src: 'assets/custom/avatar/zombie/torso.png', w: 147, h: 227 },
       legLeft: { src: 'assets/custom/avatar/zombie/legLeft.png', w: 94, h: 225 },

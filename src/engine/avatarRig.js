@@ -33,7 +33,7 @@ export function preloadAvatarSkin(skinId) {
   if (!skin) return;
   for (const key of AVATAR_PART_KEYS) {
     const part = skin.parts[key];
-    if (part) getAvatarRigImage(part.src);
+    if (part && part.src) getAvatarRigImage(part.src);
   }
 }
 
@@ -43,6 +43,7 @@ export function isAvatarRigReady(skinId) {
   for (const key of AVATAR_PART_KEYS) {
     const part = skin.parts[key];
     if (!part) return false;
+    if (!part.src) continue; // optional part (e.g. jetpack uses vector fallback)
     const img = getAvatarRigImage(part.src);
     if (!img || !img.complete || !img.naturalWidth) return false;
   }
@@ -348,6 +349,20 @@ export function computeAvatarLayout(cfg, state = {}) {
     src: p.torso.src,
   };
 
+  const jetpackPart = {
+    key: 'jetpack',
+    x: (p.jetpack.offsetX || 0) * facing,
+    y: torsoBottomY - torso.h * 0.55 + (p.jetpack.offsetY || 0) + bob * 0.35,
+    rotation: (p.jetpack.rotation || 0),
+    scaleX: facing * (p.jetpack.scale || 1),
+    scaleY: (p.jetpack.scale || 1),
+    pivotX: p.jetpack.pivotX ?? 0.5,
+    pivotY: p.jetpack.pivotY ?? 0.5,
+    w: (p.jetpack.w || 64) * (p.jetpack.scale || 1),
+    h: (p.jetpack.h || 64) * (p.jetpack.scale || 1),
+    src: p.jetpack.src || null,
+  };
+
   const headPart = {
     key: 'head',
     x: (p.head.offsetX || 0) + Math.sin(stridePhase * 2) * 0.35 * speedRatio,
@@ -462,7 +477,7 @@ export function computeAvatarLayout(cfg, state = {}) {
   // front arm -> weapon. The near leg is the one on the camera side.
   const farLeg = facing >= 0 ? legLeft : legRight;
   const nearLeg = facing >= 0 ? legRight : legLeft;
-  const order = [armBack];
+  const order = [jetpackPart, armBack];
   if (state.dualId) order.push(dualWeapon);
   order.push(farLeg, nearLeg, torsoPart, headPart, armFront, weaponPart);
 
@@ -486,6 +501,7 @@ export function computeAvatarLayout(cfg, state = {}) {
     facing,
     aim,
     parts: {
+      jetpack: jetpackPart,
       legLeft,
       legRight,
       torso: torsoPart,
@@ -541,6 +557,14 @@ export function drawAvatarRig(ctx, opts, helpers = {}) {
   const recoil = opts.recoilAnim || 0;
 
   for (const part of layout.order) {
+    if (part.key === 'jetpack') {
+      if (part.src) {
+        drawPart(ctx, getAvatarRigImage(part.src), part);
+      } else if (helpers.drawJetpack) {
+        helpers.drawJetpack(ctx, layout.facing, opts.breathe || 0, opts.packId || 'twin', opts.jetActive, opts.fuel || 100, opts.maxFuel || 100, opts.empTimer || 0);
+      }
+      continue;
+    }
     if (part.key === 'weapon' || part.key === 'dualWeapon') {
       if (useSkinWeapon) {
         drawPart(ctx, getAvatarRigImage(part.src), part);
@@ -575,6 +599,7 @@ export function drawAvatarRig(ctx, opts, helpers = {}) {
       }
       continue;
     }
+    if (!part.src) continue; // optional part without image
     drawPart(ctx, getAvatarRigImage(part.src), part);
   }
 

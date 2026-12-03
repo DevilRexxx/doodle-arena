@@ -1388,15 +1388,18 @@ function drawModularCommando(ctx, opts) {
   if (crouching) ctx.scale(0.95, 0.85);
   if (leanAngle) ctx.rotate(leanAngle);
 
-  drawJetpack(ctx, facing, breathe, avatar.pack || 'twin', jetActive, fuel, maxFuel, empTimer);
-
   const layout = drawAvatarRig(ctx, {
     ...opts,
     skinId: avatar.rig,
     breathe,
     walkPhase,
     useSkinWeapon,
-  }, { drawDetailedWeapon, drawArmAndGun });
+    packId: avatar.pack || 'twin',
+    jetActive,
+    fuel,
+    maxFuel,
+    empTimer,
+  }, { drawDetailedWeapon, drawArmAndGun, drawJetpack });
 
   if (!layout) {
     ctx.restore();

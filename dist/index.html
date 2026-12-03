@@ -41,16 +41,22 @@ html, body {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  background: #000;
 }
 
-/* Forced true-landscape viewport when device/frame is portrait */
+/* Portrait devices: rotate stage to landscape for natural gameplay */
 .stage.stage-rotated {
+  position: fixed;
+  top: 0;
   left: 100vw;
   width: 100vh;
+  width: 100dvh;
   height: 100vw;
   transform: rotate(90deg);
   transform-origin: top left;
+  overflow: hidden;
 }
 
 #gameCanvas {
@@ -86,9 +92,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 8px 12px;
-  /* Same stacking issue as .menu-shell: the canvas HUD (#uiCanvas, z-index 2)
-     must stay below the DOM HUD, otherwise HP/ammo/pause buttons vanish. */
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   z-index: 3;
 }
 
@@ -96,7 +100,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
+  min-height: 0;
 }
 
 .hud-vitals {
@@ -106,6 +111,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   border-radius: 9px;
   padding: 6px 9px;
   width: 172px;
+  flex: 0 0 auto;
 }
 
 .stat-row {
@@ -252,6 +258,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   flex-direction: column;
   align-items: flex-end;
   gap: 5px;
+  flex: 0 0 auto;
+  max-width: min(280px, 34vw);
 }
 
 .score-strip { display: flex; gap: 5px; }
@@ -267,7 +275,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 .badge.accent { background: linear-gradient(180deg, #f59e0b, #c26506); color: #fff; }
 
-.hud-utils { display: flex; gap: 5px; pointer-events: auto; }
+.hud-utils { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
 
 .icon-btn {
   width: 31px;
@@ -2097,159 +2105,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
 #tCrouch .t-ico { width: 21px; height: 21px; }
 
-/* ==================== MODULAR RIG TUNER (DEV / DEBUG) ==================== */
-.rig-tuner-toggle {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 45;
-  width: 30px;
-  height: 48px;
-  border: 1px solid #4b5b70;
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
-  background: rgba(12, 18, 26, 0.82);
-  color: #fbbf24;
-  font: 900 10px/1 system-ui, sans-serif;
-  letter-spacing: 0.08em;
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-}
-.rig-tuner-toggle:hover,
-.rig-tuner-toggle.active {
-  background: rgba(251, 191, 36, 0.18);
-  border-color: #fbbf24;
-}
-
-.rig-tuner-panel {
-  position: absolute;
-  top: 40px;
-  right: 8px;
-  z-index: 80;
-  width: min(330px, 48vw);
-  max-height: calc(100% - 50px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 9px 10px 10px;
-  border: 1px solid #43536a;
-  border-radius: 10px;
-  background: rgba(8, 13, 20, 0.95);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  color: #e5eef8;
-  font: 11px/1.35 system-ui, sans-serif;
-  pointer-events: auto;
-  touch-action: pan-y;
-}
-.rig-tuner-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-  color: #fbbf24;
-  letter-spacing: 0.05em;
-}
-.rig-tuner-x {
-  border: 0;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 14px;
-  cursor: pointer;
-}
-.rig-tuner-row {
-  display: grid;
-  grid-template-columns: 42px 1fr;
-  gap: 6px;
-  align-items: center;
-  margin: 5px 0;
-}
-.rig-tuner-row label {
-  color: #94a3b8;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-size: 9px;
-  letter-spacing: 0.06em;
-}
-.rig-tuner-row select {
-  width: 100%;
-  min-width: 0;
-  padding: 4px 6px;
-  border: 1px solid #3b4a5e;
-  border-radius: 5px;
-  background: #111a25;
-  color: #e5eef8;
-  font: 11px system-ui, sans-serif;
-}
-.rig-tuner-preview {
-  display: flex;
-  justify-content: center;
-  margin: 4px 0 6px;
-  border: 1px solid #263345;
-  border-radius: 8px;
-  background: radial-gradient(circle at 50% 38%, #1b2837, #0b1118 72%);
-}
-.rig-tuner-preview canvas {
-  width: 150px;
-  height: 170px;
-  display: block;
-}
-.rig-tuner-sliders {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 4px 0 8px;
-}
-.rig-tuner-slider {
-  display: grid;
-  grid-template-columns: 58px 1fr 46px;
-  gap: 6px;
-  align-items: center;
-}
-.rig-tuner-slider span {
-  color: #94a3b8;
-  font-size: 9px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.rig-tuner-slider input[type="range"] {
-  width: 100%;
-  min-width: 0;
-  accent-color: #fbbf24;
-}
-.rig-tuner-slider output {
-  color: #fbbf24;
-  font-size: 10px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.rig-tuner-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 5px;
-}
-.rig-tuner-actions button {
-  padding: 5px 4px;
-  border: 1px solid #3b4a5e;
-  border-radius: 5px;
-  background: #16202c;
-  color: #dbe7f3;
-  font: 800 9px/1.1 system-ui, sans-serif;
-  cursor: pointer;
-}
-.rig-tuner-actions button:hover {
-  border-color: #fbbf24;
-  color: #fbbf24;
-}
-.rig-tuner-status {
-  min-height: 13px;
-  margin-top: 5px;
-  color: #86efac;
-  font-size: 9px;
-}
-
 </style>
 </head>
 <body>
@@ -2945,32 +2800,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
-    <!-- ================= MODULAR RIG TUNER (DEV / DEBUG) ================= -->
-    <button id="rigTunerToggle" type="button" class="rig-tuner-toggle" title="Rig Tuner (F2)">RIG</button>
-    <div id="rigTunerPanel" class="rig-tuner-panel hidden">
-      <div class="rig-tuner-head">
-        <strong>MODULAR RIG TUNER</strong>
-        <button id="rigTunerClose" type="button" class="rig-tuner-x" title="Close">✕</button>
-      </div>
-      <div class="rig-tuner-row">
-        <label for="rigTunerSkin">Skin</label>
-        <select id="rigTunerSkin"></select>
-      </div>
-      <div class="rig-tuner-row">
-        <label for="rigTunerPart">Part</label>
-        <select id="rigTunerPart"></select>
-      </div>
-      <div class="rig-tuner-preview">
-        <canvas id="rigTunerPreview" width="150" height="170"></canvas>
-      </div>
-      <div id="rigTunerSliders" class="rig-tuner-sliders"></div>
-      <div class="rig-tuner-actions">
-        <button id="rigTunerResetPart" type="button">Reset Part</button>
-        <button id="rigTunerResetSkin" type="button">Reset Skin</button>
-        <button id="rigTunerCopy" type="button">Copy JSON</button>
-      </div>
-      <div id="rigTunerStatus" class="rig-tuner-status"></div>
-    </div>
   </div>
 
   <script src="assets/vendor/phaser.min.js"></script>
@@ -5961,8 +5790,9 @@ function drawAimLaser2D(ctx, game, alpha = 1) {
 // Each skin maps the seven rig slots to transparent PNG parts and stores
 // the default pivot / offset / scale values used by the joint rig.
 // Part images live in assets/custom/avatar/<skinId>/<part>.png
-const AVATAR_PART_KEYS = ['head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
+const AVATAR_PART_KEYS = ['jetpack', 'head', 'torso', 'legLeft', 'legRight', 'armBack', 'armFront', 'weapon'];
 const AVATAR_PART_LABELS = {
+  jetpack: 'Jetpack',
   head: 'Head',
   torso: 'Torso',
   legLeft: 'Leg Left (far)',
@@ -5990,6 +5820,7 @@ const DEFAULT_RIG_JOINTS = {
 // each arm so that this anchor points along the exact aim angle, then attaches
 // the weapon to it. That keeps bent arms and hanging arms equally correct.
 const PART_DEFAULTS = {
+  jetpack:  { pivotX: 0.50, pivotY: 0.50, offsetX: -11, offsetY: 3, scale: 1, rotation: 0, optional: true },
   head:     { pivotX: 0.50, pivotY: 0.97, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
   torso:    { pivotX: 0.50, pivotY: 0.97, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
   legLeft:  { pivotX: 0.50, pivotY: 0.03, offsetX: 0, offsetY: 0, scale: 1, rotation: 0 },
@@ -6011,6 +5842,7 @@ const AVATAR_SKINS = {
     name: 'Default Soldier',
     baseScale: 0.09,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/soldier/head.png', w: 246, h: 258 },
       torso: { src: 'assets/custom/avatar/soldier/torso.png', w: 219, h: 356 },
       legLeft: { src: 'assets/custom/avatar/soldier/legLeft.png', w: 115, h: 299 },
@@ -6025,6 +5857,7 @@ const AVATAR_SKINS = {
     name: 'Desert Army',
     baseScale: 0.1692,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/army/head.png', w: 151, h: 154 },
       torso: { src: 'assets/custom/avatar/army/torso.png', w: 120, h: 144 },
       legLeft: { src: 'assets/custom/avatar/army/legLeft.png', w: 74, h: 190 },
@@ -6039,6 +5872,7 @@ const AVATAR_SKINS = {
     name: 'SWAT Breacher',
     baseScale: 0.1472,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/swat/head.png', w: 160, h: 166 },
       torso: { src: 'assets/custom/avatar/swat/torso.png', w: 147, h: 177 },
       legLeft: { src: 'assets/custom/avatar/swat/legLeft.png', w: 83, h: 218 },
@@ -6053,6 +5887,7 @@ const AVATAR_SKINS = {
     name: 'Ghost Skull',
     baseScale: 0.1452,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/ghost/head.png', w: 153, h: 171 },
       torso: { src: 'assets/custom/avatar/ghost/torso.png', w: 148, h: 183 },
       legLeft: { src: 'assets/custom/avatar/ghost/legLeft.png', w: 81, h: 214 },
@@ -6067,6 +5902,7 @@ const AVATAR_SKINS = {
     name: 'Cowboy Ranger',
     baseScale: 0.1419,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/cowboy/head.png', w: 203, h: 183 },
       torso: { src: 'assets/custom/avatar/cowboy/torso.png', w: 148, h: 185 },
       legLeft: { src: 'assets/custom/avatar/cowboy/legLeft.png', w: 82, h: 213 },
@@ -6081,6 +5917,7 @@ const AVATAR_SKINS = {
     name: 'Crimson Ninja',
     baseScale: 0.1438,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/ninja/head.png', w: 186, h: 152 },
       torso: { src: 'assets/custom/avatar/ninja/torso.png', w: 143, h: 201 },
       legLeft: { src: 'assets/custom/avatar/ninja/legLeft.png', w: 82, h: 221 },
@@ -6095,6 +5932,7 @@ const AVATAR_SKINS = {
     name: 'Santa Ops',
     baseScale: 0.1402,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/santa/head.png', w: 174, h: 156 },
       torso: { src: 'assets/custom/avatar/santa/torso.png', w: 149, h: 213 },
       legLeft: { src: 'assets/custom/avatar/santa/legLeft.png', w: 85, h: 219 },
@@ -6109,6 +5947,7 @@ const AVATAR_SKINS = {
     name: 'Pirate Captain',
     baseScale: 0.1378,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/pirate/head.png', w: 182, h: 158 },
       torso: { src: 'assets/custom/avatar/pirate/torso.png', w: 141, h: 212 },
       legLeft: { src: 'assets/custom/avatar/pirate/legLeft.png', w: 89, h: 229 },
@@ -6123,6 +5962,7 @@ const AVATAR_SKINS = {
     name: 'Tricolor Trooper',
     baseScale: 0.1372,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/india/head.png', w: 128, h: 153 },
       torso: { src: 'assets/custom/avatar/india/torso.png', w: 133, h: 224 },
       legLeft: { src: 'assets/custom/avatar/india/legLeft.png', w: 85, h: 224 },
@@ -6137,6 +5977,7 @@ const AVATAR_SKINS = {
     name: 'Wolf Pack',
     baseScale: 0.1498,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/wolf/head.png', w: 154, h: 169 },
       torso: { src: 'assets/custom/avatar/wolf/torso.png', w: 119, h: 194 },
       legLeft: { src: 'assets/custom/avatar/wolf/legLeft.png', w: 77, h: 186 },
@@ -6151,6 +5992,7 @@ const AVATAR_SKINS = {
     name: 'Tiger Stripe',
     baseScale: 0.1538,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/tiger/head.png', w: 154, h: 157 },
       torso: { src: 'assets/custom/avatar/tiger/torso.png', w: 123, h: 193 },
       legLeft: { src: 'assets/custom/avatar/tiger/legLeft.png', w: 77, h: 185 },
@@ -6165,6 +6007,7 @@ const AVATAR_SKINS = {
     name: 'Dino Trooper',
     baseScale: 0.1518,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/dino/head.png', w: 166, h: 173 },
       torso: { src: 'assets/custom/avatar/dino/torso.png', w: 128, h: 183 },
       legLeft: { src: 'assets/custom/avatar/dino/legLeft.png', w: 77, h: 186 },
@@ -6179,6 +6022,7 @@ const AVATAR_SKINS = {
     name: 'Panda Commando',
     baseScale: 0.1535,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/panda/head.png', w: 155, h: 156 },
       torso: { src: 'assets/custom/avatar/panda/torso.png', w: 128, h: 195 },
       legLeft: { src: 'assets/custom/avatar/panda/legLeft.png', w: 75, h: 185 },
@@ -6193,6 +6037,7 @@ const AVATAR_SKINS = {
     name: 'Zombie Grunt',
     baseScale: 0.1361,
     parts: {
+      jetpack: { src: null, w: 64, h: 64 },
       head: { src: 'assets/custom/avatar/zombie/head.png', w: 133, h: 154 },
       torso: { src: 'assets/custom/avatar/zombie/torso.png', w: 147, h: 227 },
       legLeft: { src: 'assets/custom/avatar/zombie/legLeft.png', w: 94, h: 225 },
@@ -6274,7 +6119,7 @@ function preloadAvatarSkin(skinId) {
   if (!skin) return;
   for (const key of AVATAR_PART_KEYS) {
     const part = skin.parts[key];
-    if (part) getAvatarRigImage(part.src);
+    if (part && part.src) getAvatarRigImage(part.src);
   }
 }
 function isAvatarRigReady(skinId) {
@@ -6283,6 +6128,7 @@ function isAvatarRigReady(skinId) {
   for (const key of AVATAR_PART_KEYS) {
     const part = skin.parts[key];
     if (!part) return false;
+    if (!part.src) continue; // optional part (e.g. jetpack uses vector fallback)
     const img = getAvatarRigImage(part.src);
     if (!img || !img.complete || !img.naturalWidth) return false;
   }
@@ -6578,6 +6424,20 @@ function computeAvatarLayout(cfg, state = {}) {
     src: p.torso.src,
   };
 
+  const jetpackPart = {
+    key: 'jetpack',
+    x: (p.jetpack.offsetX || 0) * facing,
+    y: torsoBottomY - torso.h * 0.55 + (p.jetpack.offsetY || 0) + bob * 0.35,
+    rotation: (p.jetpack.rotation || 0),
+    scaleX: facing * (p.jetpack.scale || 1),
+    scaleY: (p.jetpack.scale || 1),
+    pivotX: p.jetpack.pivotX ?? 0.5,
+    pivotY: p.jetpack.pivotY ?? 0.5,
+    w: (p.jetpack.w || 64) * (p.jetpack.scale || 1),
+    h: (p.jetpack.h || 64) * (p.jetpack.scale || 1),
+    src: p.jetpack.src || null,
+  };
+
   const headPart = {
     key: 'head',
     x: (p.head.offsetX || 0) + Math.sin(stridePhase * 2) * 0.35 * speedRatio,
@@ -6692,7 +6552,7 @@ function computeAvatarLayout(cfg, state = {}) {
   // front arm -> weapon. The near leg is the one on the camera side.
   const farLeg = facing >= 0 ? legLeft : legRight;
   const nearLeg = facing >= 0 ? legRight : legLeft;
-  const order = [armBack];
+  const order = [jetpackPart, armBack];
   if (state.dualId) order.push(dualWeapon);
   order.push(farLeg, nearLeg, torsoPart, headPart, armFront, weaponPart);
 
@@ -6716,6 +6576,7 @@ function computeAvatarLayout(cfg, state = {}) {
     facing,
     aim,
     parts: {
+      jetpack: jetpackPart,
       legLeft,
       legRight,
       torso: torsoPart,
@@ -6771,6 +6632,14 @@ function drawAvatarRig(ctx, opts, helpers = {}) {
   const recoil = opts.recoilAnim || 0;
 
   for (const part of layout.order) {
+    if (part.key === 'jetpack') {
+      if (part.src) {
+        drawPart(ctx, getAvatarRigImage(part.src), part);
+      } else if (helpers.drawJetpack) {
+        helpers.drawJetpack(ctx, layout.facing, opts.breathe || 0, opts.packId || 'twin', opts.jetActive, opts.fuel || 100, opts.maxFuel || 100, opts.empTimer || 0);
+      }
+      continue;
+    }
     if (part.key === 'weapon' || part.key === 'dualWeapon') {
       if (useSkinWeapon) {
         drawPart(ctx, getAvatarRigImage(part.src), part);
@@ -6805,6 +6674,7 @@ function drawAvatarRig(ctx, opts, helpers = {}) {
       }
       continue;
     }
+    if (!part.src) continue; // optional part without image
     drawPart(ctx, getAvatarRigImage(part.src), part);
   }
 
@@ -7201,7 +7071,7 @@ class PhaserArenaBridge {
           // Render order (bottom -> top): back arm/dual -> legs -> torso -> head
           // -> front arm -> weapon. Container children draw in insertion order,
           // and the muzzle orb / HUD are added after the spread so they stay on top.
-          for (const key of ['armBack', 'dualWeapon', 'legLeft', 'legRight', 'torso', 'head', 'armFront', 'weapon']) {
+          for (const key of ['jetpack', 'armBack', 'dualWeapon', 'legLeft', 'legRight', 'torso', 'head', 'armFront', 'weapon']) {
             rigParts[key] = this.add.image(0, 0, 'fx_glow').setVisible(false);
           }
           const muzzleOrb = this.add.image(0, 0, 'fx_glow')
@@ -7316,24 +7186,36 @@ class PhaserArenaBridge {
               const part = rigLayout.parts[key];
               const img = node.rigParts[key];
               const texKey = `rig_${rigId}_${key}`;
-              if (img.texture.key !== texKey) img.setTexture(texKey);
-              img.setOrigin(part.pivotX, part.pivotY);
-              img.setPosition(part.x, part.y);
-              img.setRotation(part.rotation);
-              img.setScale(part.scaleX, part.scaleY);
-              img.setVisible(true);
+              const hasTex = this.textures.exists(texKey);
+              if (hasTex) {
+                if (img.texture.key !== texKey) img.setTexture(texKey);
+                img.setOrigin(part.pivotX, part.pivotY);
+                img.setPosition(part.x, part.y);
+                img.setRotation(part.rotation);
+                img.setScale(part.scaleX, part.scaleY);
+                img.setVisible(true);
+              } else {
+                img.setVisible(false);
+              }
             }
+            // Jetpack: fall back to vector pack node when no PNG rig part exists
+            const jetHasTex = this.textures.exists(`rig_${rigId}_jetpack`);
+            node.pack.setVisible(!jetHasTex);
+            if (!jetHasTex) node.pack.setFlipX(facing < 0);
+
             node.rigParts.weapon.setVisible(useSkinWeapon);
             if (useSkinWeapon && s.dualWeapon?.id) {
               const d = rigLayout.parts.dualWeapon;
               const dimg = node.rigParts.dualWeapon;
               const texKey = `rig_${rigId}_weapon`;
-              if (dimg.texture.key !== texKey) dimg.setTexture(texKey);
-              dimg.setOrigin(d.pivotX, d.pivotY);
-              dimg.setPosition(d.x, d.y);
-              dimg.setRotation(d.rotation);
-              dimg.setScale(d.scaleX, d.scaleY);
-              dimg.setVisible(true);
+              if (dimg.texture.key !== texKey && this.textures.exists(texKey)) dimg.setTexture(texKey);
+              if (this.textures.exists(texKey)) {
+                dimg.setOrigin(d.pivotX, d.pivotY);
+                dimg.setPosition(d.x, d.y);
+                dimg.setRotation(d.rotation);
+                dimg.setScale(d.scaleX, d.scaleY);
+                dimg.setVisible(true);
+              }
             }
           } else {
             node.pack.setFlipX(facing < 0);
@@ -9178,15 +9060,18 @@ function drawModularCommando(ctx, opts) {
   if (crouching) ctx.scale(0.95, 0.85);
   if (leanAngle) ctx.rotate(leanAngle);
 
-  drawJetpack(ctx, facing, breathe, avatar.pack || 'twin', jetActive, fuel, maxFuel, empTimer);
-
   const layout = drawAvatarRig(ctx, {
     ...opts,
     skinId: avatar.rig,
     breathe,
     walkPhase,
     useSkinWeapon,
-  }, { drawDetailedWeapon, drawArmAndGun });
+    packId: avatar.pack || 'twin',
+    jetActive,
+    fuel,
+    maxFuel,
+    empTimer,
+  }, { drawDetailedWeapon, drawArmAndGun, drawJetpack });
 
   if (!layout) {
     ctx.restore();
@@ -15346,15 +15231,22 @@ let selectedCtrl = 'auto';
 let isRotatedLandscape = false;
 
 function syncLandscapeStage() {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vv = window.visualViewport;
+  const vw = Math.round(vv ? vv.width : window.innerWidth);
+  const vh = Math.round(vv ? vv.height : window.innerHeight);
   isRotatedLandscape = vh > vw;
   stageEl.classList.toggle('stage-rotated', isRotatedLandscape);
   const w = isRotatedLandscape ? vh : vw;
   const h = isRotatedLandscape ? vw : vh;
   stageEl.style.width = `${w}px`;
   stageEl.style.height = `${h}px`;
-  stageEl.style.left = isRotatedLandscape ? `${vw}px` : '0px';
+  if (isRotatedLandscape) {
+    stageEl.style.left = `${vw}px`;
+    stageEl.style.top = '0px';
+  } else {
+    stageEl.style.left = '0px';
+    stageEl.style.top = '0px';
+  }
   renderer.viewW = w;
   renderer.viewH = h;
 }
@@ -15388,6 +15280,10 @@ const handleStageResize = () => {
 };
 window.addEventListener('resize', handleStageResize);
 window.addEventListener('orientationchange', handleStageResize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleStageResize);
+  window.visualViewport.addEventListener('scroll', handleStageResize);
+}
 syncLandscapeStage();
 
 function updateHud(info) {
@@ -15506,229 +15402,8 @@ function handleMatchEnd(summary) {
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
 
-// ================== MODULAR RIG TUNER (DEV / DEBUG) ==================
+// Load saved rig overrides (no debug UI) so tuned skins stay consistent.
 loadRigOverrides();
-
-const RIG_TUNER_SLIDERS = [
-  { prop: 'offsetX', label: 'Offset X', min: -40, max: 40, step: 0.1, digits: 1 },
-  { prop: 'offsetY', label: 'Offset Y', min: -40, max: 40, step: 0.1, digits: 1 },
-  { prop: 'pivotX', label: 'Anchor X', min: 0, max: 1, step: 0.01, digits: 2 },
-  { prop: 'pivotY', label: 'Anchor Y', min: 0, max: 1, step: 0.01, digits: 2 },
-  { prop: 'scale', label: 'Scale', min: 0.4, max: 1.8, step: 0.01, digits: 2 },
-  { prop: 'rotation', label: 'Rotate', min: -180, max: 180, step: 1, digits: 0, degrees: true },
-];
-
-const rigTuner = {
-  panel: document.getElementById('rigTunerPanel'),
-  toggle: document.getElementById('rigTunerToggle'),
-  close: document.getElementById('rigTunerClose'),
-  skinSelect: document.getElementById('rigTunerSkin'),
-  partSelect: document.getElementById('rigTunerPart'),
-  sliders: document.getElementById('rigTunerSliders'),
-  status: document.getElementById('rigTunerStatus'),
-  preview: document.getElementById('rigTunerPreview'),
-  visible: false,
-  skinId: getAvatarSkin(profile.avatar?.rig) ? profile.avatar.rig : 'soldier',
-  partKey: 'head',
-};
-
-function rigTunerCurrentSkinId() {
-  return getAvatarSkin(rigTuner.skinId) ? rigTuner.skinId : 'soldier';
-}
-
-function rigTunerSetStatus(text, ok = true) {
-  if (!rigTuner.status) return;
-  rigTuner.status.textContent = text || '';
-  rigTuner.status.style.color = ok ? '#86efac' : '#fca5a5';
-}
-
-function rigTunerApplySkin(skinId) {
-  const safeId = getAvatarSkin(skinId) ? skinId : 'soldier';
-  rigTuner.skinId = safeId;
-  profile.avatar.rig = safeId;
-  saveProfile();
-  if (game.player) game.setPlayerSkin(safeId);
-  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
-  if (rigTuner.skinSelect) rigTuner.skinSelect.value = safeId;
-  rigTunerRenderSliders();
-  rigTunerSetStatus(`Skin: ${AVATAR_SKINS[safeId].name}`);
-}
-
-function rigTunerFormat(def, value) {
-  if (def.degrees) return `${Math.round(value)}°`;
-  return Number(value).toFixed(def.digits);
-}
-
-function rigTunerReadValue(def) {
-  const cfg = getAvatarRigConfig(rigTunerCurrentSkinId());
-  if (!cfg) return 0;
-  if (def.prop === '__baseScale') {
-    const skin = getAvatarSkin(rigTunerCurrentSkinId());
-    return skin ? cfg.baseScale / skin.baseScale : 1;
-  }
-  const part = cfg.parts[rigTuner.partKey];
-  if (!part) return 0;
-  const raw = Number(part[def.prop]) || 0;
-  return def.degrees ? raw * 180 / Math.PI : raw;
-}
-
-function rigTunerWriteValue(def, uiValue) {
-  const skinId = rigTunerCurrentSkinId();
-  if (def.prop === '__baseScale') {
-    setRigBaseScaleOverride(skinId, uiValue);
-  } else {
-    const value = def.degrees ? uiValue * Math.PI / 180 : uiValue;
-    setRigPartOverride(skinId, rigTuner.partKey, { [def.prop]: value });
-  }
-  saveRigOverrides();
-}
-
-function rigTunerAddSlider(def) {
-  const row = document.createElement('label');
-  row.className = 'rig-tuner-slider';
-  const name = document.createElement('span');
-  name.textContent = def.label;
-  const input = document.createElement('input');
-  input.type = 'range';
-  input.min = String(def.min);
-  input.max = String(def.max);
-  input.step = String(def.step);
-  input.value = String(rigTunerReadValue(def));
-  const out = document.createElement('output');
-  out.textContent = rigTunerFormat(def, Number(input.value));
-  input.addEventListener('input', () => {
-    const value = Number(input.value);
-    out.textContent = rigTunerFormat(def, value);
-    rigTunerWriteValue(def, value);
-  });
-  row.append(name, input, out);
-  rigTuner.sliders.appendChild(row);
-}
-
-function rigTunerRenderSliders() {
-  if (!rigTuner.sliders) return;
-  rigTuner.sliders.innerHTML = '';
-  rigTunerAddSlider({ prop: '__baseScale', label: 'Base', min: 0.5, max: 1.6, step: 0.01, digits: 2 });
-  for (const def of RIG_TUNER_SLIDERS) rigTunerAddSlider(def);
-}
-
-function rigTunerPopulate() {
-  if (rigTuner.skinSelect) {
-    rigTuner.skinSelect.innerHTML = '';
-    for (const id of AVATAR_SKIN_IDS) {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = AVATAR_SKINS[id].name;
-      rigTuner.skinSelect.appendChild(opt);
-    }
-    rigTuner.skinSelect.value = rigTunerCurrentSkinId();
-  }
-  if (rigTuner.partSelect) {
-    rigTuner.partSelect.innerHTML = '';
-    for (const key of AVATAR_PART_KEYS) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = AVATAR_PART_LABELS[key] || key;
-      rigTuner.partSelect.appendChild(opt);
-    }
-    rigTuner.partSelect.value = rigTuner.partKey;
-  }
-}
-
-function rigTunerToggle(force) {
-  const next = typeof force === 'boolean' ? force : !rigTuner.visible;
-  rigTuner.visible = next;
-  rigTuner.panel?.classList.toggle('hidden', !next);
-  rigTuner.toggle?.classList.toggle('active', next);
-  if (next) {
-    const current = game.player?.avatar?.rig;
-    if (getAvatarSkin(current)) rigTuner.skinId = current;
-    rigTunerPopulate();
-    rigTunerRenderSliders();
-    rigTunerSetStatus('Live tuning. F2 closes.');
-  }
-}
-
-async function rigTunerCopyJson() {
-  const cfg = exportRigConfig(rigTunerCurrentSkinId());
-  if (!cfg) {
-    rigTunerSetStatus('Nothing to copy.', false);
-    return;
-  }
-  const text = JSON.stringify(cfg, null, 2);
-  let copied = false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    }
-  } catch {
-    copied = false;
-  }
-  if (!copied) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { copied = document.execCommand('copy'); } catch { copied = false; }
-    ta.remove();
-  }
-  rigTunerSetStatus(copied ? 'Rig JSON copied to clipboard.' : 'Copy blocked by the browser.', copied);
-}
-
-function drawRigTunerPreview(elapsed) {
-  if (!rigTuner.visible || !rigTuner.preview) return;
-  const skinId = rigTunerCurrentSkinId();
-  drawHiDpi(rigTuner.preview, 150, 170, (g) => {
-    g.translate(75, 142);
-    g.scale(1.55, 1.55);
-    drawCommandoFigure(g, {
-      x: 0,
-      y: 0,
-      aimAngle: -0.35,
-      grounded: true,
-      elapsed,
-      avatar: { ...profile.avatar, rig: skinId },
-      weaponId: 'uzi',
-    });
-  });
-}
-
-rigTuner.toggle?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  rigTunerToggle();
-});
-rigTuner.close?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  rigTunerToggle(false);
-});
-rigTuner.skinSelect?.addEventListener('change', () => {
-  rigTunerApplySkin(rigTuner.skinSelect.value);
-});
-rigTuner.partSelect?.addEventListener('change', () => {
-  rigTuner.partKey = rigTuner.partSelect.value;
-  rigTunerRenderSliders();
-});
-document.getElementById('rigTunerResetPart')?.addEventListener('click', () => {
-  resetRigPartOverride(rigTunerCurrentSkinId(), rigTuner.partKey);
-  saveRigOverrides();
-  rigTunerRenderSliders();
-  rigTunerSetStatus('Part reset.');
-});
-document.getElementById('rigTunerResetSkin')?.addEventListener('click', () => {
-  resetRigSkinOverride(rigTunerCurrentSkinId());
-  saveRigOverrides();
-  rigTunerRenderSliders();
-  rigTunerSetStatus('Skin reset.');
-});
-document.getElementById('rigTunerCopy')?.addEventListener('click', rigTunerCopyJson);
-for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) {
-  rigTuner.panel?.addEventListener(type, (e) => e.stopPropagation(), { passive: type !== 'keydown' });
-}
 
 // ================== BUILD CHOOSE-A-MAP GRID (10 AUTHENTIC MAPS) ==================
 const mapGrid = document.getElementById('mapGrid');
@@ -16703,11 +16378,6 @@ if (tCrouchBtn) {
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'F2') {
-    e.preventDefault();
-    rigTunerToggle();
-    return;
-  }
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -16852,7 +16522,6 @@ function loop(now) {
     game.step(dt);
   }
   renderer.render(game);
-  drawRigTunerPreview(game.elapsed);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);

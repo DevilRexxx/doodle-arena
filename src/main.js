@@ -26,16 +26,9 @@ import {
   getAvatarSkin,
 } from './config/avatarSkins.js';
 import {
-  exportRigConfig,
-  getAvatarRigConfig,
   isAvatarRigReady,
   loadRigOverrides,
   preloadAvatarSkin,
-  resetRigPartOverride,
-  resetRigSkinOverride,
-  saveRigOverrides,
-  setRigBaseScaleOverride,
-  setRigPartOverride,
 } from './engine/avatarRig.js';
 
 const stageEl = document.getElementById('stage');
@@ -647,15 +640,22 @@ let selectedCtrl = 'auto';
 let isRotatedLandscape = false;
 
 function syncLandscapeStage() {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vv = window.visualViewport;
+  const vw = Math.round(vv ? vv.width : window.innerWidth);
+  const vh = Math.round(vv ? vv.height : window.innerHeight);
   isRotatedLandscape = vh > vw;
   stageEl.classList.toggle('stage-rotated', isRotatedLandscape);
   const w = isRotatedLandscape ? vh : vw;
   const h = isRotatedLandscape ? vw : vh;
   stageEl.style.width = `${w}px`;
   stageEl.style.height = `${h}px`;
-  stageEl.style.left = isRotatedLandscape ? `${vw}px` : '0px';
+  if (isRotatedLandscape) {
+    stageEl.style.left = `${vw}px`;
+    stageEl.style.top = '0px';
+  } else {
+    stageEl.style.left = '0px';
+    stageEl.style.top = '0px';
+  }
   renderer.viewW = w;
   renderer.viewH = h;
 }
@@ -689,6 +689,10 @@ const handleStageResize = () => {
 };
 window.addEventListener('resize', handleStageResize);
 window.addEventListener('orientationchange', handleStageResize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', handleStageResize);
+  window.visualViewport.addEventListener('scroll', handleStageResize);
+}
 syncLandscapeStage();
 
 function updateHud(info) {
@@ -807,229 +811,8 @@ function handleMatchEnd(summary) {
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
 
-// ================== MODULAR RIG TUNER (DEV / DEBUG) ==================
+// Load saved rig overrides (no debug UI) so tuned skins stay consistent.
 loadRigOverrides();
-
-const RIG_TUNER_SLIDERS = [
-  { prop: 'offsetX', label: 'Offset X', min: -40, max: 40, step: 0.1, digits: 1 },
-  { prop: 'offsetY', label: 'Offset Y', min: -40, max: 40, step: 0.1, digits: 1 },
-  { prop: 'pivotX', label: 'Anchor X', min: 0, max: 1, step: 0.01, digits: 2 },
-  { prop: 'pivotY', label: 'Anchor Y', min: 0, max: 1, step: 0.01, digits: 2 },
-  { prop: 'scale', label: 'Scale', min: 0.4, max: 1.8, step: 0.01, digits: 2 },
-  { prop: 'rotation', label: 'Rotate', min: -180, max: 180, step: 1, digits: 0, degrees: true },
-];
-
-const rigTuner = {
-  panel: document.getElementById('rigTunerPanel'),
-  toggle: document.getElementById('rigTunerToggle'),
-  close: document.getElementById('rigTunerClose'),
-  skinSelect: document.getElementById('rigTunerSkin'),
-  partSelect: document.getElementById('rigTunerPart'),
-  sliders: document.getElementById('rigTunerSliders'),
-  status: document.getElementById('rigTunerStatus'),
-  preview: document.getElementById('rigTunerPreview'),
-  visible: false,
-  skinId: getAvatarSkin(profile.avatar?.rig) ? profile.avatar.rig : 'soldier',
-  partKey: 'head',
-};
-
-function rigTunerCurrentSkinId() {
-  return getAvatarSkin(rigTuner.skinId) ? rigTuner.skinId : 'soldier';
-}
-
-function rigTunerSetStatus(text, ok = true) {
-  if (!rigTuner.status) return;
-  rigTuner.status.textContent = text || '';
-  rigTuner.status.style.color = ok ? '#86efac' : '#fca5a5';
-}
-
-function rigTunerApplySkin(skinId) {
-  const safeId = getAvatarSkin(skinId) ? skinId : 'soldier';
-  rigTuner.skinId = safeId;
-  profile.avatar.rig = safeId;
-  saveProfile();
-  if (game.player) game.setPlayerSkin(safeId);
-  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
-  if (rigTuner.skinSelect) rigTuner.skinSelect.value = safeId;
-  rigTunerRenderSliders();
-  rigTunerSetStatus(`Skin: ${AVATAR_SKINS[safeId].name}`);
-}
-
-function rigTunerFormat(def, value) {
-  if (def.degrees) return `${Math.round(value)}°`;
-  return Number(value).toFixed(def.digits);
-}
-
-function rigTunerReadValue(def) {
-  const cfg = getAvatarRigConfig(rigTunerCurrentSkinId());
-  if (!cfg) return 0;
-  if (def.prop === '__baseScale') {
-    const skin = getAvatarSkin(rigTunerCurrentSkinId());
-    return skin ? cfg.baseScale / skin.baseScale : 1;
-  }
-  const part = cfg.parts[rigTuner.partKey];
-  if (!part) return 0;
-  const raw = Number(part[def.prop]) || 0;
-  return def.degrees ? raw * 180 / Math.PI : raw;
-}
-
-function rigTunerWriteValue(def, uiValue) {
-  const skinId = rigTunerCurrentSkinId();
-  if (def.prop === '__baseScale') {
-    setRigBaseScaleOverride(skinId, uiValue);
-  } else {
-    const value = def.degrees ? uiValue * Math.PI / 180 : uiValue;
-    setRigPartOverride(skinId, rigTuner.partKey, { [def.prop]: value });
-  }
-  saveRigOverrides();
-}
-
-function rigTunerAddSlider(def) {
-  const row = document.createElement('label');
-  row.className = 'rig-tuner-slider';
-  const name = document.createElement('span');
-  name.textContent = def.label;
-  const input = document.createElement('input');
-  input.type = 'range';
-  input.min = String(def.min);
-  input.max = String(def.max);
-  input.step = String(def.step);
-  input.value = String(rigTunerReadValue(def));
-  const out = document.createElement('output');
-  out.textContent = rigTunerFormat(def, Number(input.value));
-  input.addEventListener('input', () => {
-    const value = Number(input.value);
-    out.textContent = rigTunerFormat(def, value);
-    rigTunerWriteValue(def, value);
-  });
-  row.append(name, input, out);
-  rigTuner.sliders.appendChild(row);
-}
-
-function rigTunerRenderSliders() {
-  if (!rigTuner.sliders) return;
-  rigTuner.sliders.innerHTML = '';
-  rigTunerAddSlider({ prop: '__baseScale', label: 'Base', min: 0.5, max: 1.6, step: 0.01, digits: 2 });
-  for (const def of RIG_TUNER_SLIDERS) rigTunerAddSlider(def);
-}
-
-function rigTunerPopulate() {
-  if (rigTuner.skinSelect) {
-    rigTuner.skinSelect.innerHTML = '';
-    for (const id of AVATAR_SKIN_IDS) {
-      const opt = document.createElement('option');
-      opt.value = id;
-      opt.textContent = AVATAR_SKINS[id].name;
-      rigTuner.skinSelect.appendChild(opt);
-    }
-    rigTuner.skinSelect.value = rigTunerCurrentSkinId();
-  }
-  if (rigTuner.partSelect) {
-    rigTuner.partSelect.innerHTML = '';
-    for (const key of AVATAR_PART_KEYS) {
-      const opt = document.createElement('option');
-      opt.value = key;
-      opt.textContent = AVATAR_PART_LABELS[key] || key;
-      rigTuner.partSelect.appendChild(opt);
-    }
-    rigTuner.partSelect.value = rigTuner.partKey;
-  }
-}
-
-function rigTunerToggle(force) {
-  const next = typeof force === 'boolean' ? force : !rigTuner.visible;
-  rigTuner.visible = next;
-  rigTuner.panel?.classList.toggle('hidden', !next);
-  rigTuner.toggle?.classList.toggle('active', next);
-  if (next) {
-    const current = game.player?.avatar?.rig;
-    if (getAvatarSkin(current)) rigTuner.skinId = current;
-    rigTunerPopulate();
-    rigTunerRenderSliders();
-    rigTunerSetStatus('Live tuning. F2 closes.');
-  }
-}
-
-async function rigTunerCopyJson() {
-  const cfg = exportRigConfig(rigTunerCurrentSkinId());
-  if (!cfg) {
-    rigTunerSetStatus('Nothing to copy.', false);
-    return;
-  }
-  const text = JSON.stringify(cfg, null, 2);
-  let copied = false;
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    }
-  } catch {
-    copied = false;
-  }
-  if (!copied) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { copied = document.execCommand('copy'); } catch { copied = false; }
-    ta.remove();
-  }
-  rigTunerSetStatus(copied ? 'Rig JSON copied to clipboard.' : 'Copy blocked by the browser.', copied);
-}
-
-function drawRigTunerPreview(elapsed) {
-  if (!rigTuner.visible || !rigTuner.preview) return;
-  const skinId = rigTunerCurrentSkinId();
-  drawHiDpi(rigTuner.preview, 150, 170, (g) => {
-    g.translate(75, 142);
-    g.scale(1.55, 1.55);
-    drawCommandoFigure(g, {
-      x: 0,
-      y: 0,
-      aimAngle: -0.35,
-      grounded: true,
-      elapsed,
-      avatar: { ...profile.avatar, rig: skinId },
-      weaponId: 'uzi',
-    });
-  });
-}
-
-rigTuner.toggle?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  rigTunerToggle();
-});
-rigTuner.close?.addEventListener('click', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  rigTunerToggle(false);
-});
-rigTuner.skinSelect?.addEventListener('change', () => {
-  rigTunerApplySkin(rigTuner.skinSelect.value);
-});
-rigTuner.partSelect?.addEventListener('change', () => {
-  rigTuner.partKey = rigTuner.partSelect.value;
-  rigTunerRenderSliders();
-});
-document.getElementById('rigTunerResetPart')?.addEventListener('click', () => {
-  resetRigPartOverride(rigTunerCurrentSkinId(), rigTuner.partKey);
-  saveRigOverrides();
-  rigTunerRenderSliders();
-  rigTunerSetStatus('Part reset.');
-});
-document.getElementById('rigTunerResetSkin')?.addEventListener('click', () => {
-  resetRigSkinOverride(rigTunerCurrentSkinId());
-  saveRigOverrides();
-  rigTunerRenderSliders();
-  rigTunerSetStatus('Skin reset.');
-});
-document.getElementById('rigTunerCopy')?.addEventListener('click', rigTunerCopyJson);
-for (const type of ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel']) {
-  rigTuner.panel?.addEventListener(type, (e) => e.stopPropagation(), { passive: type !== 'keydown' });
-}
 
 // ================== BUILD CHOOSE-A-MAP GRID (10 AUTHENTIC MAPS) ==================
 const mapGrid = document.getElementById('mapGrid');
@@ -2004,11 +1787,6 @@ if (tCrouchBtn) {
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  if (e.code === 'F2') {
-    e.preventDefault();
-    rigTunerToggle();
-    return;
-  }
   game.input.keys.add(e.code);
   if (e.code === 'KeyE') game.input.wantPickup = true;
   if (e.code === 'KeyQ') game.input.wantSwitch = true;
@@ -2153,7 +1931,6 @@ function loop(now) {
     game.step(dt);
   }
   renderer.render(game);
-  drawRigTunerPreview(game.elapsed);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
