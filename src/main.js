@@ -1576,7 +1576,7 @@ const toggleMusic = () => {
   sfx.setMusicEnabled(next);
   document.getElementById('btnMenuMusic').classList.toggle('off', !next);
   document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.45';
-  document.getElementById('btnHudMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnHudMusic').innerHTML = '<img class="hud-ico" src="assets/custom/icons/music.png" alt="" />';
   document.getElementById('btnHudMusic').style.opacity = next ? '1' : '0.5';
 };
 document.getElementById('btnMenuMusic')?.addEventListener('click', toggleMusic);
@@ -1653,7 +1653,7 @@ document.getElementById('btnEndLobby').addEventListener('click', () => {
 const toggleMute = () => {
   const next = !sfx.muted;
   sfx.setMuted(next);
-  document.getElementById('btnMute').textContent = next ? '🔇' : '🔊';
+  document.getElementById('btnMute').innerHTML = `<img class="hud-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
   document.getElementById('btnMenuMute').innerHTML = `<img class="mm-tool-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
 };
 document.getElementById('btnMute').addEventListener('click', toggleMute);

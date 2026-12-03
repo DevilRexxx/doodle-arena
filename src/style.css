@@ -2075,3 +2075,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .rank-pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rank-sub-row { white-space: nowrap; gap: 8px; }
 #homeStatsText { overflow: hidden; text-overflow: ellipsis; }
+
+/* Custom icon pack inside HUD / touch / dialog buttons */
+.hud-ico { width: 17px; height: 17px; object-fit: contain; display: block; margin: auto; }
+#btnZoom .hud-ico { display: inline-block; width: 13px; height: 13px; vertical-align: -2px; margin-right: 3px; }
+.t-ico { width: 24px; height: 24px; object-fit: contain; display: block; margin: auto; pointer-events: none; }
+#tZoom .t-ico { display: inline-block; width: 18px; height: 18px; vertical-align: middle; margin-right: 2px; }
+.btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
+#tCrouch .t-ico { width: 21px; height: 21px; }
