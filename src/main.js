@@ -112,8 +112,35 @@ const DEFAULT_PROFILE = {
     eyewear: 'classic',
     beard: 'stubble',
     pack: 'twin',
+    portrait: 'p01',
   },
 };
+
+// Portrait avatars come from the supplied art sheet (assets/custom/portraits).
+const PORTRAITS = [
+  { id: 'p01', name: 'Ranger' },   { id: 'p02', name: 'Ghost' },     { id: 'p03', name: 'Snow' },
+  { id: 'p04', name: 'Night Ops' },{ id: 'p05', name: 'Desert' },    { id: 'p06', name: 'Jungle' },
+  { id: 'p07', name: 'Officer' },  { id: 'p08', name: 'Crimson' },   { id: 'p09', name: 'Ninja' },
+  { id: 'p10', name: 'Recon' },    { id: 'p11', name: 'Santa' },     { id: 'p12', name: 'Cyber' },
+  { id: 'p13', name: 'Panda' },    { id: 'p14', name: 'Wolf' },      { id: 'p15', name: 'Red Hood' },
+  { id: 'p16', name: 'Blue Hood' },{ id: 'p17', name: 'Yellow Hood' },{ id: 'p18', name: 'Ghillie' },
+  { id: 'p19', name: 'Skull' },    { id: 'p20', name: 'Devil' },     { id: 'p21', name: 'Pumpkin' },
+  { id: 'p22', name: 'Clown' },    { id: 'p23', name: 'Cowboy' },    { id: 'p24', name: 'Cyborg' },
+];
+const PORTRAIT_IDS = new Set(PORTRAITS.map((p) => p.id));
+function portraitId(value) {
+  return PORTRAIT_IDS.has(value) ? value : 'p01';
+}
+function portraitSrc(value) {
+  return `assets/custom/portraits/${portraitId(value)}.png`;
+}
+function portraitForName(name) {
+  if (profile && name === profile.name) return portraitId(profile.avatar?.portrait);
+  let h = 0;
+  const text = String(name || '');
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return PORTRAITS[Math.abs(h) % PORTRAITS.length].id;
+}
 
 function loadProfile() {
   try {
@@ -175,6 +202,8 @@ function syncHomeRankCard() {
   const next = RANKS[rIdx + 1];
   const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
 
+  const portraitEl = document.getElementById('homePortrait');
+  if (portraitEl) portraitEl.src = portraitSrc(profile.avatar?.portrait);
   document.getElementById('homePlayerName').textContent = profile.name || 'Commando';
   document.getElementById('homeRankTitle').textContent = cur.title;
   document.getElementById('rankChevron').textContent = cur.badge;
@@ -196,13 +225,15 @@ function showScreen(name) {
   if (name === 'home') syncHomeRankCard();
   if (name === 'avatar') {
     avatarNameInput.value = profile.name || 'Commando';
+    const badge = document.getElementById('studioPortrait');
+    if (badge) badge.src = portraitSrc(profile.avatar?.portrait);
     renderAvatarGrid();
   }
   if (name === 'arsenal') renderArsenalGrid();
 }
 
 // ================== AVATAR & DRESS STUDIO ==================
-let activeAvatarTab = 'suit';
+let activeAvatarTab = 'portrait';
 let studioAimAngle = -0.05;
 let studioTestJet = false;
 
@@ -234,7 +265,7 @@ AVATAR_PRESETS.forEach((p) => {
   btn.className = 'preset-pill';
   btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    profile.avatar = { ...p.avatar };
+    profile.avatar = { ...p.avatar, portrait: profile.avatar.portrait || 'p01' };
     saveProfile();
     renderAvatarGrid();
   });
@@ -271,6 +302,7 @@ function renderHairColorSwatches() {
 }
 
 function getTabItems(tab) {
+  if (tab === 'portrait') return PORTRAITS;
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
@@ -286,6 +318,33 @@ function renderAvatarGrid() {
   avatarPartGrid.innerHTML = '';
   const items = getTabItems(activeAvatarTab);
   const currentVal = profile.avatar[activeAvatarTab];
+
+  if (activeAvatarTab === 'portrait') {
+    const badge = document.getElementById('studioPortrait');
+    if (badge) badge.src = portraitSrc(profile.avatar.portrait);
+    PORTRAITS.forEach((p) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'part-card portrait-card' + (profile.avatar.portrait === p.id ? ' active' : '');
+      const img = document.createElement('img');
+      img.className = 'portrait-thumb';
+      img.src = portraitSrc(p.id);
+      img.alt = p.name;
+      img.loading = 'lazy';
+      const lbl = document.createElement('span');
+      lbl.textContent = p.name;
+      card.append(img, lbl);
+      card.addEventListener('click', () => {
+        profile.avatar.portrait = p.id;
+        saveProfile();
+        syncHomeRankCard();
+        roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+        renderAvatarGrid();
+      });
+      avatarPartGrid.appendChild(card);
+    });
+    return;
+  }
 
   items.forEach((item) => {
     const card = document.createElement('button');
@@ -343,6 +402,7 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
     eyewear: pick(EYE_OPTIONS).id,
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
+    portrait: pick(PORTRAITS).id,
   };
   saveProfile();
   renderAvatarGrid();
@@ -648,7 +708,7 @@ function updateHud(info) {
   if (feedSig !== killFeedSignature) {
     killFeedSignature = feedSig;
     killFeedEl.innerHTML = info.killFeed
-      .map((k) => `<div class="kill-item">${escapeHtml(k.text)}</div>`)
+      .map((k) => `<div class="kill-item"><img class="kill-ico" src="assets/custom/icons/skull.png" alt="" />${escapeHtml(k.text)}</div>`)
       .join('');
   }
 
@@ -656,7 +716,7 @@ function updateHud(info) {
   if (boardSig !== leaderboardSignature) {
     leaderboardSignature = boardSig;
     leaderboardEl.innerHTML = info.leaderboard
-      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${escapeHtml(s.name)}</span><span>${s.kills}</span></div>`)
+      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name">${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`)
       .join('');
   }
 }
@@ -686,7 +746,7 @@ function handleMatchEnd(summary) {
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
   document.getElementById('endTable').innerHTML = summary.standings
-    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span>#${idx + 1} ${escapeHtml(s.name)}</span><span>${s.kills} K / ${s.deaths} D</span></div>`)
+    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(s.name)}</span></span><span>${s.kills} K / ${s.deaths} D</span></div>`)
     .join('');
 }
 
@@ -942,7 +1002,7 @@ const roomNet = new RoomNetwork({
     multiPlayerCount.textContent = String(roster.length);
     multiRosterList.innerHTML = roster.map((r) => `
       <div class="roster-row">
-        <span>${r.isHost ? '👑 ' : '🪖 '}${escapeHtml(r.name)}</span>
+        <span class="roster-who"><img class="roster-portrait" src="${portraitSrc(portraitForName(r.name))}" alt="" /><span>${r.isHost ? '👑 ' : ''}${escapeHtml(r.name)}</span></span>
         <span class="roster-via">${escapeHtml(r.via || 'READY')}</span>
       </div>
     `).join('');
@@ -1514,9 +1574,9 @@ const toggleMusic = () => {
   sfx.ensureContext();
   const next = !sfx.musicEnabled;
   sfx.setMusicEnabled(next);
-  document.getElementById('btnMenuMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnMenuMusic').classList.toggle('off', !next);
+  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.45';
   document.getElementById('btnHudMusic').textContent = next ? '🎵' : '🎶';
-  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.5';
   document.getElementById('btnHudMusic').style.opacity = next ? '1' : '0.5';
 };
 document.getElementById('btnMenuMusic')?.addEventListener('click', toggleMusic);
@@ -1594,7 +1654,7 @@ const toggleMute = () => {
   const next = !sfx.muted;
   sfx.setMuted(next);
   document.getElementById('btnMute').textContent = next ? '🔇' : '🔊';
-  document.getElementById('btnMenuMute').textContent = next ? '🔇' : '🔊';
+  document.getElementById('btnMenuMute').innerHTML = `<img class="mm-tool-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
 };
 document.getElementById('btnMute').addEventListener('click', toggleMute);
 document.getElementById('btnMenuMute').addEventListener('click', toggleMute);

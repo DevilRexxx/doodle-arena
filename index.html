@@ -71,7 +71,7 @@
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
-            <button id="btnPause" class="icon-btn" title="Pause / Settings">⚙</button>
+            <button id="btnPause" class="icon-btn" title="Pause / Settings"><img class="pause-ico" src="assets/custom/icons/pause.png" alt="Pause" /></button>
           </div>
           <div id="leaderboard" class="leaderboard"></div>
         </div>
@@ -128,6 +128,7 @@
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
           <button id="homeRankCard" type="button" class="rank-card" title="Click to Edit Callsign & Avatar">
+            <img id="homePortrait" class="rank-portrait" src="assets/custom/portraits/p01.png" alt="Avatar" />
             <div id="rankChevron" class="rank-badge">★</div>
             <div class="rank-info">
               <div class="rank-name-row">
@@ -191,12 +192,12 @@
           <!-- Top-Right Unified Glass Tools -->
           <div class="home-tools home-tools-glass">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
-            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout"><img class="mm-tool-ico" src="assets/custom/icons/gear.png" alt="" /></button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
-            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off">🎵</button>
-            <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
-            <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
-            <button id="btnCredits" class="mm-icon-btn accent" title="Credits">★</button>
+            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off"><img class="mm-tool-ico" src="assets/custom/icons/music.png" alt="" /></button>
+            <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off"><img class="mm-tool-ico" src="assets/custom/icons/sound.png" alt="" /></button>
+            <button id="btnHelp" class="mm-icon-btn" title="Controls"><img class="mm-tool-ico" src="assets/custom/icons/help.png" alt="" /></button>
+            <button id="btnCredits" class="mm-icon-btn accent" title="Credits"><img class="mm-tool-ico" src="assets/custom/icons/star.png" alt="" /></button>
           </div>
         </div>
 
@@ -218,7 +219,7 @@
               <span class="deck-dot"></span> COMBAT COMMAND DECK
             </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
-              <span class="mm-btn-ico">⚡</span>
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/rocket.png" alt="" /></span>
               <span class="mm-btn-txt">
                 <strong>QUICK PLAY</strong>
                 <small>Jump straight into arena battle</small>
@@ -227,7 +228,7 @@
             </button>
 
             <button id="btnOpenMulti" class="mm-btn mm-cyan">
-              <span class="mm-btn-ico">🌐</span>
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/people.png" alt="" /></span>
               <span class="mm-btn-txt">
                 <strong>ONLINE / LAN ROOMS</strong>
                 <small>Host &amp; Join Friends (Server / Wi-Fi)</small>
@@ -237,14 +238,14 @@
 
             <div class="home-sub-grid">
               <button id="btnSoloPlay" class="mm-btn mm-blue compact">
-                <span class="mm-btn-ico">🗺</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/map.png" alt="" /></span>
                 <span class="mm-btn-txt">
                   <strong>SOLO / CUSTOM</strong>
                   <small>Maps &amp; AI Bots</small>
                 </span>
               </button>
               <button id="btnSurvivalMode" class="mm-btn mm-green compact">
-                <span class="mm-btn-ico">💀</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/skull.png" alt="" /></span>
                 <span class="mm-btn-txt">
                   <strong>SURVIVAL</strong>
                   <small>Endless Waves</small>
@@ -254,11 +255,11 @@
 
             <div class="home-sub-grid">
               <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
-                <span class="mm-btn-ico">🪖</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/avatar_face.png" alt="" /></span>
                 <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Gear</small></span>
               </button>
               <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
-                <span class="mm-btn-ico">🔫</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/bullet.png" alt="" /></span>
                 <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
               </button>
             </div>
@@ -289,6 +290,7 @@
 
             <div class="studio-preview-box">
               <canvas id="avatarStudioCanvas" width="230" height="175"></canvas>
+              <img id="studioPortrait" class="studio-portrait" src="assets/custom/portraits/p01.png" alt="Selected portrait" />
               <button id="btnTestJet" type="button" class="jet-test-btn">🔥 Jet Flame</button>
             </div>
 
@@ -298,7 +300,8 @@
           <!-- Right: Categories & Visual Part Picker Cards -->
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
-              <button data-tab="suit" class="active">Dress</button>
+              <button data-tab="portrait" class="active">Face</button>
+              <button data-tab="suit">Dress</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
               <button data-tab="beard">Beard</button>

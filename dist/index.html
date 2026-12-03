@@ -1993,6 +1993,102 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .hud-right-top { z-index: 1; }
 .hud-center-top { z-index: 1; }
 
+/* ---------- Custom art pack: UI icons & portrait avatars ---------- */
+.mm-btn-ico { display: flex; align-items: center; justify-content: center; }
+.mm-ico {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+}
+.mm-tool-ico {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+  margin: auto;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+.pause-ico { width: 17px; height: 17px; object-fit: contain; display: block; margin: auto; }
+.mm-icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+#btnMenuMusic.off { filter: grayscale(0.6); }
+
+.rank-portrait {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 2px solid #0e1116;
+  background: #11161d;
+  object-fit: cover;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+.lb-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.lb-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-portrait {
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: #11161d;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.roster-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.roster-portrait {
+  width: 22px; height: 22px; border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: #11161d; object-fit: cover; flex-shrink: 0;
+}
+
+.end-who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.end-portrait {
+  width: 21px; height: 21px; border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: #11161d; object-fit: cover; flex-shrink: 0;
+}
+
+.kill-item { display: flex; align-items: center; gap: 6px; }
+.kill-ico { width: 14px; height: 14px; object-fit: contain; flex-shrink: 0; opacity: 0.92; }
+
+.part-card.portrait-card { padding: 3px; }
+.portrait-thumb {
+  width: 62px;
+  height: 62px;
+  border-radius: 7px;
+  border: 2px solid #0d1014;
+  background: #0b0f14;
+  object-fit: cover;
+  display: block;
+}
+.part-card.portrait-card.active .portrait-thumb { border-color: #fbbf24; }
+
+.studio-preview-box { position: relative; }
+.studio-portrait {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  border: 2px solid rgba(251, 191, 36, 0.9);
+  background: #0b0f14;
+  object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), 0 0 14px rgba(251, 191, 36, 0.28);
+  pointer-events: none;
+}
+
+/* Rank card fits the portrait without wrapping the stats */
+.rank-card { min-width: 246px; gap: 7px; }
+.rank-badge { width: 30px; height: 30px; font-size: 16px; }
+.rank-portrait { width: 32px; height: 32px; }
+.rank-pname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rank-sub-row { white-space: nowrap; gap: 8px; }
+#homeStatsText { overflow: hidden; text-overflow: ellipsis; }
+
 </style>
 </head>
 <body>
@@ -2054,7 +2150,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMute" class="icon-btn" title="Mute / Unmute">🔊</button>
-            <button id="btnPause" class="icon-btn" title="Pause / Settings">⚙</button>
+            <button id="btnPause" class="icon-btn" title="Pause / Settings"><img class="pause-ico" src="assets/custom/icons/pause.png" alt="Pause" /></button>
           </div>
           <div id="leaderboard" class="leaderboard"></div>
         </div>
@@ -2111,6 +2207,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
           <button id="homeRankCard" type="button" class="rank-card" title="Click to Edit Callsign & Avatar">
+            <img id="homePortrait" class="rank-portrait" src="assets/custom/portraits/p01.png" alt="Avatar" />
             <div id="rankChevron" class="rank-badge">★</div>
             <div class="rank-info">
               <div class="rank-name-row">
@@ -2174,12 +2271,12 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <!-- Top-Right Unified Glass Tools -->
           <div class="home-tools home-tools-glass">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
-            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout">⚙</button>
+            <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout"><img class="mm-tool-ico" src="assets/custom/icons/gear.png" alt="" /></button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
-            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off">🎵</button>
-            <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off">🔊</button>
-            <button id="btnHelp" class="mm-icon-btn" title="Controls">?</button>
-            <button id="btnCredits" class="mm-icon-btn accent" title="Credits">★</button>
+            <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off"><img class="mm-tool-ico" src="assets/custom/icons/music.png" alt="" /></button>
+            <button id="btnMenuMute" class="mm-icon-btn" title="Audio On/Off"><img class="mm-tool-ico" src="assets/custom/icons/sound.png" alt="" /></button>
+            <button id="btnHelp" class="mm-icon-btn" title="Controls"><img class="mm-tool-ico" src="assets/custom/icons/help.png" alt="" /></button>
+            <button id="btnCredits" class="mm-icon-btn accent" title="Credits"><img class="mm-tool-ico" src="assets/custom/icons/star.png" alt="" /></button>
           </div>
         </div>
 
@@ -2201,7 +2298,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               <span class="deck-dot"></span> COMBAT COMMAND DECK
             </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
-              <span class="mm-btn-ico">⚡</span>
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/rocket.png" alt="" /></span>
               <span class="mm-btn-txt">
                 <strong>QUICK PLAY</strong>
                 <small>Jump straight into arena battle</small>
@@ -2210,7 +2307,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             </button>
 
             <button id="btnOpenMulti" class="mm-btn mm-cyan">
-              <span class="mm-btn-ico">🌐</span>
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/people.png" alt="" /></span>
               <span class="mm-btn-txt">
                 <strong>ONLINE / LAN ROOMS</strong>
                 <small>Host &amp; Join Friends (Server / Wi-Fi)</small>
@@ -2220,14 +2317,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
             <div class="home-sub-grid">
               <button id="btnSoloPlay" class="mm-btn mm-blue compact">
-                <span class="mm-btn-ico">🗺</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/map.png" alt="" /></span>
                 <span class="mm-btn-txt">
                   <strong>SOLO / CUSTOM</strong>
                   <small>Maps &amp; AI Bots</small>
                 </span>
               </button>
               <button id="btnSurvivalMode" class="mm-btn mm-green compact">
-                <span class="mm-btn-ico">💀</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/skull.png" alt="" /></span>
                 <span class="mm-btn-txt">
                   <strong>SURVIVAL</strong>
                   <small>Endless Waves</small>
@@ -2237,11 +2334,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
             <div class="home-sub-grid">
               <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
-                <span class="mm-btn-ico">🪖</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/avatar_face.png" alt="" /></span>
                 <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Gear</small></span>
               </button>
               <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
-                <span class="mm-btn-ico">🔫</span>
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/bullet.png" alt="" /></span>
                 <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
               </button>
             </div>
@@ -2272,6 +2369,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
             <div class="studio-preview-box">
               <canvas id="avatarStudioCanvas" width="230" height="175"></canvas>
+              <img id="studioPortrait" class="studio-portrait" src="assets/custom/portraits/p01.png" alt="Selected portrait" />
               <button id="btnTestJet" type="button" class="jet-test-btn">🔥 Jet Flame</button>
             </div>
 
@@ -2281,7 +2379,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <!-- Right: Categories & Visual Part Picker Cards -->
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
-              <button data-tab="suit" class="active">Dress</button>
+              <button data-tab="portrait" class="active">Face</button>
+              <button data-tab="suit">Dress</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
               <button data-tab="beard">Beard</button>
@@ -13367,8 +13466,35 @@ const DEFAULT_PROFILE = {
     eyewear: 'classic',
     beard: 'stubble',
     pack: 'twin',
+    portrait: 'p01',
   },
 };
+
+// Portrait avatars come from the supplied art sheet (assets/custom/portraits).
+const PORTRAITS = [
+  { id: 'p01', name: 'Ranger' },   { id: 'p02', name: 'Ghost' },     { id: 'p03', name: 'Snow' },
+  { id: 'p04', name: 'Night Ops' },{ id: 'p05', name: 'Desert' },    { id: 'p06', name: 'Jungle' },
+  { id: 'p07', name: 'Officer' },  { id: 'p08', name: 'Crimson' },   { id: 'p09', name: 'Ninja' },
+  { id: 'p10', name: 'Recon' },    { id: 'p11', name: 'Santa' },     { id: 'p12', name: 'Cyber' },
+  { id: 'p13', name: 'Panda' },    { id: 'p14', name: 'Wolf' },      { id: 'p15', name: 'Red Hood' },
+  { id: 'p16', name: 'Blue Hood' },{ id: 'p17', name: 'Yellow Hood' },{ id: 'p18', name: 'Ghillie' },
+  { id: 'p19', name: 'Skull' },    { id: 'p20', name: 'Devil' },     { id: 'p21', name: 'Pumpkin' },
+  { id: 'p22', name: 'Clown' },    { id: 'p23', name: 'Cowboy' },    { id: 'p24', name: 'Cyborg' },
+];
+const PORTRAIT_IDS = new Set(PORTRAITS.map((p) => p.id));
+function portraitId(value) {
+  return PORTRAIT_IDS.has(value) ? value : 'p01';
+}
+function portraitSrc(value) {
+  return `assets/custom/portraits/${portraitId(value)}.png`;
+}
+function portraitForName(name) {
+  if (profile && name === profile.name) return portraitId(profile.avatar?.portrait);
+  let h = 0;
+  const text = String(name || '');
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+  return PORTRAITS[Math.abs(h) % PORTRAITS.length].id;
+}
 
 function loadProfile() {
   try {
@@ -13430,6 +13556,8 @@ function syncHomeRankCard() {
   const next = RANKS[rIdx + 1];
   const pct = next ? Math.min(100, Math.round(((xp - cur.xp) / (next.xp - cur.xp)) * 100)) : 100;
 
+  const portraitEl = document.getElementById('homePortrait');
+  if (portraitEl) portraitEl.src = portraitSrc(profile.avatar?.portrait);
   document.getElementById('homePlayerName').textContent = profile.name || 'Commando';
   document.getElementById('homeRankTitle').textContent = cur.title;
   document.getElementById('rankChevron').textContent = cur.badge;
@@ -13451,13 +13579,15 @@ function showScreen(name) {
   if (name === 'home') syncHomeRankCard();
   if (name === 'avatar') {
     avatarNameInput.value = profile.name || 'Commando';
+    const badge = document.getElementById('studioPortrait');
+    if (badge) badge.src = portraitSrc(profile.avatar?.portrait);
     renderAvatarGrid();
   }
   if (name === 'arsenal') renderArsenalGrid();
 }
 
 // ================== AVATAR & DRESS STUDIO ==================
-let activeAvatarTab = 'suit';
+let activeAvatarTab = 'portrait';
 let studioAimAngle = -0.05;
 let studioTestJet = false;
 
@@ -13489,7 +13619,7 @@ AVATAR_PRESETS.forEach((p) => {
   btn.className = 'preset-pill';
   btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    profile.avatar = { ...p.avatar };
+    profile.avatar = { ...p.avatar, portrait: profile.avatar.portrait || 'p01' };
     saveProfile();
     renderAvatarGrid();
   });
@@ -13526,6 +13656,7 @@ function renderHairColorSwatches() {
 }
 
 function getTabItems(tab) {
+  if (tab === 'portrait') return PORTRAITS;
   if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
@@ -13541,6 +13672,33 @@ function renderAvatarGrid() {
   avatarPartGrid.innerHTML = '';
   const items = getTabItems(activeAvatarTab);
   const currentVal = profile.avatar[activeAvatarTab];
+
+  if (activeAvatarTab === 'portrait') {
+    const badge = document.getElementById('studioPortrait');
+    if (badge) badge.src = portraitSrc(profile.avatar.portrait);
+    PORTRAITS.forEach((p) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'part-card portrait-card' + (profile.avatar.portrait === p.id ? ' active' : '');
+      const img = document.createElement('img');
+      img.className = 'portrait-thumb';
+      img.src = portraitSrc(p.id);
+      img.alt = p.name;
+      img.loading = 'lazy';
+      const lbl = document.createElement('span');
+      lbl.textContent = p.name;
+      card.append(img, lbl);
+      card.addEventListener('click', () => {
+        profile.avatar.portrait = p.id;
+        saveProfile();
+        syncHomeRankCard();
+        roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+        renderAvatarGrid();
+      });
+      avatarPartGrid.appendChild(card);
+    });
+    return;
+  }
 
   items.forEach((item) => {
     const card = document.createElement('button');
@@ -13598,6 +13756,7 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
     eyewear: pick(EYE_OPTIONS).id,
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
+    portrait: pick(PORTRAITS).id,
   };
   saveProfile();
   renderAvatarGrid();
@@ -13903,7 +14062,7 @@ function updateHud(info) {
   if (feedSig !== killFeedSignature) {
     killFeedSignature = feedSig;
     killFeedEl.innerHTML = info.killFeed
-      .map((k) => `<div class="kill-item">${escapeHtml(k.text)}</div>`)
+      .map((k) => `<div class="kill-item"><img class="kill-ico" src="assets/custom/icons/skull.png" alt="" />${escapeHtml(k.text)}</div>`)
       .join('');
   }
 
@@ -13911,7 +14070,7 @@ function updateHud(info) {
   if (boardSig !== leaderboardSignature) {
     leaderboardSignature = boardSig;
     leaderboardEl.innerHTML = info.leaderboard
-      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${escapeHtml(s.name)}</span><span>${s.kills}</span></div>`)
+      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name">${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`)
       .join('');
   }
 }
@@ -13941,7 +14100,7 @@ function handleMatchEnd(summary) {
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
   document.getElementById('endTable').innerHTML = summary.standings
-    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span>#${idx + 1} ${escapeHtml(s.name)}</span><span>${s.kills} K / ${s.deaths} D</span></div>`)
+    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(s.name)}</span></span><span>${s.kills} K / ${s.deaths} D</span></div>`)
     .join('');
 }
 
@@ -14197,7 +14356,7 @@ const roomNet = new RoomNetwork({
     multiPlayerCount.textContent = String(roster.length);
     multiRosterList.innerHTML = roster.map((r) => `
       <div class="roster-row">
-        <span>${r.isHost ? '👑 ' : '🪖 '}${escapeHtml(r.name)}</span>
+        <span class="roster-who"><img class="roster-portrait" src="${portraitSrc(portraitForName(r.name))}" alt="" /><span>${r.isHost ? '👑 ' : ''}${escapeHtml(r.name)}</span></span>
         <span class="roster-via">${escapeHtml(r.via || 'READY')}</span>
       </div>
     `).join('');
@@ -14769,9 +14928,9 @@ const toggleMusic = () => {
   sfx.ensureContext();
   const next = !sfx.musicEnabled;
   sfx.setMusicEnabled(next);
-  document.getElementById('btnMenuMusic').textContent = next ? '🎵' : '🎶';
+  document.getElementById('btnMenuMusic').classList.toggle('off', !next);
+  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.45';
   document.getElementById('btnHudMusic').textContent = next ? '🎵' : '🎶';
-  document.getElementById('btnMenuMusic').style.opacity = next ? '1' : '0.5';
   document.getElementById('btnHudMusic').style.opacity = next ? '1' : '0.5';
 };
 document.getElementById('btnMenuMusic')?.addEventListener('click', toggleMusic);
@@ -14849,7 +15008,7 @@ const toggleMute = () => {
   const next = !sfx.muted;
   sfx.setMuted(next);
   document.getElementById('btnMute').textContent = next ? '🔇' : '🔊';
-  document.getElementById('btnMenuMute').textContent = next ? '🔇' : '🔊';
+  document.getElementById('btnMenuMute').innerHTML = `<img class="mm-tool-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
 };
 document.getElementById('btnMute').addEventListener('click', toggleMute);
 document.getElementById('btnMenuMute').addEventListener('click', toggleMute);
