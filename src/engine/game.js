@@ -23,14 +23,6 @@ const BOT_COLORS = [
 
 const NADE_ORDER = ['fragnade', 'gasnade', 'proxynade', 'empnade'];
 
-// Display names accept every script/emoji. Only strip control characters and
-// clamp by code points so Bengali, Arabic, Chinese, etc. are never mangled.
-export function cleanDisplayName(value, fallback = 'Commando') {
-  const chars = Array.from(String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim());
-  const out = chars.slice(0, 24).join('').trim();
-  return out || fallback;
-}
-
 function makeWeaponInstance(id) {
   const stats = WEAPONS[id] || WEAPONS.deagle;
   return {
@@ -174,7 +166,7 @@ export class GameEngine {
   }
 
   impersonateSoldier(name, avatar) {
-    const cleanName = cleanDisplayName(name || this.playerName);
+    const cleanName = (name || this.playerName || 'Commando').trim().slice(0, 14) || 'Commando';
     this.playerName = cleanName;
     if (avatar) this.playerAvatar = { ...this.playerAvatar, ...avatar };
     if (this.player) {
@@ -217,7 +209,7 @@ export class GameEngine {
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
     this.starterWeapon = starterWeapon || 'uzi';
-    this.playerName = cleanDisplayName(playerName);
+    this.playerName = (playerName || 'Commando').trim().slice(0, 14) || 'Commando';
     this.playerAvatar = avatar || { skin: 'peach', suit: 'olive', hat: 'helmet', eyewear: 'classic', beard: 'stubble', pack: 'twin' };
 
     this.soldiers = [];
@@ -283,7 +275,6 @@ export class GameEngine {
     this.renderAlpha = 1;
 
     this.state = 'playing';
-    this.resetTouchControls();
     this.emitHud();
   }
 
@@ -338,7 +329,7 @@ export class GameEngine {
       const isMe = p.peerId === localPeerId;
       const s = this.createSoldier({
         id: idx,
-        name: cleanDisplayName(p.name, `Player ${idx + 1}`),
+        name: (p.name || `Player ${idx + 1}`).slice(0, 14),
         isPlayer: isMe,
         color: isMe ? '#4f8f46' : c.body,
         helmetColor: isMe ? '#315c2b' : c.helmet,
@@ -362,7 +353,6 @@ export class GameEngine {
     this.renderAlpha = 1;
 
     this.state = 'playing';
-    this.resetTouchControls();
     this.emitHud();
   }
 
@@ -470,8 +460,6 @@ export class GameEngine {
       prevLeanAngle: 0,
       walkPhase: 0,
       prevWalkPhase: 0,
-      landSquash: 0,
-      stepMark: 0,
       weapons: [primary, secondary],
       activeSlot: 0,
       dualWeapon: null,
@@ -493,33 +481,6 @@ export class GameEngine {
       lastHitWeapon: null,
       ai: null,
     };
-  }
-
-  resetTouchControls() {
-    this.input.mouseDown = false;
-    this.input.rightMouseDown = false;
-    this.input.wantMelee = false;
-    this.input.wantGrenade = false;
-    this.input.wantCycleNade = false;
-    this.input.wantSwitch = false;
-    this.input.wantReload = false;
-    this.input.wantPickup = false;
-    this.input.wantZoom = false;
-    this.input.touchCrouch = false;
-    this.touch.left.active = false;
-    this.touch.left.id = null;
-    this.touch.left.dx = 0;
-    this.touch.left.dy = 0;
-    this.touch.left.curX = this.touch.left.baseX;
-    this.touch.left.curY = this.touch.left.baseY;
-    this.touch.right.active = false;
-    this.touch.right.id = null;
-    this.touch.right.dx = 0;
-    this.touch.right.dy = 0;
-    this.touch.right.curX = this.touch.right.baseX;
-    this.touch.right.curY = this.touch.right.baseY;
-    this.touch.rightFiring = false;
-    this.touch.lastAimAngle = 0;
   }
 
   pickSpawnPoint() {
@@ -570,12 +531,6 @@ export class GameEngine {
     ];
     s.activeSlot = 0;
     s.grenades = { fragnade: 3, gasnade: 1, proxynade: 1, empnade: 1 };
-    s.grounded = false;
-    s.crouching = false;
-    s.jetActive = false;
-    s.meleeTimer = 0;
-    s.meleeSwingTimer = 0;
-    s.grenadeTimer = 0;
   }
 
   step(dt) {
@@ -840,7 +795,7 @@ export class GameEngine {
     }
 
     if (this.input.wantPickup) {
-      this.pickupBufferTimer = 0.5;
+      this.pickupBufferTimer = 0.28;
     }
 
     const res = {
@@ -989,38 +944,9 @@ export class GameEngine {
 
     if (s.vy > 760) s.vy = 760;
 
-    const wasGrounded = s.grounded;
-    const impactVy = s.vy;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.grounded = resolveSoldierMap(this.map, s);
-
-    // Landing impact: squash the silhouette and kick up a dust ring.
-    if (!wasGrounded && s.grounded && impactVy > 180) {
-      const power = Math.min(1, impactVy / 820);
-      s.landSquash = Math.max(s.landSquash || 0, 0.35 + power * 0.65);
-      const dustCount = 5 + Math.round(power * 9);
-      for (let d = 0; d < dustCount; d++) {
-        const ang = Math.PI + (Math.random() - 0.5) * Math.PI * 1.35;
-        const spd = 26 + Math.random() * 95 * power;
-        this.particles.push({
-          x: s.x + (Math.random() - 0.5) * 14,
-          y: s.y + (s.crouching ? 13 : 22),
-          vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd * 0.45 - 6,
-          size: 2.2 + Math.random() * 3.4 * power,
-          color: `rgba(182, 170, 148, ${0.26 + power * 0.3})`,
-          life: 0.3 + Math.random() * 0.28,
-          maxLife: 0.58,
-          gravity: 145,
-        });
-      }
-      if (s.isPlayer && impactVy > 420) {
-        this.shake = Math.max(this.shake, Math.min(7.5, impactVy * 0.012));
-      }
-      sfx.playLand?.(power);
-    }
-    s.landSquash = Math.max(0, (s.landSquash || 0) - dt * 4.4);
 
     // Free Sky & Abyss Zone: generous vertical airspace (-480px sky, +420px below map)
     const mapMaxH = this.map.height * this.map.tileSize;
@@ -1044,21 +970,16 @@ export class GameEngine {
     // Smooth flight tilt & walk stride phase + realistic running ground dust
     if (s.grounded && Math.abs(s.vx) > 8) {
       s.walkPhase += Math.abs(s.vx) * dt * 0.085;
-      // Dust puffs sync to real footfalls instead of random noise.
-      const stepMark = Math.floor(s.walkPhase / Math.PI);
-      if (stepMark !== s.stepMark && Math.abs(s.vx) > 118) {
-        s.stepMark = stepMark;
-        const side = Math.cos(s.aimAngle) >= 0 ? 1 : -1;
+      if (Math.abs(s.vx) > 135 && Math.random() < 0.22) {
         this.particles.push({
-          x: s.x - Math.sign(s.vx) * 5 + side * (Math.random() - 0.5) * 6,
+          x: s.x - Math.sign(s.vx) * 6 + (Math.random() - 0.5) * 6,
           y: s.y + (s.crouching ? 14 : 23),
-          vx: -Math.sign(s.vx) * (10 + Math.random() * 16),
-          vy: -8 - Math.random() * 13,
-          size: 2.2 + Math.random() * 2.2,
-          color: 'rgba(185, 175, 155, 0.38)',
-          life: 0.22,
-          maxLife: 0.3,
-          gravity: 220,
+          vx: -s.vx * 0.16 + (Math.random() - 0.5) * 20,
+          vy: -14 - Math.random() * 20,
+          size: 2.5 + Math.random() * 2.5,
+          color: 'rgba(185, 175, 155, 0.45)',
+          life: 0.24,
+          maxLife: 0.24,
         });
       }
     } else if (s.grounded) {
@@ -1122,81 +1043,74 @@ export class GameEngine {
   }
 
   handleSoldierPickups(s, manualPickup) {
-    // Wider interaction radius + sorted candidates so a nearby medkit can no
-    // longer mask the rifle the player is actually trying to pick up.
-    const PICKUP_RANGE = 86;
-    const candidates = [];
+    let nearPickup = null;
+    let bestDist = 64;
     for (const pk of this.pickups) {
       if (!pk.active) continue;
       const d = Math.hypot(pk.x - s.x, pk.y - s.y);
-      if (d <= PICKUP_RANGE) candidates.push({ pk, d });
-    }
-    candidates.sort((a, b) => a.d - b.d);
-
-    // Consumables are picked up on contact - no button needed.
-    for (const { pk } of candidates) {
-      if (!pk.active) continue;
-      const item = pk.itemId;
-      if (item === 'healthpack') {
-        if (s.hp < s.maxHp) {
-          s.hp = Math.min(s.maxHp, s.hp + 50);
-          pk.active = false;
-          pk.respawnTimer = 14;
-          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-          this.spawnFloatText(s.x, s.y - 34, '+50 HP', '#43d96b');
-        }
-      } else if (item === 'boosttank') {
-        if (s.maxFuel < 160 || s.fuel < s.maxFuel) {
-          s.maxFuel = 160;
-          s.fuel = 160;
-          pk.active = false;
-          pk.respawnTimer = 18;
-          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-          this.spawnFloatText(s.x, s.y - 34, 'BOOST TANK!', '#38b6ff');
-        }
-      } else if (WEAPONS[item]?.category === 'nade') {
-        if ((s.grenades[item] || 0) < 5) {
-          s.grenades[item] = Math.min(5, (s.grenades[item] || 0) + 2);
-          s.activeGrenade = item;
-          pk.active = false;
-          pk.respawnTimer = 12;
-          if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-          this.spawnFloatText(s.x, s.y - 34, `+2 ${WEAPONS[item].name}`, '#ffd147');
-        }
+      if (d < bestDist) {
+        bestDist = d;
+        nearPickup = pk;
       }
     }
-
-    const cur = s.weapons[s.activeSlot];
-    const isUsefulGun = (pk) => {
-      const stats = WEAPONS[pk.itemId];
-      if (!stats || stats.category === 'nade') return false;
-      // Standing on the same weapon only refills reserve ammo (auto-handed below).
-      if (cur && cur.id === pk.itemId) return false;
-      return true;
-    };
-
-    // Auto-refill reserve ammo when walking over your own weapon.
-    for (const { pk } of candidates) {
-      if (!pk.active || !cur || cur.id !== pk.itemId) continue;
-      const stats = WEAPONS[pk.itemId];
-      if (cur.reserve < stats.ammoReserve) {
-        cur.reserve = stats.ammoReserve;
-        pk.active = false;
-        pk.respawnTimer = 12;
-        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
-        this.spawnFloatText(s.x, s.y - 34, `${stats.name} AMMO`, '#ffd147');
-      }
+    if (!nearPickup) {
+      s.nearPickup = null;
+      return;
     }
+    s.nearPickup = nearPickup;
 
-    const near = candidates.find(({ pk }) => pk.active && isUsefulGun(pk));
-    s.nearPickup = near ? near.pk : null;
-    if (!near) return;
-    if (!manualPickup) return;
-
-    const nearPickup = near.pk;
     const item = nearPickup.itemId;
+    if (item === 'healthpack') {
+      if (s.hp < s.maxHp) {
+        s.hp = Math.min(s.maxHp, s.hp + 50);
+        nearPickup.active = false;
+        nearPickup.respawnTimer = 14;
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+        this.spawnFloatText(s.x, s.y - 34, '+50 HP', '#43d96b');
+      }
+      return;
+    }
+
+    if (item === 'boosttank') {
+      if (s.maxFuel < 160 || s.fuel < s.maxFuel) {
+        s.maxFuel = 160;
+        s.fuel = 160;
+        nearPickup.active = false;
+        nearPickup.respawnTimer = 18;
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+        this.spawnFloatText(s.x, s.y - 34, 'BOOST TANK!', '#38b6ff');
+      }
+      return;
+    }
+
+    if (WEAPONS[item]?.category === 'nade') {
+      if (s.grenades[item] < 5) {
+        s.grenades[item] = Math.min(5, (s.grenades[item] || 0) + 2);
+        s.activeGrenade = item;
+        nearPickup.active = false;
+        nearPickup.respawnTimer = 12;
+        if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+        this.spawnFloatText(s.x, s.y - 34, `+2 ${WEAPONS[item].name}`, '#ffd147');
+      }
+      return;
+    }
+
+    // Gun pickup: manual button swaps or dual-wields; buffered tap ensures reliable pickup!
+    const cur = s.weapons[s.activeSlot];
     const stats = WEAPONS[item];
     if (!stats) return;
+
+    if (cur && cur.id === item && cur.reserve < stats.ammoReserve) {
+      cur.reserve = stats.ammoReserve;
+      nearPickup.active = false;
+      nearPickup.respawnTimer = 12;
+      if (s.isPlayer) { this.pickupBufferTimer = 0; sfx.playPickup(); }
+      this.spawnFloatText(s.x, s.y - 34, `${stats.name} AMMO`, '#ffd147');
+      return;
+    }
+
+    const shouldTake = manualPickup || (!s.isPlayer && !s.peerId && Math.random() < 0.08);
+    if (!shouldTake) return;
     if (s.isPlayer) this.pickupBufferTimer = 0;
 
     // Dual wield if both current weapon and picked weapon support dual-wield
@@ -1871,29 +1785,7 @@ export class GameEngine {
     victim.streak = 0;
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : 3.0;
 
-    if (victim.isPlayer) {
-      sfx.setJetpack(false);
-      // Release every input source so a fresh respawn never inherits stuck fire/jet/aim.
-      this.input.mouseDown = false;
-      this.input.rightMouseDown = false;
-      this.input.wantMelee = false;
-      this.input.wantGrenade = false;
-      this.input.wantCycleNade = false;
-      this.input.wantSwitch = false;
-      this.input.wantReload = false;
-      this.input.wantPickup = false;
-      this.input.wantZoom = false;
-      this.input.touchCrouch = false;
-      this.touch.rightFiring = false;
-      this.touch.left.active = false;
-      this.touch.left.id = null;
-      this.touch.left.dx = 0;
-      this.touch.left.dy = 0;
-      this.touch.right.active = false;
-      this.touch.right.id = null;
-      this.touch.right.dx = 0;
-      this.touch.right.dy = 0;
-    }
+    if (victim.isPlayer) sfx.setJetpack(false);
     if (victim.isPlayer || (this.player && Math.hypot(victim.x - this.player.x, victim.y - this.player.y) < 750)) {
       sfx.playDeath();
     }
@@ -1987,7 +1879,6 @@ export class GameEngine {
         this.particles.splice(i, 1);
         continue;
       }
-      if (pt.gravity) pt.vy += pt.gravity * dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
     }
@@ -2034,22 +1925,18 @@ export class GameEngine {
 
   getZoomConfig(wpnId) {
     const st = WEAPONS[wpnId] || WEAPONS.deagle;
-    const range = Math.max(1, Number(st.range) || 500);
-    // 1x is the normal view. Every extra stage pulls the camera *back* so the
-    // whole battlefield fits on screen. Longer-range optics unlock deeper
-    // pull-backs (a sniper can read the full map, a shotgun cannot).
-    let maxOut = 2;
-    if (range >= 1200) maxOut = 6;
-    else if (range >= 900) maxOut = 5;
-    else if (range >= 650) maxOut = 4;
-    else if (range >= 400) maxOut = 3;
-    const labels = [];
+    const rawL = Array.isArray(st.zoomLabels) && st.zoomLabels.length ? st.zoomLabels : [1, 2, 3];
+    // Always expose 3 stages (4 for high-power optics) and convert the data
+    // labels into real camera magnifications. Zooming in must show a larger
+    // world, not the old inverted zoom-out behaviour.
+    const stages = rawL.length >= 4 ? 4 : 3;
+    const maxZoom = Math.min(3, Math.max(2, Number(rawL[rawL.length - 1]) || 3));
     const scales = [];
-    for (let i = 0; i < maxOut; i++) {
-      labels.push(i + 1);
-      scales.push(Number((1 / (i + 1)).toFixed(3)));
+    for (let i = 0; i < stages; i++) {
+      const t = i / Math.max(1, stages - 1);
+      scales.push(Number((1 + (maxZoom - 1) * t).toFixed(2)));
     }
-    return { scales, labels, maxOut };
+    return { scales, labels: scales };
   }
 
   showChatBubble(senderName, text, peerId = null) {
@@ -2066,11 +1953,11 @@ export class GameEngine {
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
-    const boost = Math.max(1, Number(this.mods.zoomBoost) || 1);
-    const baseScale = Math.max(0.12, (scales[idx] || 1) / boost);
+    const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
-    this.camera.targetZoom = baseScale;
+    const vw = this.renderer.viewW || 960;
+    this.camera.targetZoom = baseScale * (vw < 720 ? 0.88 : 1.0);
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
     const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;

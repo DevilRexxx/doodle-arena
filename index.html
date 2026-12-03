@@ -102,7 +102,7 @@
         <div id="custLeftStick" class="cust-stick hidden" title="Drag Move Joystick"><span>🕹 MOVE</span></div>
         <div id="custRightStick" class="cust-stick aim hidden" title="Drag Aim Stick"><span>🎯 AIM</span></div>
         <button id="tPickup" class="t-btn t-pickup hidden">✋ GET WEAPON</button>
-        <button id="tZoom" class="t-btn t-zoom" title="Zoom out to see more of the map">🔭 <span id="zoomValTouch">1x</span></button>
+        <button id="tZoom" class="t-btn t-zoom">🔍 <span id="zoomValTouch">1x</span></button>
         <button id="tMelee" class="t-btn danger t-melee" title="Melee">🔪</button>
         <button id="tNade" class="t-btn warn t-nade" title="Throw Grenade">💣</button>
         <button id="tSwap" class="t-btn t-swap" title="Swap Weapon">⇄</button>
@@ -114,7 +114,7 @@
       <!-- PC Bottom Bar -->
       <div id="pcBottomBar" class="hud-bottom">
         <div class="weapon-hud">
-          <button id="btnZoom" class="hud-chip" title="Cycle view: 1x normal, higher = zoom out">🔭 View <span id="zoomVal">1x</span> [Z]</button>
+          <button id="btnZoom" class="hud-chip">🔍 Scope <span id="zoomVal">1x</span> [Z]</button>
           <span class="hud-chip hint-chip">A/D Move • W/Space/R-Click Jet • L-Click Shoot • E Pickup • Q Swap • R Reload • F Melee • G/C Grenade</span>
         </div>
       </div>
@@ -125,45 +125,6 @@
 
       <!-- SCREEN 1: HOME PAGE -->
       <div id="screenHome" class="screen-view home-view">
-        <!-- Layered battlefield horizon: reads as a real place instead of a flat panel. -->
-        <div class="home-scene" aria-hidden="true">
-          <div class="home-stars"></div>
-          <div class="home-moon"></div>
-          <svg class="home-horizon" viewBox="0 0 940 300" preserveAspectRatio="xMidYMax slice">
-            <defs>
-              <linearGradient id="ridgeFar" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#2b4348"/><stop offset="1" stop-color="#182b2f"/>
-              </linearGradient>
-              <linearGradient id="ridgeMid" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#1d3634"/><stop offset="1" stop-color="#101f21"/>
-              </linearGradient>
-              <linearGradient id="ridgeNear" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#122a26"/><stop offset="1" stop-color="#08110f"/>
-              </linearGradient>
-              <symbol id="pine" viewBox="0 0 40 80">
-                <path d="M20 0 L33 25 L26 25 L37 48 L28 48 L40 74 L0 74 L12 48 L3 48 L14 25 L7 25 Z"/>
-              </symbol>
-            </defs>
-            <path fill="url(#ridgeFar)" d="M0 214 L86 176 L150 196 L228 150 L300 188 L382 162 L470 200 L548 168 L628 194 L716 154 L800 190 L876 166 L940 192 L940 300 L0 300 Z"/>
-            <path fill="url(#ridgeMid)" d="M0 238 L70 210 L148 232 L236 198 L322 228 L410 202 L500 236 L590 206 L676 232 L762 200 L850 230 L940 208 L940 300 L0 300 Z"/>
-            <g fill="#0d1c1b" opacity="0.92">
-              <use href="#pine" x="34" y="196" width="26" height="52"/>
-              <use href="#pine" x="70" y="204" width="20" height="40"/>
-              <use href="#pine" x="180" y="188" width="30" height="60"/>
-              <use href="#pine" x="214" y="198" width="22" height="44"/>
-              <use href="#pine" x="352" y="192" width="28" height="56"/>
-              <use href="#pine" x="392" y="202" width="20" height="40"/>
-              <use href="#pine" x="540" y="188" width="30" height="60"/>
-              <use href="#pine" x="576" y="200" width="22" height="44"/>
-              <use href="#pine" x="700" y="194" width="26" height="52"/>
-              <use href="#pine" x="738" y="204" width="20" height="40"/>
-              <use href="#pine" x="860" y="190" width="28" height="56"/>
-            </g>
-            <path fill="url(#ridgeNear)" d="M0 268 L96 246 L190 266 L286 242 L386 268 L486 246 L586 270 L686 246 L786 268 L880 248 L940 262 L940 300 L0 300 Z"/>
-          </svg>
-          <div class="home-fog"></div>
-          <div class="home-dust"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
         <div class="home-topbar">
           <!-- Player Rank & Callsign Card (Clickable to Edit Name/Avatar) -->
           <button id="homeRankCard" type="button" class="rank-card" title="Click to Edit Callsign & Avatar">
@@ -222,9 +183,8 @@
               </g>
             </svg>
             <div class="mm-title-stack">
-              <div class="mm-title" id="homeGameTitle">DOODLE ARENA 2D</div>
+              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
               <div class="mm-subtitle">CYBER TACTICAL COMBAT</div>
-              <div class="mm-credit">CREATED BY <b>DevilRexxx</b></div>
             </div>
           </div>
 
@@ -243,10 +203,12 @@
         <div class="home-stage">
           <!-- Left Hero Showcase Podium with Live Commando -->
           <div class="hero-pedestal">
-            <div class="hero-stat-row">
-              <div class="hero-stat"><b id="homeStatKills">0</b><span>KILLS</span></div>
-              <div class="hero-stat"><b id="homeStatMatches">0</b><span>MATCHES</span></div>
-              <div class="hero-stat"><b id="homeStatXp">0</b><span>XP</span></div>
+            <div id="heroClickArea" class="hero-canvas-box" title="Tap Commando to Customize">
+              <div class="hero-stage-ring"></div>
+              <canvas id="homeHeroCanvas" width="230" height="210"></canvas>
+              <div class="hero-tag">
+                <span id="heroWpnLabel">Uzi SMG</span> • <span class="tap-dress">Customize ✎</span>
+              </div>
             </div>
           </div>
 
@@ -254,7 +216,6 @@
           <div class="home-menu-col pro-menu-card">
             <div class="menu-deck-hdr">
               <span class="deck-dot"></span> COMBAT COMMAND DECK
-              <span class="deck-status">SECTOR 07 • ONLINE</span>
             </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
               <span class="mm-btn-ico">⚡</span>
@@ -302,7 +263,7 @@
               </button>
             </div>
 
-            <div class="lobby-credit-line">Tactical Combat Edition • Created by <b class="credit-dev">DevilRexxx</b></div>
+            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
           </div>
         </div>
       </div>
@@ -323,7 +284,7 @@
           <div class="studio-left">
             <div class="name-edit-row">
               <label for="avatarNameInput">CALLSIGN</label>
-              <input id="avatarNameInput" type="text" maxlength="80" value="Commando" placeholder="Name in any language..." lang="mul" />
+              <input id="avatarNameInput" type="text" maxlength="14" value="Commando" placeholder="Enter Name..." />
             </div>
 
             <div class="studio-preview-box">
@@ -338,14 +299,10 @@
           <div class="studio-right">
             <div id="avatarTabs" class="avatar-tabs">
               <button data-tab="suit" class="active">Dress</button>
-              <button data-tab="hero">Superhero</button>
-              <button data-tab="gender">Male/Female</button>
               <button data-tab="hat">Hat/Mask</button>
               <button data-tab="eyewear">Eyes</button>
               <button data-tab="beard">Beard</button>
               <button data-tab="hair">Hair</button>
-              <button data-tab="gloves">Gloves</button>
-              <button data-tab="boots">Boots</button>
               <button data-tab="skin">Skin</button>
               <button data-tab="pack">Jetpack</button>
             </div>
@@ -510,7 +467,7 @@
             <div class="multi-card">
               <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
               <div class="mc-row">
-                <input id="multiNameInput" type="text" maxlength="80" placeholder="Name in any language..." lang="mul" />
+                <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
                 <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
               </div>
             </div>
@@ -634,11 +591,6 @@
             <input id="setHudOpacity" type="range" min="0.4" max="1" step="0.05" value="1" />
             <strong id="valHudOpacity">100%</strong>
           </div>
-          <div class="set-row title-set-row">
-            <span>Game Title <small>(any language)</small></span>
-            <input id="setGameTitle" type="text" maxlength="96" lang="mul" value="DOODLE ARENA 2D" placeholder="Write the game name..." />
-            <button id="btnResetGameTitle" type="button" class="btn secondary tiny" title="Reset title">↺</button>
-          </div>
           <div class="custom-music-box">
             <div class="music-box-hdr">🎵 CUSTOM MUSIC FROM PHONE (.MP3 / .WAV / .M4A)</div>
             <div class="music-pick-row">
@@ -716,7 +668,7 @@
           <div class="secret-tool-row">
             <label>🎭 Copy / Spoof:</label>
             <select id="secretTargetSelect"><option value="">Custom Name Only</option></select>
-            <input id="secretSpoofName" type="text" maxlength="80" placeholder="Spoof Name..." lang="mul" style="max-width:118px" />
+            <input id="secretSpoofName" type="text" maxlength="14" placeholder="Spoof Name..." style="max-width:118px" />
             <button id="btnSecretApplySpoof" class="btn primary tiny">APPLY</button>
           </div>
         </div>

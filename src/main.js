@@ -4,23 +4,18 @@ import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
 import {
   AVATAR_PRESETS,
   BEARD_OPTIONS,
-  BOOT_OPTIONS,
   drawCommandoFigure,
   EYE_OPTIONS,
   GameRenderer,
-  GENDER_OPTIONS,
-  GLOVE_OPTIONS,
   HAIR_COLORS,
   HAIR_OPTIONS,
   HAT_OPTIONS,
-  HERO_PRESETS,
-  HERO_OPTIONS,
   PACK_OPTIONS,
   renderMapThumbnail,
   SKIN_TONES,
   SUIT_PRESETS,
 } from './engine/renderer.js';
-import { GameEngine, cleanDisplayName } from './engine/game.js';
+import { GameEngine } from './engine/game.js';
 import { randomRoomCode, RoomNetwork } from './net/roomNet.js';
 
 const stageEl = document.getElementById('stage');
@@ -79,7 +74,6 @@ const hairColorRow = document.getElementById('hairColorRow');
 const STORAGE_KEY = 'doodle_arena_profile_v2';
 const DEFAULT_PROFILE = {
   name: 'Commando',
-  gameTitle: 'DOODLE ARENA 2D',
   xp: 0,
   kills: 0,
   matches: 0,
@@ -113,10 +107,6 @@ const DEFAULT_PROFILE = {
     eyewear: 'classic',
     beard: 'stubble',
     pack: 'twin',
-    gender: 'male',
-    gloves: 'tactical',
-    boots: 'combat',
-    hero: 'none',
   },
 };
 
@@ -170,24 +160,6 @@ if (profile.starter && [...starterSelect.options].some((o) => o.value === profil
 }
 avatarNameInput.value = profile.name || 'Commando';
 
-const GAME_TITLE_DEFAULT = 'DOODLE ARENA 2D';
-function cleanGameTitle(value) {
-  const chars = Array.from(String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim());
-  return chars.slice(0, 28).join('').trim();
-}
-function effectiveGameTitle() {
-  return cleanGameTitle(profile.gameTitle) || GAME_TITLE_DEFAULT;
-}
-function syncGameTitle() {
-  const title = effectiveGameTitle();
-  const el = document.getElementById('homeGameTitle');
-  if (el) el.textContent = title;
-  document.title = `${title} — Battle Arena`;
-  const inp = document.getElementById('setGameTitle');
-  if (inp && document.activeElement !== inp) inp.value = cleanGameTitle(profile.gameTitle);
-}
-syncGameTitle();
-
 function syncHomeRankCard() {
   const xp = profile.xp || 0;
   let rIdx = 0;
@@ -203,12 +175,6 @@ function syncHomeRankCard() {
   document.getElementById('rankChevron').textContent = cur.badge;
   document.getElementById('homeStatsText').textContent = `${profile.kills || 0} Kills • ${xp} XP`;
   document.getElementById('homeExpFill').style.width = `${pct}%`;
-  const statKills = document.getElementById('homeStatKills');
-  const statMatches = document.getElementById('homeStatMatches');
-  const statXp = document.getElementById('homeStatXp');
-  if (statKills) statKills.textContent = profile.kills || 0;
-  if (statMatches) statMatches.textContent = profile.matches || 0;
-  if (statXp) statXp.textContent = xp >= 1000 ? `${(xp / 1000).toFixed(1)}k` : xp;
 
   const wId = starterSelect.value;
   document.getElementById('heroWpnLabel').textContent = WEAPONS[wId]?.name || wId;
@@ -248,7 +214,7 @@ avatarStudioCanvas.addEventListener('mousemove', (e) => {
 });
 
 avatarNameInput.addEventListener('input', () => {
-  profile.name = cleanDisplayName(avatarNameInput.value);
+  profile.name = avatarNameInput.value.slice(0, 14) || 'Commando';
   if (multiNameInput) multiNameInput.value = profile.name;
   saveProfile();
   syncHomeRankCard();
@@ -263,14 +229,7 @@ AVATAR_PRESETS.forEach((p) => {
   btn.className = 'preset-pill';
   btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    profile.avatar = {
-      ...profile.avatar,
-      ...p.avatar,
-      hero: p.avatar.hero || 'none',
-      gender: p.avatar.gender || 'male',
-      gloves: p.avatar.gloves || 'tactical',
-      boots: p.avatar.boots || 'combat',
-    };
+    profile.avatar = { ...p.avatar };
     saveProfile();
     renderAvatarGrid();
   });
@@ -307,11 +266,7 @@ function renderHairColorSwatches() {
 }
 
 function getTabItems(tab) {
-  if (tab === 'suit') return Object.entries(SUIT_PRESETS).filter(([id]) => !id.startsWith('hero')).map(([id, s]) => ({ id, name: s.name }));
-  if (tab === 'hero') return HERO_OPTIONS;
-  if (tab === 'gender') return GENDER_OPTIONS;
-  if (tab === 'gloves') return GLOVE_OPTIONS;
-  if (tab === 'boots') return BOOT_OPTIONS;
+  if (tab === 'suit') return Object.entries(SUIT_PRESETS).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'skin') return Object.entries(SKIN_TONES).map(([id, s]) => ({ id, name: s.name }));
   if (tab === 'hat') return HAT_OPTIONS;
   if (tab === 'hair') return HAIR_OPTIONS;
@@ -319,30 +274,6 @@ function getTabItems(tab) {
   if (tab === 'beard') return BEARD_OPTIONS;
   if (tab === 'pack') return PACK_OPTIONS;
   return [];
-}
-
-// Leaving hero mode must not leave the hero bodysuit colour behind.
-function clearHero(avatar) {
-  avatar.hero = 'none';
-  if (String(avatar.suit || '').startsWith('hero')) avatar.suit = 'olive';
-}
-
-// Apply a full superhero costume (palette + matching gear defaults).
-function applyHeroToAvatar(avatar, heroId) {
-  const hero = HERO_PRESETS[heroId];
-  if (!hero) { clearHero(avatar); return avatar; }
-  avatar.hero = heroId;
-  avatar.suit = hero.suit;
-  avatar.gender = hero.gender || 'male';
-  avatar.hat = 'none';
-  avatar.beard = 'clean';
-  avatar.eyewear = 'classic';
-  avatar.pack = heroId === 'ironman' ? 'nitro' : heroId === 'batman' || heroId === 'ghostrider' ? 'stealth' : 'twin';
-  avatar.gloves = heroId === 'ironman' ? 'energy' : heroId === 'hulk' ? 'none' : 'armored';
-  avatar.boots = 'hero';
-  avatar.hair = hero.gender === 'female' ? 'bob' : (heroId === 'hulk' || heroId === 'thanos' ? 'none' : 'short');
-  avatar.hairColor = heroId === 'thor' ? 'blonde' : heroId === 'joker' ? 'black' : heroId === 'blackwidow' ? 'red' : heroId === 'superman' ? 'black' : 'black';
-  return avatar;
 }
 
 function renderAvatarGrid() {
@@ -357,20 +288,18 @@ function renderAvatarGrid() {
     card.className = 'part-card' + (currentVal === item.id ? ' active' : '');
 
     const c = document.createElement('canvas');
-    c.width = 74;
-    c.height = 60;
+    c.width = 68;
+    c.height = 54;
     const g = c.getContext('2d');
     const tempAvatar = { ...profile.avatar, [activeAvatarTab]: item.id };
-    if (activeAvatarTab === 'hero' && item.id !== 'none') applyHeroToAvatar(tempAvatar, item.id);
     // Auto-show bare hair when picking hairstyles
     if (activeAvatarTab === 'hair' && tempAvatar.hat !== 'none' && tempAvatar.hat !== 'bandana') {
       tempAvatar.hat = 'none';
     }
     g.save();
-    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18
-      : activeAvatarTab === 'hero' ? 0.86 : 0.92;
-    const offsetY = zoom > 1 ? 52 : 38;
-    g.translate(37, offsetY);
+    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18 : 0.92;
+    const offsetY = zoom > 1 ? 48 : 34;
+    g.translate(34, offsetY);
     g.scale(zoom, zoom);
     drawCommandoFigure(g, {
       x: 0,
@@ -379,7 +308,7 @@ function renderAvatarGrid() {
       grounded: true,
       elapsed: 0.4,
       avatar: tempAvatar,
-      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' || activeAvatarTab === 'hero' ? 'uzi' : null,
+      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' ? 'uzi' : null,
     });
     g.restore();
 
@@ -387,14 +316,7 @@ function renderAvatarGrid() {
     lbl.textContent = item.name;
     card.append(c, lbl);
     card.addEventListener('click', () => {
-      if (activeAvatarTab === 'hero') {
-        applyHeroToAvatar(profile.avatar, item.id);
-      } else {
-        if (['suit', 'hat', 'hair', 'eyewear', 'beard', 'skin'].includes(activeAvatarTab)) {
-          clearHero(profile.avatar);
-        }
-        profile.avatar[activeAvatarTab] = item.id;
-      }
+      profile.avatar[activeAvatarTab] = item.id;
       if (activeAvatarTab === 'hair' && item.id !== 'none' && profile.avatar.hat !== 'none' && profile.avatar.hat !== 'bandana') {
         profile.avatar.hat = 'none';
       }
@@ -409,29 +331,25 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   profile.avatar = {
     skin: pick(Object.keys(SKIN_TONES)),
-    suit: pick(Object.keys(SUIT_PRESETS).filter((id) => !id.startsWith('hero'))),
+    suit: pick(Object.keys(SUIT_PRESETS)),
     hat: pick(HAT_OPTIONS).id,
     hair: pick(HAIR_OPTIONS).id,
     hairColor: pick(Object.keys(HAIR_COLORS)),
     eyewear: pick(EYE_OPTIONS).id,
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
-    gender: pick(GENDER_OPTIONS).id,
-    gloves: pick(GLOVE_OPTIONS).id,
-    boots: pick(BOOT_OPTIONS).id,
-    hero: 'none',
   };
   saveProfile();
   renderAvatarGrid();
 });
 
 document.getElementById('btnAvatarSave').addEventListener('click', () => {
-  profile.name = cleanDisplayName(avatarNameInput.value);
+  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
   saveProfile();
   showScreen('home');
 });
 document.getElementById('btnAvatarBack').addEventListener('click', () => {
-  profile.name = cleanDisplayName(avatarNameInput.value);
+  profile.name = avatarNameInput.value.trim().slice(0, 14) || 'Commando';
   saveProfile();
   showScreen('home');
 });
@@ -523,7 +441,35 @@ function renderLobbyPreviews(elapsed) {
   const starterId = starterSelect.value;
 
   if (activeScreen === 'home') {
-    // Home hero canvas removed to keep background fully visible.
+    drawHiDpi(homeHeroCanvas, 230, 210, (hc) => {
+      // Sandbag bunker pedestal underneath feet
+      hc.fillStyle = '#6f5c3e';
+      hc.strokeStyle = '#111';
+      hc.lineWidth = 2.4;
+      for (let sx = -1; sx <= 1; sx++) {
+        hc.beginPath();
+        hc.roundRect(115 + sx * 36 - 20, 166, 40, 18, 7);
+        hc.fill();
+        hc.stroke();
+      }
+      hc.beginPath();
+      hc.roundRect(72, 152, 42, 18, 7);
+      hc.roundRect(116, 152, 42, 18, 7);
+      hc.fill();
+      hc.stroke();
+
+      hc.translate(115, 118);
+      hc.scale(2.1, 2.1);
+      drawCommandoFigure(hc, {
+        x: 0,
+        y: 0,
+        aimAngle: Math.sin(elapsed * 1.9) * 0.14 - 0.08,
+        grounded: true,
+        elapsed,
+        avatar: profile.avatar,
+        weaponId: starterId,
+      });
+    });
   } else if (activeScreen === 'avatar') {
     drawHiDpi(avatarStudioCanvas, 230, 175, (sc) => {
       sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
@@ -881,7 +827,7 @@ const multiNameInput = document.getElementById('multiNameInput');
 if (multiNameInput) {
   multiNameInput.value = profile.name || 'Commando';
   multiNameInput.addEventListener('input', () => {
-    profile.name = cleanDisplayName(multiNameInput.value);
+    profile.name = multiNameInput.value.slice(0, 14) || 'Commando';
     avatarNameInput.value = profile.name;
     saveProfile();
     syncHomeRankCard();
@@ -915,6 +861,7 @@ document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMi
 
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
+document.getElementById('heroClickArea').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('btnOpenArsenal').addEventListener('click', () => showScreen('arsenal'));
 document.getElementById('btnOpenMulti').addEventListener('click', () => {
   if (multiNameInput) multiNameInput.value = profile.name || 'Commando';
@@ -1333,20 +1280,6 @@ document.getElementById('btnClearBattleMusic')?.addEventListener('click', async 
   syncCustomMusicLabels();
 });
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
-
-// Global game title — freely editable in any language/script.
-document.getElementById('setGameTitle')?.addEventListener('input', (e) => {
-  profile.gameTitle = cleanGameTitle(e.target.value);
-  saveProfile();
-  syncGameTitle();
-});
-document.getElementById('btnResetGameTitle')?.addEventListener('click', () => {
-  profile.gameTitle = '';
-  saveProfile();
-  const inp = document.getElementById('setGameTitle');
-  if (inp) inp.value = '';
-  syncGameTitle();
-});
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   openSettings('playing');
@@ -1543,7 +1476,7 @@ document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => 
   const targetSoldier = tgtId ? game.soldiers.find((s) => String(s.id) === tgtId) : null;
   const nextName = customNm || targetSoldier?.name || profile.name;
   const nextAvatar = targetSoldier?.avatar ? { ...targetSoldier.avatar } : null;
-  profile.name = cleanDisplayName(nextName);
+  profile.name = nextName.slice(0, 14);
   if (nextAvatar) profile.avatar = nextAvatar;
   avatarNameInput.value = profile.name;
   if (multiNameInput) multiNameInput.value = profile.name;
@@ -1665,41 +1598,24 @@ document.getElementById('btnWeapon').addEventListener('click', () => { game.inpu
 document.getElementById('btnReloadTop').addEventListener('click', () => { game.input.wantReload = true; });
 document.getElementById('btnNade').addEventListener('click', () => { game.input.wantCycleNade = true; });
 document.getElementById('btnZoom').addEventListener('click', () => { game.input.wantZoom = true; });
-pickupPrompt.addEventListener('pointerdown', (e) => {
-  e.preventDefault();
-  e.stopPropagation();
-  game.input.wantPickup = true;
-}, { passive: false });
 pickupPrompt.addEventListener('click', () => { game.input.wantPickup = true; });
 
 const bindTouchBtn = (id, fn) => {
   const el = document.getElementById(id);
   if (!el) return;
-  let lastFire = 0;
-  // Pointer events fire instantly on Android WebView and avoid the 300 ms
-  // mobile click delay that was making the action buttons feel unresponsive.
-  el.addEventListener('pointerdown', (e) => {
+  let lastTouchTs = 0;
+  el.addEventListener('touchstart', (e) => {
     if (isCustomizingHud) return;
+    lastTouchTs = Date.now();
     e.preventDefault();
     e.stopPropagation();
-    const now = Date.now();
-    if (now - lastFire < 80) return;
-    lastFire = now;
     sfx.ensureContext();
-    el.classList.add('pressed');
     fn();
   }, { passive: false });
-  const release = () => el.classList.remove('pressed');
-  el.addEventListener('pointerup', release);
-  el.addEventListener('pointercancel', release);
-  el.addEventListener('pointerleave', release);
-  // Fallback for engines without Pointer Events (and mouse clicks on desktop).
   el.addEventListener('click', (e) => {
     if (isCustomizingHud) return;
+    if (Date.now() - lastTouchTs < 480) return;
     e.stopPropagation();
-    if (Date.now() - lastFire < 600) return;
-    lastFire = Date.now();
-    sfx.ensureContext();
     fn();
   });
 };
@@ -1717,7 +1633,7 @@ if (tCrouchBtn) {
     game.input.touchCrouch = !game.input.touchCrouch;
     tCrouchBtn.classList.toggle('active', game.input.touchCrouch);
   };
-  tCrouchBtn.addEventListener('pointerdown', (e) => {
+  tCrouchBtn.addEventListener('touchstart', (e) => {
     if (isCustomizingHud) return;
     lastCrouchTs = Date.now();
     e.preventDefault();
@@ -1726,9 +1642,8 @@ if (tCrouchBtn) {
   }, { passive: false });
   tCrouchBtn.addEventListener('click', (e) => {
     if (isCustomizingHud) return;
+    if (Date.now() - lastCrouchTs < 480) return;
     e.stopPropagation();
-    if (Date.now() - lastCrouchTs < 600) return;
-    lastCrouchTs = Date.now();
     toggleTouchCrouch();
   });
 }
