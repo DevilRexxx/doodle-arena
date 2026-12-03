@@ -550,26 +550,59 @@ function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, emp
   }
 
   const jpX = facing > 0 ? -18 : 8;
-  ctx.fillStyle = packId === 'nitro' ? '#0284c7' : packId === 'stealth' ? '#1e293b' : '#475569';
+  const body = packId === 'nitro' ? '#0369a1' : packId === 'stealth' ? '#1f2937' : '#3f4a5a';
+  const rim = packId === 'nitro' ? '#7dd3fc' : packId === 'stealth' ? '#64748b' : '#94a3b8';
+  const dir = facing > 0 ? 1 : -1;
+  const jpW = 10.5;
+  // Canister shell with a domed shoulder so it reads as a tank, not a flat box.
+  ctx.fillStyle = body;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
-  ctx.roundRect(jpX, -11 + breathe * 0.5, 10.5, 20.5, 3.2);
+  ctx.roundRect(jpX, -10.5 + breathe * 0.5, jpW, 20.5, 4.6);
   ctx.fill();
   ctx.stroke();
 
-  // Metallic fuel stripe + gauge indicator
-  ctx.fillStyle = packId === 'nitro' ? '#bae6fd' : packId === 'stealth' ? '#ef4444' : '#cbd5e1';
-  ctx.fillRect(jpX + 2.2, -8.5 + breathe * 0.5, 2.8, 13.5);
-  const fuelPct = Math.max(0, Math.min(1, fuel / Math.max(1, maxFuel)));
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(jpX + 6, -8 + breathe * 0.5, 2.2, 12);
-  ctx.fillStyle = fuelPct > 0.3 ? '#38bdf8' : '#ef4444';
-  ctx.fillRect(jpX + 6, 4 + breathe * 0.5 - fuelPct * 12, 2.2, fuelPct * 12);
+  // Top valve + collar.
+  ctx.fillStyle = '#1b2330';
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(jpX + jpW / 2 - 3, -13.5 + breathe * 0.5, 6, 4, 1.8);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = rim;
+  ctx.fillRect(jpX + 1.6, -8.6 + breathe * 0.5, jpW - 3.2, 1.6);
 
-  // Dual thruster nozzles
-  ctx.fillStyle = '#141820';
-  ctx.fillRect(jpX + 1.5, 8.5 + breathe * 0.5, 7.5, 4);
+  // Body highlight runs down the outer edge of the tank.
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(jpX + (dir > 0 ? 1.7 : jpW - 3.4), -5.6 + breathe * 0.5, 1.7, 12.2);
+
+  // Two dark mounting bands: the pack looks strapped on instead of resting loose.
+  ctx.fillStyle = '#1a2230';
+  ctx.fillRect(jpX - 0.6, -4.6 + breathe * 0.5, jpW + 1.2, 1.9);
+  ctx.fillRect(jpX - 0.6, 4.2 + breathe * 0.5, jpW + 1.2, 1.9);
+
+  // Fuel window with a live level.
+  const fuelPct = Math.max(0, Math.min(1, fuel / Math.max(1, maxFuel)));
+  ctx.fillStyle = '#0b1220';
+  ctx.beginPath();
+  ctx.roundRect(jpX + jpW - 4.2, -2.2 + breathe * 0.5, 2.5, 6.4, 1.1);
+  ctx.fill();
+  ctx.fillStyle = packId === 'stealth' ? '#f87171' : fuelPct > 0.3 ? '#22d3ee' : '#f87171';
+  const gaugeH = Math.max(0.8, fuelPct * 5.2);
+  ctx.fillRect(jpX + jpW - 3.7, 3.2 + breathe * 0.5 - gaugeH, 1.5, gaugeH);
+
+  // Thruster skirt + nozzle mouth.
+  ctx.fillStyle = '#141b26';
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(jpX + 1.2, 8.8 + breathe * 0.5, jpW - 2.4, 3.8, 1.4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#0a0f18';
+  ctx.fillRect(jpX + 3.2, 12 + breathe * 0.5, jpW - 6.4, 1.6);
 }
 
 function drawCommandoTorso(ctx, facing, breathe, suit) {

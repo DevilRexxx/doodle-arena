@@ -8,6 +8,7 @@ import {
   computeAvatarLayout,
   getAvatarRigConfig,
   getAvatarRigImage,
+  getJetpackMount,
   getMuzzleWorld,
 } from './avatarRig.js';
 
@@ -496,6 +497,9 @@ export class PhaserArenaBridge {
             : null;
           const rigOn = Boolean(rigLayout);
           const labelLift = rigOn ? 6 : 0;
+          // World-local nozzle position for the GPU jet glow when the vector
+          // pack is used, so the flame sits under the mounted canister.
+          let jetMountWorld = null;
 
           node.pack.setVisible(!rigOn);
           node.legBack.setVisible(!rigOn);
@@ -517,6 +521,7 @@ export class PhaserArenaBridge {
                 img.setPosition(part.x, part.y);
                 img.setRotation(part.rotation);
                 img.setScale(part.scaleX, part.scaleY);
+                img.setAlpha(part.alpha == null ? 1 : part.alpha);
                 img.setVisible(true);
               } else {
                 img.setVisible(false);
@@ -525,7 +530,18 @@ export class PhaserArenaBridge {
             // Jetpack: fall back to vector pack node when no PNG rig part exists
             const jetHasTex = this.textures.exists(`rig_${rigId}_jetpack`);
             node.pack.setVisible(!jetHasTex);
-            if (!jetHasTex) node.pack.setFlipX(facing < 0);
+            if (!jetHasTex) {
+              const mount = getJetpackMount(rigLayout);
+              if (mount) {
+                node.pack.setPosition(mount.x, mount.y);
+                node.pack.setScale(mount.scale, mount.scale);
+                jetMountWorld = {
+                  x: mount.x - facing * 11.5 * mount.scale,
+                  y: mount.y + 11 * mount.scale,
+                };
+              }
+              node.pack.setFlipX(facing < 0);
+            }
 
             node.rigParts.weapon.setVisible(useSkinWeapon);
             if (useSkinWeapon && s.dualWeapon?.id) {
@@ -543,6 +559,8 @@ export class PhaserArenaBridge {
             }
           } else {
             node.pack.setFlipX(facing < 0);
+            node.pack.setPosition(0, 0);
+            node.pack.setScale(1, 1);
             node.torso.setFlipX(facing < 0);
             node.head.setFlipX(facing < 0);
 
@@ -608,11 +626,13 @@ export class PhaserArenaBridge {
           node.jetGlow.setVisible(jetOn);
           if (jetOn) {
             const isBoost = (s.maxFuel || 100) > 110 || s.avatar?.pack === 'nitro';
-            node.jetGlow.setPosition(-facing * 13, 15);
+            const glowX = jetMountWorld ? jetMountWorld.x : -facing * 13;
+            const glowY = jetMountWorld ? jetMountWorld.y : 15;
+            node.jetGlow.setPosition(glowX, glowY);
             node.jetGlow.setTint(isBoost ? 0x38bdf8 : 0xff7b1c);
             node.jetGlow.setScale(0.42 + Math.random() * 0.25, 0.72 + Math.random() * 0.35);
             if (Math.random() < 0.48) {
-              this.emitFire.emitParticleAt(sx - facing * 13, sy + 16, 1);
+              this.emitFire.emitParticleAt(sx + glowX, sy + glowY, 1);
             }
           }
 

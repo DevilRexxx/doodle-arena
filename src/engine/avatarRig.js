@@ -12,6 +12,13 @@ const RIG_IMAGES = new Map();
 const OVERRIDE_STORAGE_KEY = 'doodle_arena_rig_overrides_v1';
 let RIG_OVERRIDES = {};
 
+// The support (far) arm is drawn behind the torso, so its shoulder socket can
+// hide a little inside the body. Pulling it toward the spine shortens the
+// shoulder -> foregrip distance and keeps the sleeve from over-stretching when
+// the gun sweeps up or down. Dual-wield keeps the true shoulder because that
+// arm then carries its own gun.
+const SUPPORT_SHOULDER_FACTOR = 0.72;
+
 function canUseImage() {
   return typeof Image !== 'undefined';
 }
@@ -408,8 +415,9 @@ export function computeAvatarLayout(cfg, state = {}) {
     };
   };
 
+  const supportSpread = state.dualId ? shoulderSpread : shoulderSpread * SUPPORT_SHOULDER_FACTOR;
   const armBackPos = {
-    x: (-shoulderSpread + (p.armBack.offsetX || 0)) * facing,
+    x: (-supportSpread + (p.armBack.offsetX || 0)) * facing,
     y: shoulderY + (p.armBack.offsetY || 0) + breathe * 0.25,
   };
   const armFrontPos = {
@@ -440,7 +448,7 @@ export function computeAvatarLayout(cfg, state = {}) {
   // hand and the arm is allowed a small stretch. The hand is always placed at
   // the arm's actual tip, so it can never detach from the sleeve.
   const SUPPORT_HAND_AHEAD = 4.5; // local px in front of the trigger hand
-  const SUPPORT_MAX_STRETCH = 1.16;
+  const SUPPORT_MAX_STRETCH = 1.5;
   let backArmRot;
   let backArmScale = 1;
   let backHand;
@@ -479,6 +487,10 @@ export function computeAvatarLayout(cfg, state = {}) {
     w: armB.w,
     h: armB.h,
     src: p.armBack.src,
+    // When the gun sweeps up/down the far arm would have to reach across the
+    // neck; a straight one-piece sprite then reads as a floating sleeve. Fade
+    // it out with the aim and let the near arm + weapon carry the pose.
+    alpha: state.dualId ? 1 : Math.max(0, Math.min(1, (0.62 - Math.abs(Math.sin(aim))) / 0.22)),
   };
   const armFront = {
     key: 'armFront',
@@ -509,11 +521,13 @@ export function computeAvatarLayout(cfg, state = {}) {
   };
 
   // Draw order: back arm/weapon -> far leg -> near leg -> torso -> head ->
-  // front arm -> weapon. Positions are mirrored by `facing`, so the far leg is
-  // always the left part and the near leg always the right part.
+  // weapon -> front arm. Positions are mirrored by `facing`, so the far leg is
+  // always the left part and the near leg always the right part. The front arm
+  // is intentionally painted after the gun: its hand grips the receiver, and
+  // its forearm crosses the stock instead of disappearing behind it.
   const order = [jetpackPart, armBack];
   if (state.dualId) order.push(dualWeapon);
-  order.push(legLeft, legRight, torsoPart, headPart, armFront, weaponPart);
+  order.push(legLeft, legRight, torsoPart, headPart, weaponPart, armFront);
 
   const m = resolveMuzzleOffset(cfg, {
     useSkinWeapon: Boolean(state.useSkinWeapon || state.avatar?.useSkinWeapon),
@@ -559,9 +573,33 @@ export function computeAvatarLayout(cfg, state = {}) {
   };
 }
 
+/**
+ * Mount point for the vector (non-PNG) jetpack. Both the 2D canvas renderer and
+ * the GPU bridge use this so the pack always sits against the back of the rig
+ * torso instead of floating beside the hip. The vector art is authored for a
+ * ~22px wide torso, so scale it with the torso and pin its inner edge behind the
+ * spine.
+ */
+export function getJetpackMount(layout) {
+  const torso = layout?.parts?.torso;
+  if (!torso) return null;
+  const facing = layout.facing || 1;
+  const scale = torso.w / 22;
+  const torsoTop = torso.y - torso.h;
+  return {
+    x: -facing * torso.w * 0.32 + facing * 7.75 * scale,
+    y: torsoTop + torso.h * 0.14 + 11 * scale,
+    scale,
+    facing,
+  };
+}
+
 function drawPart(ctx, img, part) {
   if (!img || !img.complete || !img.naturalWidth) return;
+  const alpha = part.alpha == null ? 1 : part.alpha;
+  if (alpha <= 0.005) return;
   ctx.save();
+  ctx.globalAlpha *= alpha;
   ctx.translate(part.x, part.y);
   ctx.rotate(part.rotation || 0);
   ctx.scale(part.scaleX, part.scaleY);
@@ -595,7 +633,15 @@ export function drawAvatarRig(ctx, opts, helpers = {}) {
       if (part.src) {
         drawPart(ctx, getAvatarRigImage(part.src), part);
       } else if (helpers.drawJetpack) {
-        helpers.drawJetpack(ctx, layout.facing, opts.breathe || 0, opts.packId || 'twin', opts.jetActive, opts.fuel || 100, opts.maxFuel || 100, opts.empTimer || 0);
+        // The vector pack art was drawn for the short classic torso. Rescale it
+        // to the rig torso and pin its inner edge to the back so it reads as a
+        // backpack instead of a floating canister beside the hip.
+        const mount = getJetpackMount(layout);
+        ctx.save();
+        ctx.translate(mount.x, mount.y);
+        ctx.scale(mount.scale, mount.scale);
+        helpers.drawJetpack(ctx, layout.facing, 0, opts.packId || 'twin', opts.jetActive, opts.fuel || 100, opts.maxFuel || 100, opts.empTimer || 0);
+        ctx.restore();
       }
       continue;
     }
