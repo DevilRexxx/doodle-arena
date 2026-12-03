@@ -32,6 +32,11 @@ const scoreBadge = document.getElementById('scoreBadge');
 const modeBadge = document.getElementById('modeBadge');
 const killFeedEl = document.getElementById('killFeed');
 const leaderboardEl = document.getElementById('leaderboard');
+// updateHud() runs ~12x per second. Only touch these lists when their content
+// actually changes, otherwise rebuilding them restarts the feed animation and
+// makes the kill messages flicker nonstop.
+let killFeedSignature = null;
+let leaderboardSignature = null;
 const streakBanner = document.getElementById('streakBanner');
 const centerBanner = document.getElementById('centerBanner');
 const pickupPrompt = document.getElementById('pickupPrompt');
@@ -639,13 +644,21 @@ function updateHud(info) {
     tPickup.classList.add('hidden');
   }
 
-  killFeedEl.innerHTML = info.killFeed
-    .map((k) => `<div class="kill-item">${escapeHtml(k.text)}</div>`)
-    .join('');
+  const feedSig = info.killFeed.map((k) => k.text).join('|');
+  if (feedSig !== killFeedSignature) {
+    killFeedSignature = feedSig;
+    killFeedEl.innerHTML = info.killFeed
+      .map((k) => `<div class="kill-item">${escapeHtml(k.text)}</div>`)
+      .join('');
+  }
 
-  leaderboardEl.innerHTML = info.leaderboard
-    .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${escapeHtml(s.name)}</span><span>${s.kills}</span></div>`)
-    .join('');
+  const boardSig = info.leaderboard.map((s) => `${s.name}:${s.kills}`).join('|');
+  if (boardSig !== leaderboardSignature) {
+    leaderboardSignature = boardSig;
+    leaderboardEl.innerHTML = info.leaderboard
+      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span>${escapeHtml(s.name)}</span><span>${s.kills}</span></div>`)
+      .join('');
+  }
 }
 
 function escapeHtml(str) {

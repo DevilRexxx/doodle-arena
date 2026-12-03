@@ -1820,11 +1820,11 @@ export class GameEngine {
         this.waveKills++;
       }
       const wName = weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast');
-      this.killFeed.unshift({ text: `${killer.name} [${wName}] ${victim.name}`, time: 5.0 });
+      this.killFeed.unshift({ text: `${killer.name} [${wName}] ${victim.name}`, time: 3.2 });
     } else if (weaponId === 'outofbounds') {
-      this.killFeed.unshift({ text: `${victim.name} left combat zone`, time: 5.0 });
+      this.killFeed.unshift({ text: `${victim.name} left combat zone`, time: 3.2 });
     } else {
-      this.killFeed.unshift({ text: `${victim.name} blew up`, time: 5.0 });
+      this.killFeed.unshift({ text: `${victim.name} blew up`, time: 3.2 });
     }
     if (this.killFeed.length > 5) this.killFeed.pop();
 
@@ -1924,18 +1924,9 @@ export class GameEngine {
   }
 
   getZoomConfig(wpnId) {
-    const st = WEAPONS[wpnId] || WEAPONS.deagle;
-    const rawL = Array.isArray(st.zoomLabels) && st.zoomLabels.length ? st.zoomLabels : [1, 2, 3];
-    // Always expose 3 stages (4 for high-power optics) and convert the data
-    // labels into real camera magnifications. Zooming in must show a larger
-    // world, not the old inverted zoom-out behaviour.
-    const stages = rawL.length >= 4 ? 4 : 3;
-    const maxZoom = Math.min(3, Math.max(2, Number(rawL[rawL.length - 1]) || 3));
-    const scales = [];
-    for (let i = 0; i < stages; i++) {
-      const t = i / Math.max(1, stages - 1);
-      scales.push(Number((1 + (maxZoom - 1) * t).toFixed(2)));
-    }
+    // Six shared magnification steps for every weapon: 1x is normal view,
+    // then one step per press (2x, 3x, 4x, 5x, 6x), bouncing back at the ends.
+    const scales = [1, 2, 3, 4, 5, 6];
     return { scales, labels: scales };
   }
 
@@ -1956,8 +1947,9 @@ export class GameEngine {
     const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
-    const vw = this.renderer.viewW || 960;
-    this.camera.targetZoom = baseScale * (vw < 720 ? 0.88 : 1.0);
+    // Keep the on-screen label honest: 1x must be exactly normal view on every
+    // screen size, and each step above it magnifies by the same factor.
+    this.camera.targetZoom = baseScale;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
     const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;

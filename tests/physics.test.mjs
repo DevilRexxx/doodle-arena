@@ -279,7 +279,13 @@ assert.equal(clientSim.soldiers.find((s) => s.peerId === 'peer_2').targetX, Math
 
 // 5g. Verify Expanded Free Sky (-480) & Abyss (+420) movement + Out-of-Bounds auto health drain & elimination + Zoom button fix
 sim.startMatch({ mapId: 'outpost', mode: 'deathmatch', difficulty: 'veteran', botCount: 1, starterWeapon: 'uzi', playerName: 'SkyTest' });
-assert.ok(sim.getZoomConfig('uzi').scales.length >= 3, 'Uzi & standard weapons have multi-stage zoom on 🔍 button');
+assert.deepEqual(sim.getZoomConfig('uzi').scales, [1, 2, 3, 4, 5, 6], 'Zoom button cycles 1x through 6x magnification');
+sim.camera.zoomIdx = 0;
+sim.camera.zoomDir = 1;
+for (let z = 0; z < 5; z++) sim.cycleZoom();
+assert.equal(sim.camera.zoomIdx, 5, 'Zoom reaches the 6x top step');
+sim.cycleZoom();
+assert.equal(sim.camera.zoomIdx, 4, 'Zoom bounces back down from 6x instead of wrapping to 1x');
 sim.player.y = -260;
 sim.player.hp = 100;
 for (let f = 0; f < 15; f++) sim.step(1 / 60);

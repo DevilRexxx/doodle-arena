@@ -2770,7 +2770,7 @@ export class GameRenderer {
 
     for (const pk of game.pickups) {
       if (!pk.active) continue;
-      this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id);
+      this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id, camZoom);
     }
 
     for (const cloud of game.gasClouds) {
@@ -2858,42 +2858,45 @@ export class GameRenderer {
         walkPhase: sWalk,
       });
 
-      // Name & Health Bar (show player callsign visibly to everyone)
+      // Name & Health Bar (show player callsign visibly to everyone).
+      // Labels stay screen-sized at every zoom level so 6x doesn't blow the
+      // callsign up across the whole HUD.
+      const u = 1 / Math.max(0.2, camZoom);
       if (s.name) {
-        const barW = 44;
+        const barW = 44 * u;
         const bx = sx - barW / 2;
-        const by = s.crouching ? sy - 38 : sy - 49;
-        ctx.font = '900 11px Impact, system-ui, sans-serif';
+        const by = sy - (s.crouching ? 38 : 49) * u;
+        ctx.font = `900 ${11 * u}px Impact, system-ui, sans-serif`;
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0d1016';
-        ctx.lineWidth = 3.2;
-        ctx.strokeText(s.name, sx, by - 5);
+        ctx.lineWidth = 3.2 * u;
+        ctx.strokeText(s.name, sx, by - 5 * u);
         ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
-        ctx.fillText(s.name, sx, by - 5);
+        ctx.fillText(s.name, sx, by - 5 * u);
 
         if (!s.isPlayer || s.hp < s.maxHp) {
           ctx.fillStyle = 'rgba(10, 13, 20, 0.78)';
-          ctx.fillRect(bx - 1, by - 1, barW + 2, 6);
+          ctx.fillRect(bx - u, by - u, barW + 2 * u, 6 * u);
           const pct = Math.max(0, s.hp / s.maxHp);
           ctx.fillStyle = pct > 0.5 ? '#43d96b' : pct > 0.25 ? '#f5b324' : '#ff3b3b';
-          ctx.fillRect(bx, by, barW * pct, 4);
+          ctx.fillRect(bx, by, barW * pct, 4 * u);
         }
       }
 
       if (s.chatText && s.chatTimer > 0) {
-        const bubbleY = s.crouching ? sy - 58 : sy - 68;
-        ctx.font = '800 10.5px system-ui, sans-serif';
-        const tw = Math.min(148, Math.max(40, ctx.measureText(s.chatText).width + 14));
+        const bubbleY = sy - (s.crouching ? 58 : 68) * u;
+        ctx.font = `800 ${10.5 * u}px system-ui, sans-serif`;
+        const tw = Math.min(148 * u, Math.max(40 * u, ctx.measureText(s.chatText).width + 14 * u));
         ctx.fillStyle = 'rgba(15, 23, 35, 0.92)';
         ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.6 * u;
         ctx.beginPath();
-        ctx.roundRect(sx - tw / 2, bubbleY - 14, tw, 18, 6);
+        ctx.roundRect(sx - tw / 2, bubbleY - 14 * u, tw, 18 * u, 6 * u);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#f8fafc';
         ctx.textAlign = 'center';
-        ctx.fillText(s.chatText, sx, bubbleY - 2);
+        ctx.fillText(s.chatText, sx, bubbleY - 2 * u);
       }
     }
 
@@ -2988,13 +2991,14 @@ export class GameRenderer {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = '900 13px Impact, system-ui, sans-serif';
+    const fnU = 1 / Math.max(0.2, camZoom);
+    ctx.font = `900 ${13 * fnU}px Impact, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     for (const fn of game.floatTexts) {
       const a = Math.min(1, fn.life / 0.45);
       ctx.globalAlpha = a;
       ctx.strokeStyle = '#111';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.5 * fnU;
       ctx.strokeText(fn.text, fn.x, fn.y);
       ctx.fillStyle = fn.color;
       ctx.fillText(fn.text, fn.x, fn.y);
@@ -3265,7 +3269,8 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawPickup(ctx, pk, elapsed, isNear = false) {
+  drawPickup(ctx, pk, elapsed, isNear = false, zoom = 1) {
+    const u = 1 / Math.max(0.2, zoom);
     const bob = Math.sin(elapsed * 4.2 + pk.x * 0.02) * 4;
     const x = pk.x;
     const y = pk.y + bob;
@@ -3294,15 +3299,15 @@ export class GameRenderer {
 
     if (isNear && !isHealth && !isBoost) {
       const wLabel = WEAPONS[pk.itemId]?.name || pk.itemId;
-      ctx.font = '900 10px system-ui, sans-serif';
+      ctx.font = `900 ${10 * u}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#0e1116';
-      ctx.fillRect(x - 36, y - 38, 72, 15);
+      ctx.fillRect(x - 36 * u, y - 38 * u, 72 * u, 15 * u);
       ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(x - 36, y - 38, 72, 15);
+      ctx.lineWidth = 1.4 * u;
+      ctx.strokeRect(x - 36 * u, y - 38 * u, 72 * u, 15 * u);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(`GET ${wLabel}`, x, y - 27.5);
+      ctx.fillText(`GET ${wLabel}`, x, y - 27.5 * u);
     }
 
     if (isHealth) {
@@ -3334,14 +3339,14 @@ export class GameRenderer {
       drawDetailedWeapon(ctx, pk.itemId, { ox: x - 14, oy: y, scale: 0.78, spinPhase: elapsed });
     }
 
-    ctx.font = '800 10px system-ui, sans-serif';
+    ctx.font = `800 ${10 * u}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.strokeStyle = '#0d1016';
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.2 * u;
     const label = isHealth ? 'MEDKIT' : isBoost ? 'BOOST' : (WEAPONS[pk.itemId]?.name || pk.itemId);
-    ctx.strokeText(label, x, y - 24);
+    ctx.strokeText(label, x, y - 24 * u);
     ctx.fillStyle = '#fff';
-    ctx.fillText(label, x, y - 24);
+    ctx.fillText(label, x, y - 24 * u);
     ctx.restore();
   }
 
