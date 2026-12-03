@@ -236,7 +236,7 @@ export class PhaserArenaBridge {
         if (this.bgSprite) {
           const texSrc = this.textures.get(bgKey)?.getSourceImage();
           const sc = texSrc?.height ? Math.max(viewW / texSrc.width, viewH / texSrc.height) * 1.15 : 1;
-          const effZ = Math.max(0.15, camZ);
+          const effZ = Math.max(0.05, camZ);
           this.bgSprite.setPosition(viewW * 0.5, viewH * 0.5);
           this.bgSprite.setSize(viewW / Math.max(0.25, sc) + 40, viewH / Math.max(0.25, sc) + 40);
           this.bgSprite.setScale(sc / effZ);
@@ -352,22 +352,24 @@ export class PhaserArenaBridge {
             .setScale(0.75)
             .setVisible(false);
           const hpGfx = this.add.graphics();
+          // Text is authored large and counter-scaled so it stays crisp and
+          // screen-sized at every zoom level (including 6x zoom-out).
           const nameTxt = this.add.text(0, -45, s.name || 'Commando', {
             fontFamily: 'system-ui, sans-serif',
-            fontSize: '11px',
+            fontSize: '44px',
             fontStyle: 'bold',
             color: s.isPlayer ? '#86efac' : '#f8fafc',
             stroke: '#000000',
-            strokeThickness: 3,
-          }).setOrigin(0.5, 0.5);
+            strokeThickness: 12,
+          }).setOrigin(0.5, 0.5).setScale(0.25);
           const chatTxt = this.add.text(0, -64, '', {
             fontFamily: 'system-ui, sans-serif',
-            fontSize: '10.5px',
+            fontSize: '42px',
             fontStyle: 'bold',
             color: '#f8fafc',
             backgroundColor: '#0f1723',
-            padding: { x: 6, y: 3 },
-          }).setOrigin(0.5, 0.5).setVisible(false);
+            padding: { x: 24, y: 12 },
+          }).setOrigin(0.5, 0.5).setScale(0.25).setVisible(false);
 
           cont.add([shadow, jetGlow, legBack, legFront, pack, torso, head, dualWpn, wpn, muzzleOrb, hpGfx, nameTxt, chatTxt]);
           node = { cont, shadow, jetGlow, legBack, legFront, pack, torso, head, wpn, dualWpn, muzzleOrb, hpGfx, nameTxt, chatTxt, avKey };
@@ -523,15 +525,16 @@ export class PhaserArenaBridge {
           const img = this.add.image(0, 0, 'wpn_uzi').setScale(0.75);
           const lbl = this.add.text(0, -24, '', {
             fontFamily: 'system-ui, sans-serif',
-            fontSize: '10px',
+            fontSize: '40px',
             fontStyle: 'bold',
             color: '#fde047',
             stroke: '#000',
-            strokeThickness: 2.5,
-          }).setOrigin(0.5, 0.5);
+            strokeThickness: 10,
+          }).setOrigin(0.5, 0.5).setScale(0.25);
           cont.add([ring, img, lbl]);
           this.pickupPool.push({ cont, ring, img, lbl });
         }
+        const pickupInvZ = 1 / Math.max(0.05, game.camera?.zoom || 1);
         for (let i = 0; i < this.pickupPool.length; i++) {
           const slot = this.pickupPool[i];
           if (i >= pickups.length) {
@@ -540,6 +543,7 @@ export class PhaserArenaBridge {
           }
           const pk = pickups[i];
           const near = game.player?.nearPickup?.id === pk.id;
+          slot.lbl.setScale(0.25 * pickupInvZ).setY(-24 * pickupInvZ);
           const bob = Math.sin(game.elapsed * 3.5 + pk.x * 0.05) * 4;
           slot.cont.setVisible(true).setPosition(pk.x, pk.y + bob);
           const key = this.textures.exists(`wpn_${pk.weaponId}`) ? `wpn_${pk.weaponId}` : 'wpn_uzi';
@@ -698,13 +702,14 @@ export class PhaserArenaBridge {
         while (this.floatTextsPool.length < floats.length) {
           const tObj = this.add.text(0, 0, '', {
             fontFamily: 'Impact, system-ui, sans-serif',
-            fontSize: '13px',
+            fontSize: '52px',
             color: '#ffffff',
             stroke: '#111111',
-            strokeThickness: 3.5,
-          }).setOrigin(0.5, 0.5).setDepth(26);
+            strokeThickness: 14,
+          }).setOrigin(0.5, 0.5).setScale(0.25).setDepth(26);
           this.floatTextsPool.push(tObj);
         }
+        const floatInvZ = 1 / Math.max(0.05, game.camera?.zoom || 1);
         for (let i = 0; i < this.floatTextsPool.length; i++) {
           const tObj = this.floatTextsPool[i];
           if (i >= floats.length) {
@@ -716,6 +721,7 @@ export class PhaserArenaBridge {
             .setPosition(fn.x, fn.y)
             .setText(fn.text)
             .setColor(fn.color || '#ffffff')
+            .setScale(0.25 * floatInvZ)
             .setAlpha(Math.min(1, fn.life / 0.45));
         }
       }
@@ -747,8 +753,18 @@ export class PhaserArenaBridge {
         for (const sp of this.mapSprites) sp.setVisible(true);
         if (this.bgSprite) this.bgSprite.setVisible(true);
 
-        this.cameras.main.setZoom(Math.max(0.2, camZ));
+        this.cameras.main.setZoom(Math.max(0.05, camZ));
         this.cameras.main.centerOn(camX, camY);
+
+        // Keep world-space labels screen-sized so zooming out to 6x shows the
+        // whole map without shrinking names/HP bars into unreadable pixels.
+        const invZ = 1 / Math.max(0.05, camZ);
+        const labelScale = 0.25 * invZ;
+        for (const node of this.soldiersMap.values()) {
+          node.hpGfx.setScale(invZ);
+          node.nameTxt.setScale(labelScale).setY(-45 * invZ);
+          node.chatTxt.setScale(labelScale).setY(-64 * invZ);
+        }
 
         this.syncPickupsAndGrenades(game, alpha);
         this.syncSoldiers(game, alpha);

@@ -2745,8 +2745,8 @@ export class GameRenderer {
     ctx.translate(-camX, -camY);
 
     // Draw ONLY visible viewport region of tileCache for 4x faster mobile GPU rendering
-    const halfViewW = (w * 0.5) / Math.max(0.2, camZoom) + 32;
-    const halfViewH = (h * 0.5) / Math.max(0.2, camZoom) + 32;
+    const halfViewW = (w * 0.5) / Math.max(0.05, camZoom) + 32;
+    const halfViewH = (h * 0.5) / Math.max(0.05, camZoom) + 32;
     const sx0 = Math.max(0, Math.floor(camX - halfViewW));
     const sy0 = Math.max(0, Math.floor(camY - halfViewH));
     const sx1 = Math.min(this.tileCache.width, Math.ceil(camX + halfViewW));
@@ -2861,7 +2861,7 @@ export class GameRenderer {
       // Name & Health Bar (show player callsign visibly to everyone).
       // Labels stay screen-sized at every zoom level so 6x doesn't blow the
       // callsign up across the whole HUD.
-      const u = 1 / Math.max(0.2, camZoom);
+      const u = 1 / Math.max(0.05, camZoom);
       if (s.name) {
         const barW = 44 * u;
         const bx = sx - barW / 2;
@@ -2991,7 +2991,7 @@ export class GameRenderer {
     }
     ctx.globalAlpha = 1;
 
-    const fnU = 1 / Math.max(0.2, camZoom);
+    const fnU = 1 / Math.max(0.05, camZoom);
     ctx.font = `900 ${13 * fnU}px Impact, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     for (const fn of game.floatTexts) {
@@ -3270,7 +3270,7 @@ export class GameRenderer {
   }
 
   drawPickup(ctx, pk, elapsed, isNear = false, zoom = 1) {
-    const u = 1 / Math.max(0.2, zoom);
+    const u = 1 / Math.max(0.05, zoom);
     const bob = Math.sin(elapsed * 4.2 + pk.x * 0.02) * 4;
     const x = pk.x;
     const y = pk.y + bob;

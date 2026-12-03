@@ -1924,10 +1924,30 @@ export class GameEngine {
   }
 
   getZoomConfig(wpnId) {
-    // Six shared magnification steps for every weapon: 1x is normal view,
-    // then one step per press (2x, 3x, 4x, 5x, 6x), bouncing back at the ends.
-    const scales = [1, 2, 3, 4, 5, 6];
-    return { scales, labels: scales };
+    // Zoom-out steps: 1x is the normal camera, each press widens the view
+    // (2x = half scale, ... 6x = one sixth). How far a weapon can zoom out is
+    // limited by its range: shotguns stop at 2x, SMGs/pistols at 3x, rifles at
+    // 4x, DMR/M16 at 5x and only long-range optics (sniper/PHASR) reach 6x.
+    const st = WEAPONS[wpnId] || WEAPONS.deagle;
+    const range = Number(st.range) || 0;
+    let maxStep;
+    if (range >= 1300) maxStep = 6;
+    else if (range >= 1000) maxStep = 5;
+    else if (range >= 750) maxStep = 4;
+    else if (range >= 500) maxStep = 3;
+    else if (range >= 250) maxStep = 2;
+    else maxStep = 1;
+    // Hidden zoom mod unlocks extra steps without changing what 1x means.
+    const boost = Math.max(0, Math.round(((Number(this.mods?.zoomBoost) || 1) - 1) * 2));
+    maxStep = Math.min(6, maxStep + boost);
+
+    const labels = [];
+    const scales = [];
+    for (let level = 1; level <= maxStep; level++) {
+      labels.push(level);
+      scales.push(Number((1 / level).toFixed(4)));
+    }
+    return { scales, labels, maxStep };
   }
 
   showChatBubble(senderName, text, peerId = null) {
@@ -1944,11 +1964,11 @@ export class GameEngine {
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
-    const baseScale = (scales[idx] || 1) / Math.max(1, Number(this.mods.zoomBoost) || 1);
+    const baseScale = scales[idx] || 1;
     const viewLead = (st.viewOffset || 60) * (1 / baseScale);
 
-    // Keep the on-screen label honest: 1x must be exactly normal view on every
-    // screen size, and each step above it magnifies by the same factor.
+    // Keep the on-screen label honest: 1x is always the normal camera on every
+    // screen size and each step above it widens the view by the same factor.
     this.camera.targetZoom = baseScale;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 

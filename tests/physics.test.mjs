@@ -279,13 +279,19 @@ assert.equal(clientSim.soldiers.find((s) => s.peerId === 'peer_2').targetX, Math
 
 // 5g. Verify Expanded Free Sky (-480) & Abyss (+420) movement + Out-of-Bounds auto health drain & elimination + Zoom button fix
 sim.startMatch({ mapId: 'outpost', mode: 'deathmatch', difficulty: 'veteran', botCount: 1, starterWeapon: 'uzi', playerName: 'SkyTest' });
-assert.deepEqual(sim.getZoomConfig('uzi').scales, [1, 2, 3, 4, 5, 6], 'Zoom button cycles 1x through 6x magnification');
+const zUzi = sim.getZoomConfig('uzi');
+assert.deepEqual(zUzi.labels, [1, 2, 3], 'SMG zoom-out is capped at 3x by weapon range');
+assert.equal(zUzi.scales[0], 1, '1x keeps the normal camera scale');
+assert.ok(Math.abs(zUzi.scales[2] - 1 / 3) < 1e-3, '3x shows one-third scale (zoomed out)');
+assert.deepEqual(sim.getZoomConfig('shotgun').labels, [1, 2], 'Shotgun is capped at 2x zoom-out');
+assert.deepEqual(sim.getZoomConfig('m93ba').labels, [1, 2, 3, 4, 5, 6], 'Sniper range allows the full 6x zoom-out');
+assert.ok(Math.abs(sim.getZoomConfig('m93ba').scales[5] - 1 / 6) < 1e-3, '6x widens the view to one-sixth scale so the whole map fits');
 sim.camera.zoomIdx = 0;
 sim.camera.zoomDir = 1;
-for (let z = 0; z < 5; z++) sim.cycleZoom();
-assert.equal(sim.camera.zoomIdx, 5, 'Zoom reaches the 6x top step');
+for (let z = 0; z < 2; z++) sim.cycleZoom();
+assert.equal(sim.camera.zoomIdx, 2, 'Uzi reaches its 3x range cap');
 sim.cycleZoom();
-assert.equal(sim.camera.zoomIdx, 4, 'Zoom bounces back down from 6x instead of wrapping to 1x');
+assert.equal(sim.camera.zoomIdx, 1, 'Zoom bounces back down at the weapon range cap');
 sim.player.y = -260;
 sim.player.hp = 100;
 for (let f = 0; f < 15; f++) sim.step(1 / 60);
