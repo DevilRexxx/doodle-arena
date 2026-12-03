@@ -17,7 +17,7 @@ let RIG_OVERRIDES = {};
 // shoulder -> foregrip distance and keeps the sleeve from over-stretching when
 // the gun sweeps up or down. Dual-wield keeps the true shoulder because that
 // arm then carries its own gun.
-const SUPPORT_SHOULDER_FACTOR = 0.72;
+const SUPPORT_SHOULDER_FACTOR = 0.5;
 
 function canUseImage() {
   return typeof Image !== 'undefined';
@@ -441,13 +441,11 @@ export function computeAvatarLayout(cfg, state = {}) {
     src: p.weapon.src,
   };
 
-  // The far arm is the support hand. Even when the aim sweeps up or down it
-  // should stay on the weapon instead of pointing along the barrel and leaving
-  // a floating fist next to the head. The artwork arms are shorter than a real
-  // two-handed rifle reach, so the support hand sits just behind the trigger
-  // hand and the arm is allowed a small stretch. The hand is always placed at
-  // the arm's actual tip, so it can never detach from the sleeve.
-  const SUPPORT_HAND_AHEAD = 4.5; // local px in front of the trigger hand
+  // Keep the support hand on the foregrip, separated from the trigger hand.
+  // Skin weapons use their authored grip anchor; vector weapons share a compact
+  // grip offset. Pulling the far shoulder toward the spine keeps every skin's
+  // shorter arm within its natural reach.
+  const SUPPORT_HAND_AHEAD = 8.5; // local px in front of the trigger hand
   const SUPPORT_MAX_STRETCH = 1.5;
   let backArmRot;
   let backArmScale = 1;
@@ -457,9 +455,17 @@ export function computeAvatarLayout(cfg, state = {}) {
     backArmRot = backArm.rot;
     backHand = { x: backArm.x, y: backArm.y };
   } else {
+    const gripLocalX = state.useSkinWeapon
+      ? ((p.weapon.foregripX ?? 0.62) - p.weapon.pivotX) * weapon.w
+      : SUPPORT_HAND_AHEAD;
+    const gripLocalY = state.useSkinWeapon
+      ? ((p.weapon.foregripY ?? p.weapon.pivotY) - p.weapon.pivotY) * weapon.h * facing
+      : 0;
+    const weaponCos = Math.cos(weaponPart.rotation);
+    const weaponSin = Math.sin(weaponPart.rotation);
     const grip = {
-      x: weaponPart.x + Math.cos(aim) * SUPPORT_HAND_AHEAD,
-      y: weaponPart.y + Math.sin(aim) * SUPPORT_HAND_AHEAD,
+      x: weaponPart.x + gripLocalX * weaponCos - gripLocalY * weaponSin,
+      y: weaponPart.y + gripLocalX * weaponSin + gripLocalY * weaponCos,
     };
     const dx = grip.x - armBackPos.x;
     const dy = grip.y - armBackPos.y;

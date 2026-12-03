@@ -493,6 +493,7 @@ export class PhaserArenaBridge {
               walkPhase: sWalk,
               elapsed: game.elapsed,
               dualId: s.dualWeapon?.id || null,
+              useSkinWeapon,
             })
             : null;
           const rigOn = Boolean(rigLayout);

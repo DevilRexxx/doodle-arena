@@ -4,6 +4,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { MAPS, TILE_POLYGONS, WEAPONS } from '../src/data/gameData.js';
+import { AVATAR_SKIN_IDS } from '../src/config/avatarSkins.js';
+import { computeAvatarLayout, getAvatarRigConfig } from '../src/engine/avatarRig.js';
 import {
   canSoldierStand,
   collideCirclePoly,
@@ -35,6 +37,29 @@ const requiredWeapons = ['uzi', 'tec9', 'deagle', 'magnum', 'ak47', 'm16', 'mp5'
 for (const id of requiredWeapons) {
   assert.ok(WEAPONS[id], `Missing weapon ${id}`);
   assert.ok(WEAPONS[id].name, `Missing name for ${id}`);
+}
+
+// 2b. Verify support hands land on the grip for every avatar facing either way
+for (const skinId of AVATAR_SKIN_IDS) {
+  const cfg = getAvatarRigConfig(skinId);
+  for (const aimAngle of [0, Math.PI]) {
+    for (const useSkinWeapon of [false, true]) {
+      const layout = computeAvatarLayout(cfg, { aimAngle, useSkinWeapon });
+      const weapon = layout.parts.weapon;
+      const foregripX = useSkinWeapon
+        ? ((cfg.parts.weapon.foregripX ?? 0.62) - cfg.parts.weapon.pivotX)
+          * cfg.parts.weapon.w * cfg.baseScale * (cfg.parts.weapon.scale || 1)
+        : 8.5;
+      const foregripY = useSkinWeapon
+        ? ((cfg.parts.weapon.foregripY ?? cfg.parts.weapon.pivotY) - cfg.parts.weapon.pivotY)
+          * cfg.parts.weapon.h * cfg.baseScale * (cfg.parts.weapon.scale || 1) * layout.facing
+        : 0;
+      const gripX = weapon.x + foregripX * Math.cos(weapon.rotation) - foregripY * Math.sin(weapon.rotation);
+      const gripY = weapon.y + foregripX * Math.sin(weapon.rotation) + foregripY * Math.cos(weapon.rotation);
+      assert.ok(Math.hypot(layout.backHand.x - gripX, layout.backHand.y - gripY) < 0.1,
+        `${skinId} support hand misses ${useSkinWeapon ? 'skin' : 'vector'} foregrip while facing ${layout.facing}`);
+    }
+  }
 }
 
 // 3. Verify circle vs polygon & raycast on Outpost
