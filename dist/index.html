@@ -8344,7 +8344,12 @@ function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, emp
   const dir = facing > 0 ? 1 : -1;
   const jpW = 10.5;
   // Canister shell with a domed shoulder so it reads as a tank, not a flat box.
-  ctx.fillStyle = body;
+  const shell = ctx.createLinearGradient(jpX, -10.5 + breathe * 0.5, jpX + jpW, 8 + breathe * 0.5);
+  shell.addColorStop(0, rim);
+  shell.addColorStop(0.24, body);
+  shell.addColorStop(0.78, body);
+  shell.addColorStop(1, '#111827');
+  ctx.fillStyle = shell;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -8398,7 +8403,12 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
   ctx.save();
   ctx.translate(0, breathe);
 
-  ctx.fillStyle = suit.body;
+  const torsoFill = ctx.createLinearGradient(-12, -12, 12, 10);
+  torsoFill.addColorStop(0, 'rgba(255,255,255,0.18)');
+  torsoFill.addColorStop(0.18, suit.body);
+  torsoFill.addColorStop(0.68, suit.body);
+  torsoFill.addColorStop(1, suit.dark);
+  ctx.fillStyle = torsoFill;
   ctx.strokeStyle = '#12151b';
   ctx.lineWidth = 1.9;
   ctx.beginPath();
@@ -8497,6 +8507,22 @@ function drawCommandoTorso(ctx, facing, breathe, suit) {
     ctx.fillRect(1.4, -1.5, 5.8, 1.2);
   }
 
+  // Fine fabric seams and restrained edge light give the vest more depth
+  // without changing its established color palette or silhouette.
+  ctx.strokeStyle = 'rgba(255,255,255,0.24)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-8.8, -7.5);
+  ctx.lineTo(-8.8, 3.8);
+  ctx.moveTo(8.8, -7.5);
+  ctx.lineTo(8.8, 3.8);
+  ctx.moveTo(-8.4, 5.2);
+  ctx.lineTo(8.4, 5.2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.20)';
+  ctx.fillRect(-10.2, -9.1, 3.2, 1);
+  ctx.fillRect(7, -9.1, 3.2, 1);
+
   // Tactical radio clip on back shoulder
   ctx.fillStyle = '#161a22';
   ctx.fillRect(-facing * 8.5, -13, 2.5, 4);
@@ -8553,8 +8579,8 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
   ctx.arc(0, -20.5, 12.4, 0, Math.PI * 2);
   ctx.clip();
   const faceShade = ctx.createRadialGradient(-4.5, -26, 2.5, 0, -20, 15);
-  faceShade.addColorStop(0, 'rgba(255,255,255,0.24)');
-  faceShade.addColorStop(0.55, 'rgba(255,255,255,0.03)');
+  faceShade.addColorStop(0, 'rgba(255,255,255,0.29)');
+  faceShade.addColorStop(0.48, 'rgba(255,255,255,0.04)');
   faceShade.addColorStop(1, 'rgba(0,0,0,0.30)');
   ctx.fillStyle = faceShade;
   ctx.fillRect(-13, -34, 26, 27);
@@ -8571,6 +8597,10 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.arc(-facing * 10.5, -19.5, 3.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = 'rgba(255,229,194,0.30)';
+    ctx.beginPath();
+    ctx.ellipse(facing * 6.7, -18.2, 2.5, 1.1, -0.18 * facing, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = '#1e222b';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
@@ -8710,22 +8740,26 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.strokeStyle = '#12151b';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.ellipse(eyeCx - 0.5, -21.5, 3.3, 2.7, 0, 0, Math.PI * 2);
+      ctx.ellipse(eyeCx - 0.5, -21.4, 3.7, 3.0, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#2563eb';
       ctx.beginPath();
-      ctx.arc(eyeCx + facing * 0.8, -21.5, 1.7, 0, Math.PI * 2);
+      ctx.arc(eyeCx + facing * 0.8, -21.4, 1.9, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.arc(eyeCx + facing * 1.1, -21.5, 0.9, 0, Math.PI * 2);
+      ctx.arc(eyeCx + facing * 1.1, -21.4, 1.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath();
+      ctx.arc(eyeCx + facing * 0.35, -22.2, 0.72, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#12151b';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
-      ctx.moveTo(eyeCx - 3.6, -25.6);
-      ctx.lineTo(eyeCx + 4.2, facing > 0 ? -24.1 : -26.2);
+      ctx.moveTo(eyeCx - 4.1, -25.7);
+      ctx.quadraticCurveTo(eyeCx, -27.1, eyeCx + 4.5, facing > 0 ? -24.4 : -26.3);
       ctx.stroke();
     }
   }
@@ -8886,11 +8920,21 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
     ctx.fill();
     ctx.stroke();
   } else if (hat === 'helmet' || hat === 'nvg') {
-    ctx.fillStyle = suit.helmet;
+    const shell = ctx.createLinearGradient(-11, -36, 10, -20);
+    shell.addColorStop(0, 'rgba(255,255,255,0.22)');
+    shell.addColorStop(0.24, suit.helmet);
+    shell.addColorStop(0.72, suit.helmet);
+    shell.addColorStop(1, suit.dark);
+    ctx.fillStyle = shell;
     ctx.beginPath();
     ctx.arc(0, -22.5, 13.8, Math.PI * 0.9, Math.PI * 2.1);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(-1.5, -22.6, 12.4, Math.PI * 1.02, Math.PI * 1.75);
     ctx.stroke();
     ctx.fillStyle = '#242933';
     ctx.fillRect(-13.2, -25.5, 26.4, 3.5);
@@ -8904,6 +8948,105 @@ function drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed) {
       ctx.fill();
     }
   }
+
+  if (!isMaskedHead && eyewear === 'classic' && hat !== 'hockey') {
+    const eyeX = facing * 5.5;
+    const eyeY = -20.1;
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.ellipse(eyeX, eyeY, 3.35, 2.65, -facing * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.arc(eyeX + facing * 0.95, eyeY + 0.15, 1.72, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(eyeX + facing * 1.2, eyeY + 0.15, 0.95, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(eyeX + facing * 0.5, eyeY - 0.65, 0.66, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#12151b';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(eyeX - facing * 3.5, eyeY - 3.8);
+    ctx.quadraticCurveTo(eyeX, eyeY - 5.3, eyeX + facing * 3.7, eyeY - 3.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawUnarmedArm(ctx, facing, side, color, stridePhase, speedRatio, grounded) {
+  const swing = grounded ? Math.sin(stridePhase + (side < 0 ? Math.PI : 0)) * 0.9 * speedRatio : 0;
+  const bodySide = side * facing;
+  const shoulderX = bodySide * 8.7;
+  const shoulderY = -8.2;
+  const elbowX = bodySide * 13.8 + facing * 0.35;
+  const elbowY = -0.5 + swing * 0.6;
+  const wristX = bodySide * 13.1 + facing * 0.8;
+  const wristY = 6.1 + swing * 1.1;
+  const sleeve = ctx.createLinearGradient(shoulderX, shoulderY, wristX, wristY);
+  sleeve.addColorStop(0, 'rgba(255,255,255,0.15)');
+  sleeve.addColorStop(0.4, color);
+  sleeve.addColorStop(1, 'rgba(0,0,0,0.18)');
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 7.4;
+  ctx.beginPath();
+  ctx.moveTo(shoulderX, shoulderY);
+  ctx.quadraticCurveTo(shoulderX + bodySide * 3, shoulderY + 2.2, elbowX, elbowY);
+  ctx.lineTo(wristX, wristY);
+  ctx.stroke();
+  ctx.strokeStyle = sleeve;
+  ctx.lineWidth = 5.1;
+  ctx.stroke();
+
+  // A small raised sleeve cap hides the shoulder seam and keeps the arm rooted
+  // in the torso when mirrored or moving through its idle/walk pose.
+  ctx.fillStyle = sleeve;
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(shoulderX, shoulderY, 3.6, 3.3, bodySide * -0.16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(shoulderX - bodySide * 0.8, shoulderY + 0.8);
+  ctx.quadraticCurveTo(shoulderX + bodySide * 2, shoulderY + 3.1, elbowX - bodySide * 1.2, elbowY - 0.8);
+  ctx.stroke();
+
+  // Dark cuff and compact glove, joined over the sleeve endpoint.
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(wristX - bodySide * 1.7, wristY - 1.1);
+  ctx.lineTo(wristX + bodySide * 1.8, wristY + 0.2);
+  ctx.stroke();
+  ctx.fillStyle = '#252a33';
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.ellipse(wristX + facing * 0.6, wristY + 1.3, 2.5, 2.9, facing * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.23)';
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(wristX - 0.4, wristY + 1);
+  ctx.lineTo(wristX + 0.3, wristY + 3.2);
+  ctx.stroke();
   ctx.restore();
 }
 function drawCommandoFigure(ctx, opts) {
@@ -8927,7 +9070,10 @@ function drawCommandoFigure(ctx, opts) {
     muzzleFlash = 0,
     leanAngle = 0,
     walkPhase = null,
+    selectionPreview = false,
   } = opts;
+  const renderWeaponId = selectionPreview ? null : weaponId;
+  const renderDualId = selectionPreview ? null : dualId;
 
   // Modular PNG rig path. The old vector commando remains the fallback while
   // the seven part textures are still loading (or when a skin has no rig).
@@ -8980,6 +9126,12 @@ function drawCommandoFigure(ctx, opts) {
   const runAng = grounded
     ? Math.sin(stridePhase) * 0.68 * Math.min(1, 0.35 + speedRatio)
     : 0;
+  const armCol = suit.style === 'tank' ? skin.fill : suit.body;
+  const backArmCol = suit.style === 'tank' ? skin.shade : suit.dark;
+
+  if (!renderWeaponId && !renderDualId) {
+    drawUnarmedArm(ctx, facing, -1, backArmCol, stridePhase, speedRatio, grounded);
+  }
 
   const drawLeg = (hipX, hipY, swing, shade, phaseOff) => {
     ctx.save();
@@ -9092,15 +9244,12 @@ function drawCommandoFigure(ctx, opts) {
 
   drawCommandoTorso(ctx, facing, breathe, suit);
 
-  const armCol = suit.style === 'tank' ? skin.fill : suit.body;
-  const backArmCol = suit.style === 'tank' ? skin.shade : suit.dark;
-
   // Support / Dual Arm
-  const wpnStats = WEAPONS[weaponId];
-  const isOneHand = !dualId && wpnStats && (wpnStats.dualWield || weaponId === 'machete' || weaponId === 'riot');
-  if (dualId) {
-    drawArmAndGun(ctx, dualId, 0, -5 + breathe, aimAngle + 0.05, facing, backArmCol, recoilAnim * 0.7, 0.94, elapsed, muzzleFlash);
-  } else if (!isOneHand && weaponId) {
+  const wpnStats = WEAPONS[renderWeaponId];
+  const isOneHand = !renderDualId && wpnStats && (wpnStats.dualWield || renderWeaponId === 'machete' || renderWeaponId === 'riot');
+  if (renderDualId) {
+    drawArmAndGun(ctx, renderDualId, 0, -5 + breathe, aimAngle + 0.05, facing, backArmCol, recoilAnim * 0.7, 0.94, elapsed, muzzleFlash);
+  } else if (!isOneHand && renderWeaponId) {
     ctx.save();
     ctx.translate(0, -3 + breathe);
     ctx.rotate(aimAngle);
@@ -9125,8 +9274,10 @@ function drawCommandoFigure(ctx, opts) {
   drawCommandoHead(ctx, facing, breathe, suit, avatar, elapsed);
 
   // Primary Arm + Weapon
-  if (weaponId) {
-    drawArmAndGun(ctx, weaponId, 0, -2 + breathe, aimAngle, facing, armCol, recoilAnim, 1.0, elapsed, muzzleFlash);
+  if (renderWeaponId) {
+    drawArmAndGun(ctx, renderWeaponId, 0, -2 + breathe, aimAngle, facing, armCol, recoilAnim, 1.0, elapsed, muzzleFlash);
+  } else if (!renderDualId) {
+    drawUnarmedArm(ctx, facing, 1, armCol, stridePhase, speedRatio, grounded);
   }
 
   // Melee slash arc
@@ -9268,15 +9419,35 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
   ctx.translate(-kick * 4, 0);
   ctx.scale(scale, scale);
 
-  ctx.strokeStyle = '#12151b';
-  ctx.lineWidth = 7.6;
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const sleeve = ctx.createLinearGradient(-10, -6, 8, 3);
+  sleeve.addColorStop(0, 'rgba(255,255,255,0.18)');
+  sleeve.addColorStop(0.35, armColor);
+  sleeve.addColorStop(1, 'rgba(0,0,0,0.2)');
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.moveTo(-2, 0);
-  ctx.lineTo(8, 3);
+  ctx.moveTo(-10, -5.5);
+  ctx.quadraticCurveTo(-7, -2.6, -3, -1.2);
+  ctx.lineTo(7.5, 2.8);
   ctx.stroke();
-  ctx.strokeStyle = armColor;
-  ctx.lineWidth = 4.6;
+  ctx.strokeStyle = sleeve;
+  ctx.lineWidth = 5.2;
+  ctx.stroke();
+
+  ctx.fillStyle = sleeve;
+  ctx.strokeStyle = '#12151b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(-9.1, -5, 3.2, 2.8, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 0.9;
+  ctx.beginPath();
+  ctx.moveTo(-10, -6.2);
+  ctx.quadraticCurveTo(-7, -3.4, -3.5, -2.1);
   ctx.stroke();
 
   // Tactical elbow/wrist cuff + fingerless combat glove
@@ -9288,7 +9459,15 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#d4a373';
-  ctx.fillRect(9.2, 1.5, 2.2, 2.6);
+  ctx.beginPath();
+  ctx.ellipse(9.6, 2.7, 1.4, 1.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.lineWidth = 0.65;
+  ctx.beginPath();
+  ctx.moveTo(9, 1.8);
+  ctx.lineTo(9.9, 1.8);
+  ctx.stroke();
 
   drawDetailedWeapon(ctx, weaponId, {
     ox: 0,
@@ -11067,17 +11246,28 @@ class GameRenderer {
   }
 
   drawParallaxPyramids(ctx, w, h, scrollX, color) {
-    ctx.fillStyle = color;
     for (let i = -1; i < 4; i++) {
       const px = ((i * 420 - (scrollX % 420)) + 420) % 1680 - 220;
       const base = h * 0.72;
       const size = 145 + ((i + 4) % 2) * 55;
+      const face = ctx.createLinearGradient(px - size, base - size, px + size, base);
+      face.addColorStop(0, 'rgba(255,255,255,0.12)');
+      face.addColorStop(0.52, color);
+      face.addColorStop(1, 'rgba(0,0,0,0.14)');
+      ctx.fillStyle = face;
       ctx.beginPath();
       ctx.moveTo(px - size, base);
       ctx.lineTo(px, base - size * 0.78);
       ctx.lineTo(px + size, base);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px - size * 0.72, base - size * 0.03);
+      ctx.lineTo(px, base - size * 0.78);
+      ctx.lineTo(px + size * 0.28, base - size * 0.03);
+      ctx.stroke();
     }
   }
 
@@ -11093,6 +11283,15 @@ class GameRenderer {
     ctx.lineTo(w, h);
     ctx.closePath();
     ctx.fill();
+    ctx.save();
+    ctx.clip();
+    const depth = ctx.createLinearGradient(0, baseY - amp, 0, h);
+    depth.addColorStop(0, 'rgba(255,255,255,0.10)');
+    depth.addColorStop(0.42, 'rgba(255,255,255,0.025)');
+    depth.addColorStop(1, 'rgba(0,0,0,0.15)');
+    ctx.fillStyle = depth;
+    ctx.fillRect(0, baseY - amp, w, h - baseY + amp);
+    ctx.restore();
   }
 
   drawRadar(ctx, game, rx, ry) {
@@ -15199,7 +15398,8 @@ function renderAvatarGrid() {
       grounded: true,
       elapsed: 0.4,
       avatar: tempAvatar,
-      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' || activeAvatarTab === 'rig' ? 'uzi' : null,
+      weaponId: null,
+      selectionPreview: true,
     });
     g.restore();
 
@@ -15384,7 +15584,8 @@ function renderLobbyPreviews(elapsed) {
         maxFuel: 100,
         elapsed,
         avatar: profile.avatar,
-        weaponId: starterId,
+        weaponId: null,
+        selectionPreview: true,
       });
     });
   } else if (activeScreen === 'play') {

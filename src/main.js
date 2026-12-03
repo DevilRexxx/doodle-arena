@@ -463,7 +463,8 @@ function renderAvatarGrid() {
       grounded: true,
       elapsed: 0.4,
       avatar: tempAvatar,
-      weaponId: activeAvatarTab === 'suit' || activeAvatarTab === 'pack' || activeAvatarTab === 'rig' ? 'uzi' : null,
+      weaponId: null,
+      selectionPreview: true,
     });
     g.restore();
 
@@ -648,7 +649,8 @@ function renderLobbyPreviews(elapsed) {
         maxFuel: 100,
         elapsed,
         avatar: profile.avatar,
-        weaponId: starterId,
+        weaponId: null,
+        selectionPreview: true,
       });
     });
   } else if (activeScreen === 'play') {
