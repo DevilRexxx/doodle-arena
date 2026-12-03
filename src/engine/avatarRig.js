@@ -285,6 +285,10 @@ export function computeAvatarLayout(cfg, state = {}) {
   const torsoTopY = torsoBottomY - torso.h;
   const headNeckY = torsoTopY + joints.headOverlap;
   const shoulderY = torsoTopY + torso.h * joints.shoulderInset;
+  // Joint spreads live in torso-width units so a skin drawn at any source
+  // resolution keeps the same shoulder/hip width in the shared local space.
+  const hipSpread = torso.w * joints.hipSpread;
+  const shoulderSpread = torso.w * joints.shoulderSpread;
 
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
   const stridePhase = grounded && state.walkPhase != null
@@ -310,7 +314,7 @@ export function computeAvatarLayout(cfg, state = {}) {
   const p = cfg.parts;
   const legLeft = {
     key: 'legLeft',
-    x: -joints.hipSpread + (p.legLeft.offsetX || 0),
+    x: (-hipSpread + (p.legLeft.offsetX || 0)) * facing,
     y: hipY + (p.legLeft.offsetY || 0),
     rotation: (p.legLeft.rotation || 0) + legLeftSwing * facing,
     scaleX: facing * legL.scale,
@@ -323,7 +327,7 @@ export function computeAvatarLayout(cfg, state = {}) {
   };
   const legRight = {
     key: 'legRight',
-    x: joints.hipSpread + (p.legRight.offsetX || 0),
+    x: (hipSpread + (p.legRight.offsetX || 0)) * facing,
     y: hipY + (p.legRight.offsetY || 0),
     rotation: (p.legRight.rotation || 0) + legRightSwing * facing,
     scaleX: facing * legR.scale,
@@ -405,23 +409,71 @@ export function computeAvatarLayout(cfg, state = {}) {
   };
 
   const armBackPos = {
-    x: -joints.shoulderSpread + (p.armBack.offsetX || 0),
+    x: (-shoulderSpread + (p.armBack.offsetX || 0)) * facing,
     y: shoulderY + (p.armBack.offsetY || 0) + breathe * 0.25,
   };
   const armFrontPos = {
-    x: joints.shoulderSpread + (p.armFront.offsetX || 0),
+    x: (shoulderSpread + (p.armFront.offsetX || 0)) * facing,
     y: shoulderY + (p.armFront.offsetY || 0) + breathe * 0.25,
   };
-  const backArm = armHand(p.armBack, armB, armBackPos, armSwing * facing);
   const frontArm = armHand(p.armFront, armF, armFrontPos);
+  const frontHand = { x: frontArm.x, y: frontArm.y };
+
+  const weaponPart = {
+    key: 'weapon',
+    x: frontHand.x + (p.weapon.offsetX || 0),
+    y: frontHand.y + (p.weapon.offsetY || 0),
+    rotation: aim + (p.weapon.rotation || 0),
+    scaleX: weapon.scale,
+    scaleY: facing * weapon.scale,
+    pivotX: p.weapon.pivotX,
+    pivotY: p.weapon.pivotY,
+    w: weapon.w,
+    h: weapon.h,
+    src: p.weapon.src,
+  };
+
+  // The far arm is the support hand. Even when the aim sweeps up or down it
+  // should stay on the weapon instead of pointing along the barrel and leaving
+  // a floating fist next to the head. The artwork arms are shorter than a real
+  // two-handed rifle reach, so the support hand sits just behind the trigger
+  // hand and the arm is allowed a small stretch. The hand is always placed at
+  // the arm's actual tip, so it can never detach from the sleeve.
+  const SUPPORT_HAND_AHEAD = 4.5; // local px in front of the trigger hand
+  const SUPPORT_MAX_STRETCH = 1.16;
+  let backArmRot;
+  let backArmScale = 1;
+  let backHand;
+  if (state.dualId) {
+    const backArm = armHand(p.armBack, armB, armBackPos, armSwing * facing);
+    backArmRot = backArm.rot;
+    backHand = { x: backArm.x, y: backArm.y };
+  } else {
+    const grip = {
+      x: weaponPart.x + Math.cos(aim) * SUPPORT_HAND_AHEAD,
+      y: weaponPart.y + Math.sin(aim) * SUPPORT_HAND_AHEAD,
+    };
+    const dx = grip.x - armBackPos.x;
+    const dy = grip.y - armBackPos.y;
+    const reachTarget = Math.hypot(dx, dy) || 1;
+    const a = armBase(p.armBack, armB);
+    const reachArt = Math.hypot(a.lx, a.ly) || 1;
+    const reachClamped = Math.max(reachArt * 0.86, Math.min(reachArt * SUPPORT_MAX_STRETCH, reachTarget));
+    backArmScale = reachClamped / reachArt;
+    backArmRot = Math.atan2(dy, dx) - a.base;
+    backHand = {
+      x: armBackPos.x + (dx / reachTarget) * reachClamped,
+      y: armBackPos.y + (dy / reachTarget) * reachClamped,
+    };
+  }
 
   const armBack = {
     key: 'armBack',
     x: armBackPos.x,
     y: armBackPos.y,
-    rotation: backArm.rot,
-    scaleX: facing * armB.scale,
-    scaleY: armB.scale,
+    rotation: backArmRot,
+    scaleX: facing * armB.scale * backArmScale,
+    scaleY: armB.scale * backArmScale,
     pivotX: p.armBack.pivotX,
     pivotY: p.armBack.pivotY,
     w: armB.w,
@@ -442,23 +494,6 @@ export function computeAvatarLayout(cfg, state = {}) {
     src: p.armFront.src,
   };
 
-  const backHand = { x: backArm.x, y: backArm.y };
-  const frontHand = { x: frontArm.x, y: frontArm.y };
-
-  const weaponPart = {
-    key: 'weapon',
-    x: frontHand.x + (p.weapon.offsetX || 0),
-    y: frontHand.y + (p.weapon.offsetY || 0),
-    rotation: aim + (p.weapon.rotation || 0),
-    scaleX: weapon.scale,
-    scaleY: facing * weapon.scale,
-    pivotX: p.weapon.pivotX,
-    pivotY: p.weapon.pivotY,
-    w: weapon.w,
-    h: weapon.h,
-    src: p.weapon.src,
-  };
-
   const dualWeapon = {
     key: 'dualWeapon',
     x: backHand.x + (p.weapon.offsetX || 0),
@@ -474,12 +509,11 @@ export function computeAvatarLayout(cfg, state = {}) {
   };
 
   // Draw order: back arm/weapon -> far leg -> near leg -> torso -> head ->
-  // front arm -> weapon. The near leg is the one on the camera side.
-  const farLeg = facing >= 0 ? legLeft : legRight;
-  const nearLeg = facing >= 0 ? legRight : legLeft;
+  // front arm -> weapon. Positions are mirrored by `facing`, so the far leg is
+  // always the left part and the near leg always the right part.
   const order = [jetpackPart, armBack];
   if (state.dualId) order.push(dualWeapon);
-  order.push(farLeg, nearLeg, torsoPart, headPart, armFront, weaponPart);
+  order.push(legLeft, legRight, torsoPart, headPart, armFront, weaponPart);
 
   const m = resolveMuzzleOffset(cfg, {
     useSkinWeapon: Boolean(state.useSkinWeapon || state.avatar?.useSkinWeapon),

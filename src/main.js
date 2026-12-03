@@ -24,8 +24,11 @@ import {
   AVATAR_SKINS,
   CLASSIC_SKIN_ID,
   getAvatarSkin,
+  resolveSkinConfig,
 } from './config/avatarSkins.js';
 import {
+  computeAvatarLayout,
+  getRigOverrides,
   isAvatarRigReady,
   loadRigOverrides,
   preloadAvatarSkin,
@@ -252,6 +255,46 @@ let studioAimAngle = -0.05;
 let studioTestJet = false;
 let rigPreviewRetry = null;
 
+// The studio preview frames the whole character, not just the body: when the
+// aim sweeps up/left the weapon would otherwise leave the 230x175 canvas, so
+// gently pan (and only shrink when necessary) to keep the gun in frame.
+const studioCam = { s: 2.05, tx: 115, ty: 104 };
+function updateStudioCamera(aim, jet) {
+  const rigId = profile.avatar?.rig;
+  let target = { s: 2.05, tx: 115, ty: jet ? 92 : 104 };
+  if (rigId && isAvatarRigReady(rigId)) {
+    const cfg = resolveSkinConfig(rigId, getRigOverrides(rigId));
+    if (cfg) {
+      const layout = computeAvatarLayout(cfg, {
+        aimAngle: aim,
+        vx: 0,
+        grounded: !jet,
+        elapsed: 0,
+      });
+      const headH = cfg.parts.head.h * cfg.baseScale * (cfg.parts.head.scale || 1);
+      const headTop = layout.headNeckY - headH;
+      const mz = layout.muzzle;
+      const minX = Math.min(-16, mz.x - 6);
+      const maxX = Math.max(16, mz.x + 6);
+      const minY = Math.min(headTop - 2, mz.y - 6);
+      const maxY = Math.max(28, mz.y + 6);
+      const pad = 8;
+      const halfW = Math.max(Math.abs(minX), Math.abs(maxX));
+      let s = 2.05;
+      // Allow a small pan before shrinking the character.
+      if (halfW * s > 115 - pad) s = Math.min(s, (115 - pad + 18) / halfW);
+      s = Math.max(1.1, Math.min(s, (175 - 2 * pad) / (maxY - minY)));
+      const tx = Math.max(pad - s * minX, Math.min(230 - pad - s * maxX, 115));
+      const ty = Math.max(pad - s * minY, Math.min(175 - pad - s * maxY, jet ? 92 : 104));
+      target = { s, tx, ty };
+    }
+  }
+  const k = 0.22;
+  studioCam.s += (target.s - studioCam.s) * k;
+  studioCam.tx += (target.tx - studioCam.tx) * k;
+  studioCam.ty += (target.ty - studioCam.ty) * k;
+}
+
 document.getElementById('btnTestJet').addEventListener('click', (e) => {
   studioTestJet = !studioTestJet;
   e.currentTarget.textContent = studioTestJet ? '🔥 Jet: ON' : '🔥 Jet Flame';
@@ -403,8 +446,11 @@ function renderAvatarGrid() {
       tempAvatar.hat = 'none';
     }
     g.save();
-    const zoom = (activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18 : 0.92;
-    const offsetY = zoom > 1 ? 48 : 34;
+    // PNG rig bodies are ~76 local px tall, so they need a wider thumbnail
+    // framing than the shorter vector commando. Classic keeps the old zoom.
+    const rigCard = activeAvatarTab === 'rig' && item.id !== CLASSIC_SKIN_ID;
+    const zoom = rigCard ? 0.6 : ((activeAvatarTab === 'hat' || activeAvatarTab === 'eyewear' || activeAvatarTab === 'beard' || activeAvatarTab === 'hair') ? 1.18 : 0.92);
+    const offsetY = rigCard ? 35 : (zoom > 1 ? 48 : 34);
     g.translate(34, offsetY);
     g.scale(zoom, zoom);
     drawCommandoFigure(g, {
@@ -584,9 +630,11 @@ function renderLobbyPreviews(elapsed) {
       });
     });
   } else if (activeScreen === 'avatar') {
+    updateStudioCamera(studioAimAngle, studioTestJet);
     drawHiDpi(avatarStudioCanvas, 230, 175, (sc) => {
-      sc.translate(115, studioTestJet ? 92 + Math.sin(elapsed * 5) * 4 : 104);
-      sc.scale(2.05, 2.05);
+      const bob = studioTestJet ? Math.sin(elapsed * 5) * 4 : 0;
+      sc.translate(studioCam.tx, studioCam.ty + bob);
+      sc.scale(studioCam.s, studioCam.s);
       drawCommandoFigure(sc, {
         x: 0,
         y: 0,
