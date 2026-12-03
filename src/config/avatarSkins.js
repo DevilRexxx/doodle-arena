@@ -66,6 +66,7 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/soldier/armFront.png', w: 169, h: 180 },
       weapon: { src: 'assets/custom/avatar/soldier/weapon.png', w: 390, h: 152 },
     },
+    // Soldier is the default, so no overrides needed. (এটি আগে থেকেই ঠিক আছে)
   },
   army: {
     id: 'army',
@@ -81,6 +82,18 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/army/armFront.png', w: 113, h: 155 },
       weapon: { src: 'assets/custom/avatar/army/weapon.png', w: 194, h: 79 },
     },
+    overrides: {
+      baseScale: 0.85, 
+      joints: { footY: 24, hipSpread: 2.5, torsoOverlap: 4, headOverlap: 3 },
+      parts: {
+        head: { pivotY: 0.85, offsetY: 1 },
+        torso: { pivotY: 0.88 },
+        armFront: { pivotX: 0.30, pivotY: 0.15 },
+        armBack: { pivotX: 0.30, pivotY: 0.15 },
+        legLeft: { pivotY: 0.10 },
+        legRight: { pivotY: 0.10 }
+      }
+    }
   },
   swat: {
     id: 'swat',
@@ -96,6 +109,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/swat/armFront.png', w: 111, h: 118 },
       weapon: { src: 'assets/custom/avatar/swat/weapon.png', w: 197, h: 83 },
     },
+    overrides: {
+      joints: { footY: 25, hipSpread: 2.5, torsoOverlap: 3 },
+      parts: { head: { pivotY: 0.88 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.35 } }
+    }
   },
   ghost: {
     id: 'ghost',
@@ -111,6 +128,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/ghost/armFront.png', w: 115, h: 121 },
       weapon: { src: 'assets/custom/avatar/ghost/weapon.png', w: 212, h: 86 },
     },
+    overrides: {
+      joints: { footY: 25, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.88 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.35 } }
+    }
   },
   cowboy: {
     id: 'cowboy',
@@ -126,6 +147,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/cowboy/armFront.png', w: 90, h: 205 },
       weapon: { src: 'assets/custom/avatar/cowboy/weapon.png', w: 208, h: 87 },
     },
+    overrides: {
+      joints: { footY: 24, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85, offsetY: 1 }, torso: { pivotY: 0.90 } }
+    }
   },
   ninja: {
     id: 'ninja',
@@ -141,6 +166,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/ninja/armFront.png', w: 89, h: 204 },
       weapon: { src: 'assets/custom/avatar/ninja/weapon.png', w: 215, h: 87 },
     },
+    overrides: {
+      joints: { footY: 25, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
   santa: {
     id: 'santa',
@@ -156,6 +185,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/santa/armFront.png', w: 101, h: 197 },
       weapon: { src: 'assets/custom/avatar/santa/weapon.png', w: 235, h: 97 },
     },
+    overrides: {
+      joints: { footY: 26, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.86 }, torso: { pivotY: 0.90 } }
+    }
   },
   pirate: {
     id: 'pirate',
@@ -171,6 +204,18 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/pirate/armFront.png', w: 118, h: 193 },
       weapon: { src: 'assets/custom/avatar/pirate/weapon.png', w: 236, h: 98 },
     },
+    overrides: {
+      baseScale: 1.05, 
+      joints: { footY: 22, hipSpread: 2, torsoOverlap: 5, headOverlap: 4 },
+      parts: {
+        head: { pivotY: 0.80, offsetY: 2 },
+        torso: { pivotY: 0.85 },
+        armFront: { pivotX: 0.40, pivotY: 0.15 },
+        armBack: { pivotX: 0.40, pivotY: 0.15 },
+        legLeft: { pivotY: 0.10 },
+        legRight: { pivotY: 0.10 }
+      }
+    }
   },
   india: {
     id: 'india',
@@ -186,6 +231,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/india/armFront.png', w: 128, h: 186 },
       weapon: { src: 'assets/custom/avatar/india/weapon.png', w: 237, h: 99 },
     },
+    overrides: {
+      joints: { footY: 25, hipSpread: 2.5, torsoOverlap: 3 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 }, armFront: { pivotX: 0.40 } }
+    }
   },
   wolf: {
     id: 'wolf',
@@ -201,6 +250,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/wolf/armFront.png', w: 105, h: 175 },
       weapon: { src: 'assets/custom/avatar/wolf/weapon.png', w: 228, h: 94 },
     },
+    overrides: {
+      joints: { footY: 24, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
   tiger: {
     id: 'tiger',
@@ -216,6 +269,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/tiger/armFront.png', w: 109, h: 168 },
       weapon: { src: 'assets/custom/avatar/tiger/weapon.png', w: 223, h: 88 },
     },
+    overrides: {
+      joints: { footY: 23, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
   dino: {
     id: 'dino',
@@ -231,6 +288,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/dino/armFront.png', w: 105, h: 170 },
       weapon: { src: 'assets/custom/avatar/dino/weapon.png', w: 223, h: 89 },
     },
+    overrides: {
+      joints: { footY: 23, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
   panda: {
     id: 'panda',
@@ -246,6 +307,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/panda/armFront.png', w: 105, h: 181 },
       weapon: { src: 'assets/custom/avatar/panda/weapon.png', w: 228, h: 94 },
     },
+    overrides: {
+      joints: { footY: 24, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
   zombie: {
     id: 'zombie',
@@ -261,6 +326,10 @@ export const AVATAR_SKINS = {
       armFront: { src: 'assets/custom/avatar/zombie/armFront.png', w: 88, h: 103 },
       weapon: { src: 'assets/custom/avatar/zombie/weapon.png', w: 390, h: 152 },
     },
+    overrides: {
+      joints: { footY: 25, hipSpread: 2.5 },
+      parts: { head: { pivotY: 0.85 }, torso: { pivotY: 0.90 } }
+    }
   },
 };
 
@@ -308,4 +377,3 @@ export function resolveSkinConfig(skinId, overrides = null) {
   }
   return cfg;
 }
-
