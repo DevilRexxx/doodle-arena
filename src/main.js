@@ -958,13 +958,13 @@ function updateHud(info) {
           </div>`;
         }
         return `<div class="kill-item pubg art ev-${ev.key}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
-          <span class="kf-main" style="background-image:url('assets/custom/killfeed/bar-${ev.key}.png')">
+          <img class="kf-full" src="assets/custom/killfeed/${ev.key}.png" alt="${ev.label}" draggable="false" />
+          <span class="kf-main">
             <span class="${killerCls}">${escapeHtml(parts.killer)}</span>
             <span class="kf-weapon">${weaponSvg}</span>
             <span class="kf-arrow">›</span>
             <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
           </span>
-          <img class="kf-art-badge" src="assets/custom/killfeed/badge-${ev.key}.png" alt="${ev.label}" draggable="false" />
         </div>`;
       })
       .join('');
