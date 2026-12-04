@@ -2446,130 +2446,148 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   text-align: right;
 }
 
-/* ==================== PUBG-STYLE KILL FEED ==================== */
+/* ==================== KILL FEED — ARCADE MILITARY BANNERS ==================== */
 .kill-feed {
-  max-width: 300px;
-  align-items: flex-start;
+  position: absolute;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 57vw);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 4px;
-  perspective: 500px;
+  pointer-events: none;
+  z-index: 4;
 }
 
-.kill-item.pubg {
+.kill-item.pubg.art {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 7px;
+  align-items: stretch;
+  width: 100%;
+  height: 46px;
+  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
+  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
+}
+
+/* Left banner is the supplied art; names and weapon are overlaid live. */
+.kf-main {
+  position: relative;
+  flex: 1 1 auto;
   min-width: 0;
-  max-width: 300px;
-  padding: 4px 12px 4px 10px;
-  border-left: 3px solid #fbbf24;
-  border-radius: 4px;
-  overflow: hidden;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
-  background:
-    linear-gradient(100deg, rgba(24, 32, 41, 0.98) 0%, rgba(9, 12, 16, 0.93) 58%, rgba(15, 20, 26, 0.97) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
-    0 3px 10px rgba(0, 0, 0, 0.5);
-  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 4px 0 27px;
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 100% 100%;
 }
 
-/* Moving light sweep across the row when it appears. */
-.kill-item.pubg::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 28%, rgba(255, 255, 255, 0.16) 46%, transparent 64%);
-  transform: translateX(-130%);
-  animation: kf-sweep 0.55s ease-out 0.04s both;
+
+.kf-art-badge {
+  flex: 0 0 auto;
+  height: 100%;
+  width: auto;
+  max-width: 48%;
+  margin-left: -16px;
+  object-fit: contain;
+  object-position: right center;
+  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.45));
+  animation: kf-event-pop 0.3s cubic-bezier(0.2, 1.2, 0.35, 1) 0.05s both;
+  user-select: none;
 }
-
-/* Angled amber accent line on the top edge. */
-.kill-item.pubg::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 72%;
-  height: 1.5px;
-  pointer-events: none;
-  background: linear-gradient(90deg, #fbbf24, rgba(251, 191, 36, 0));
-  opacity: 0.85;
-}
-
-.kill-item.pubg.env { border-left-color: #94a3b8; }
-.kill-item.pubg.env::after { background: linear-gradient(90deg, #94a3b8, rgba(148, 163, 184, 0)); }
-
-.kill-item.pubg.mine {
-  border-left-color: #fbbf24;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    0 0 0 1px rgba(251, 191, 36, 0.42),
-    0 0 16px rgba(251, 191, 36, 0.3),
-    0 3px 10px rgba(0, 0, 0, 0.5);
-  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-self-pulse 0.9s ease-out 0.3s 1;
-}
-
-.kill-item.pubg.down {
-  border-left-color: #ef4444;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 0 0 1px rgba(239, 68, 68, 0.4),
-    0 0 16px rgba(239, 68, 68, 0.28),
-    0 3px 10px rgba(0, 0, 0, 0.5);
-  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-down-pulse 0.9s ease-out 0.3s 1;
-}
-
-.kill-item.pubg.down::after { background: linear-gradient(90deg, #ef4444, rgba(239, 68, 68, 0)); }
 
 .kf-name {
   position: relative;
   z-index: 1;
-  font-size: 10.5px;
-  font-weight: 900;
-  letter-spacing: 0.35px;
-  line-height: 1.2;
-  max-width: 96px;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-style: italic;
+  font-size: 12.5px;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  text-transform: uppercase;
+  max-width: 46%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 1px #000, 0 0 5px rgba(0, 0, 0, 0.8);
 }
 
-.kf-name.killer { color: #f8fafc; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
-.kf-name.victim { color: #b6c2d1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
-.kf-name.is-me { color: #fbbf24; text-shadow: 0 0 9px rgba(251, 191, 36, 0.55), 0 1px 2px rgba(0, 0, 0, 0.8); }
-.kill-item.pubg.down .kf-name.is-me { color: #f87171; text-shadow: 0 0 9px rgba(239, 68, 68, 0.5), 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kf-name.killer { color: #3dd9ff; }
+.kf-name.victim { color: #ff2f4f; flex: 1 1 auto; max-width: none; text-align: left; }
+
+.kf-name.is-me {
+  color: #ffd34d;
+  text-shadow: 0 0 8px rgba(251, 191, 36, 0.8), 0 1px 1px #000;
+}
 
 .kf-weapon {
   position: relative;
   z-index: 1;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 17px;
   display: grid;
   place-items: center;
-  width: 21px;
-  height: 21px;
+  color: #f7fbff;
+  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px rgba(140, 225, 255, 0.45));
+}
+
+.kf-weapon svg { width: 26px; height: 17px; display: block; }
+
+.kf-arrow {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
-  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-  background: linear-gradient(155deg, #46330d 0%, #1b222a 55%, #0c1015 100%);
-  box-shadow: inset 0 0 0 1.5px rgba(251, 191, 36, 0.62);
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  color: #b7e9ff;
+  margin-top: -1px;
+  text-shadow: 0 1px 2px #000;
 }
 
-.kf-weapon::before {
-  content: '';
-  position: absolute;
-  inset: 2px;
-  clip-path: inherit;
-  background: radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.22), rgba(0, 0, 0, 0) 70%);
+/* Plain rows (zone / blast / environmental) keep a compact text pill. */
+.kill-item.pubg.plain {
+  width: auto;
+  max-width: 100%;
+  height: 26px;
+  align-self: center;
+  align-items: center;
+  padding: 0 13px;
+  border-radius: 3px;
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  background: linear-gradient(180deg, rgba(9, 20, 33, 0.96), rgba(4, 9, 16, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.5);
+  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
 }
 
-.kf-weapon img {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 3px rgba(251, 191, 36, 0.35));
-  animation: kf-ico-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.06s both;
+.kf-plain-text {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-style: italic;
+  font-size: 12px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  color: #cfe9ff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* Self highlight pulses. */
+.kill-item.pubg.art.mine {
+  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
+  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both, kf-self-pulse 0.9s ease-out 0.3s 1;
+}
+
+.kill-item.pubg.art.down {
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.6)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
+  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both, kf-down-pulse 0.9s ease-out 0.3s 1;
 }
 
 /* Screen-edge confirmation flash when you kill or get killed. */
@@ -2582,41 +2600,35 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 .kill-flash.show.mine {
-  animation: kf-flash-mine 0.42s ease-out;
-  box-shadow: inset 0 0 110px rgba(251, 191, 36, 0.24), inset 0 0 24px rgba(251, 191, 36, 0.18);
+  animation: kf-flash-mine 0.46s ease-out;
+  box-shadow: inset 0 0 120px rgba(251, 191, 36, 0.26), inset 0 0 26px rgba(251, 191, 36, 0.2);
 }
 
 .kill-flash.show.down {
-  animation: kf-flash-down 0.55s ease-out;
-  box-shadow: inset 0 0 130px rgba(239, 68, 68, 0.34), inset 0 0 30px rgba(239, 68, 68, 0.2);
+  animation: kf-flash-down 0.58s ease-out;
+  box-shadow: inset 0 0 140px rgba(239, 68, 68, 0.36), inset 0 0 32px rgba(239, 68, 68, 0.22);
 }
 
-@keyframes kf-pubg-in {
-  from { opacity: 0; transform: translateX(-16px) scale(0.94); }
-  60% { opacity: 1; }
+@keyframes kf-row-in {
+  from { opacity: 0; transform: translateX(-24px) scale(0.96); }
   to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-@keyframes kf-sweep {
-  from { transform: translateX(-130%); }
-  to { transform: translateX(130%); }
-}
-
-@keyframes kf-ico-pop {
-  from { opacity: 0; transform: scale(0.4) rotate(-20deg); }
-  to { opacity: 1; transform: scale(1) rotate(0deg); }
+@keyframes kf-event-pop {
+  from { opacity: 0; transform: translateX(18px) scale(0.86); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
 }
 
 @keyframes kf-self-pulse {
-  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 6px rgba(251, 191, 36, 0.25), 0 3px 10px rgba(0, 0, 0, 0.5); }
-  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.7), 0 0 22px rgba(251, 191, 36, 0.5), 0 3px 10px rgba(0, 0, 0, 0.5); }
-  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 16px rgba(251, 191, 36, 0.3), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  0% { filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.3)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
+  40% { filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.85)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
+  100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
 }
 
 @keyframes kf-down-pulse {
-  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 6px rgba(239, 68, 68, 0.2), 0 3px 10px rgba(0, 0, 0, 0.5); }
-  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.72), 0 0 22px rgba(239, 68, 68, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5); }
-  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 16px rgba(239, 68, 68, 0.28), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  0% { filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.3)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
+  40% { filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
+  100% { filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.6)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
 }
 
 @keyframes kf-flash-mine {
@@ -2629,6 +2641,23 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   0% { opacity: 0; }
   12% { opacity: 1; }
   100% { opacity: 0; }
+}
+
+@media (max-width: 900px) {
+  .kill-feed { width: min(500px, 56vw); }
+  .kf-name { font-size: 11px; }
+}
+
+@media (max-width: 760px) {
+  .kill-feed { top: 78px; width: 56vw; gap: 3px; }
+  .kill-item.pubg.art { height: 38px; }
+  .kf-main { padding: 0 3px 0 24px; gap: 4px; }
+  .kf-name { font-size: 10.5px; }
+  .kf-weapon, .kf-weapon svg { width: 25px; height: 16px; }
+  .kf-arrow { font-size: 13px; }
+  .kf-art-badge { margin-left: -12px; max-width: 59%; }
+  .kill-item.pubg.plain { height: 23px; }
+  .kf-plain-text { font-size: 10.5px; }
 }
 
 </style>
@@ -11256,6 +11285,9 @@ class GameEngine {
       streak: 0,
       lastHitBy: null,
       lastHitWeapon: null,
+      lastKilledById: null,
+      multiKillCount: 0,
+      lastKillAt: -999,
       ai: null,
     };
   }
@@ -12106,7 +12138,7 @@ class GameEngine {
         if (soldierHit) {
           hitX = soldierHit.x;
           hitY = soldierHit.y;
-          this.damageSoldier(soldierHit.soldier, st.damage, s, wpn.id, ang);
+          this.damageSoldier(soldierHit.soldier, st.damage, s, wpn.id, ang, false, soldierHit.y);
         } else if (wallHit) {
           this.spawnWallSparks(hitX, hitY, wallHit.nx, wallHit.ny);
         }
@@ -12299,7 +12331,7 @@ class GameEngine {
         const hit = this.raycastSoldiers(p.prevX, p.prevY, p.x, p.y, p.ownerId);
         if (hit) {
           const owner = this.soldiers.find((s) => s.id === p.ownerId);
-          this.damageSoldier(hit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx));
+          this.damageSoldier(hit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx), false, hit.y);
           this.projectiles.splice(i, 1);
         }
         continue;
@@ -12319,7 +12351,7 @@ class GameEngine {
         } else if (p.kind === 'emp') {
           this.triggerEmp(sHit.x, sHit.y, 95, p.damage, owner);
         } else {
-          this.damageSoldier(sHit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx));
+          this.damageSoldier(sHit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx), false, sHit.y);
         }
         this.projectiles.splice(i, 1);
         continue;
@@ -12500,7 +12532,7 @@ class GameEngine {
     }
   }
 
-  damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false) {
+  damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false, hitY = null) {
     if (!target.alive) return;
     if (target.isPlayer && this.mods.godMode) {
       target.hp = target.maxHp;
@@ -12551,7 +12583,8 @@ class GameEngine {
     this.spawnFloatText(target.x + (Math.random() - 0.5) * 14, target.y - 28, `-${amount}`, target.isPlayer ? '#ff5959' : '#ffd147');
 
     if (target.hp <= 0) {
-      this.killSoldier(target, attacker, weaponId);
+      const headshot = hitY != null && hitY <= target.y - 14;
+      this.killSoldier(target, attacker, weaponId, { headshot });
     }
   }
 
@@ -12567,7 +12600,8 @@ class GameEngine {
     if (this.killFeed.length > 5) this.killFeed.pop();
   }
 
-  killSoldier(victim, killer, weaponId) {
+  killSoldier(victim, killer, weaponId, meta = {}) {
+    const headshot = Boolean(meta.headshot);
     victim.alive = false;
     victim.hp = 0;
     victim.deaths++;
@@ -12598,13 +12632,34 @@ class GameEngine {
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
-      if (!this.firstBloodDone) {
+      const now = this.elapsed;
+      if (now - (killer.lastKillAt ?? -999) <= 3.0) {
+        killer.multiKillCount = (killer.multiKillCount || 0) + 1;
+      } else {
+        killer.multiKillCount = 1;
+      }
+      killer.lastKillAt = now;
+
+      const firstBlood = !this.firstBloodDone;
+      if (firstBlood) {
         this.firstBloodDone = true;
         if (killer.isPlayer) this.streakBanner = { text: 'FIRST BLOOD!', life: 2.0 };
       } else if (killer.isPlayer && killer.streak >= 2) {
         const titles = { 2: 'DOUBLE KILL!', 3: 'TRIPLE KILL!', 4: 'ULTRA KILL!', 5: 'RAMPAGE!' };
         this.streakBanner = { text: titles[killer.streak] || 'UNSTOPPABLE!', life: 2.0 };
       }
+      const revenge = killer.lastKilledById != null && killer.lastKilledById === victim.id;
+      if (revenge) killer.lastKilledById = null;
+      victim.lastKilledById = killer.id;
+
+      let event = 'kill';
+      if (firstBlood) event = 'firstblood';
+      else if (revenge) event = 'revenge';
+      else if (killer.multiKillCount >= 4) event = 'multi';
+      else if (killer.multiKillCount === 3) event = 'triple';
+      else if (killer.multiKillCount === 2) event = 'double';
+      else if (headshot) event = 'headshot';
+
       if (this.mode === 'survival' && !victim.isPlayer) {
         this.waveKills++;
       }
@@ -12613,12 +12668,15 @@ class GameEngine {
         killer: killer.name,
         weapon: weaponId || '',
         victim: victim.name,
+        event,
+        multi: killer.multiKillCount,
+        headshot,
         text: `${killer.name} [${wName}] ${victim.name}`,
       });
     } else if (weaponId === 'outofbounds') {
-      this.pushKillFeed({ killer: '', weapon: 'outofbounds', victim: victim.name, text: `${victim.name} left combat zone` });
+      this.pushKillFeed({ killer: '', weapon: 'outofbounds', victim: victim.name, event: 'zone', text: `${victim.name} left combat zone` });
     } else {
-      this.pushKillFeed({ killer: '', weapon: weaponId || 'explosion', victim: victim.name, text: `${victim.name} blew up` });
+      this.pushKillFeed({ killer: '', weapon: weaponId || 'explosion', victim: victim.name, event: 'blast', text: `${victim.name} blew up` });
     }
 
     if (killer && killer.isPlayer && !victim.isPlayer) {
@@ -15073,7 +15131,7 @@ function updateHud(info) {
   }
 
   const feedSig = info.killFeed
-    .map((k) => `${k.killer || ''}|${k.weapon || ''}|${k.victim || ''}|${k.text || ''}`)
+    .map((k) => `${k.killer || ''}|${k.weapon || ''}|${k.victim || ''}|${k.event || ''}|${k.multi || 0}|${k.headshot ? 1 : 0}|${k.text || ''}`)
     .join('~');
   if (feedSig !== killFeedSignature) {
     killFeedSignature = feedSig;
@@ -15084,13 +15142,24 @@ function updateHud(info) {
         const env = !parts.killer;
         const mine = parts.killer === myName && parts.victim !== myName;
         const down = parts.victim === myName;
-        const icon = killFeedIcon(k.weapon);
+        const ev = killEventMeta(k);
+        const weaponSvg = killWeaponSvg(k.weapon);
         const killerCls = `kf-name killer${parts.killer === myName ? ' is-me' : ''}`;
         const victimCls = `kf-name victim${down ? ' is-me' : ''}`;
-        return `<div class="kill-item pubg${env ? ' env' : ''}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
-          ${parts.killer ? `<span class="${killerCls}">${escapeHtml(parts.killer)}</span>` : ''}
-          <span class="kf-weapon"><img src="assets/custom/icons/${icon}.png" alt="" /></span>
-          <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
+        const isArt = !env && ART_EVENTS.has(ev.key);
+        if (!isArt) {
+          return `<div class="kill-item pubg plain${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
+            <span class="kf-plain-text">${escapeHtml(k.text || parts.victim)}</span>
+          </div>`;
+        }
+        return `<div class="kill-item pubg art ev-${ev.key}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
+          <span class="kf-main" style="background-image:url('assets/custom/killfeed/bar-${ev.key}.png')">
+            <span class="${killerCls}">${escapeHtml(parts.killer)}</span>
+            <span class="kf-weapon">${weaponSvg}</span>
+            <span class="kf-arrow">›</span>
+            <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
+          </span>
+          <img class="kf-art-badge" src="assets/custom/killfeed/badge-${ev.key}.png" alt="${ev.label}" draggable="false" />
         </div>`;
       })
       .join('');
@@ -15137,19 +15206,54 @@ function killFeedParts(entry) {
   return { killer: '', victim: text };
 }
 
-function killFeedIcon(weaponId) {
-  if (!weaponId) return 'skull';
-  if (weaponId === 'outofbounds') return 'warning_yellow';
-  if (weaponId === 'airstrike') return 'rocket';
+// ---------- Kill feed art (reference: arcade military kill banner) ----------
+const KF_WEAPON_SVG = {
+  rifle: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 7l8-2v7H1zM9 5h20v9H9zM29 7h21v3H29zM11 14h4l-1 5h-3zM17 14h6l-2 6h-5zM22 3h8v2h-8z"/></svg>',
+  sniper: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 8l7-2v6H1zM8 6h18v8H8zM26 8h24v2H26zM12 14h4l-1 5h-3zM18 14h5l-2 6h-4zM14 3h14v2H14zM18 1h6v2h-6z"/></svg>',
+  smg: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M3 7l6-2v6H3zM9 5h18v9H9zM27 8h11v2H27zM12 14h4l-1 5h-3zM17 14h5l-2 6h-4zM22 3h7v2h-7z"/></svg>',
+  shotgun: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 8l7-2v6H1zM8 6h14v8H8zM22 7h28v2H22zM22 10h28v2H22zM11 14h4l-1 5h-3zM17 14h4l-1 5h-3z"/></svg>',
+  pistol: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M14 5h22v6H14zM36 7h8v3h-8zM15 11h8l-3 9h-6zM11 5h4v6h-4z"/></svg>',
+  launcher: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M4 7h34v6H4zM38 5h9v10h-9zM10 13h6v5h-6zM20 13h6v5h-6zM9 4h5v3H9z"/></svg>',
+  melee: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M4 12l22-8 6 4-22 9zM24 15l5-2 10 5-3 2z"/></svg>',
+  nade: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M20 4h12v2H20zM22 2h8v2h-8zM18 6h16c2 0 3 1 3 3v5c0 2-1 3-3 3H18c-2 0-3-1-3-3V9c0-2 1-3 3-3zM14 12h4v2h-4z"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L1 21h22z"/><path fill="#0b0f14" d="M11 8h2v7h-2zM11 17h2v2h-2z"/></svg>',
+};
+
+const ART_EVENTS = new Set(['kill', 'headshot', 'double', 'triple', 'multi', 'revenge', 'firstblood']);
+const EVENT_LABELS = {
+  kill: 'KILL!',
+  headshot: 'HEADSHOT!',
+  double: 'DOUBLE KILL!',
+  triple: 'TRIPLE KILL!',
+  multi: 'MULTI KILL!',
+  revenge: 'REVENGE!',
+  firstblood: 'FIRST BLOOD!',
+  zone: 'ZONE!',
+  blast: 'BLAST!',
+  eliminated: 'ELIMINATED!',
+};
+
+function killWeaponSvg(weaponId) {
+  if (!weaponId) return KF_WEAPON_SVG.rifle;
+  if (weaponId === 'outofbounds') return KF_WEAPON_SVG.alert;
+  if (weaponId === 'airstrike') return KF_WEAPON_SVG.launcher;
   const category = WEAPONS[weaponId]?.category;
-  if (category === 'nade') return 'grenade';
-  if (category === 'launcher') return 'rocket';
-  if (category === 'sniper') return 'crosshair';
-  if (category === 'melee') return 'crosshair_small';
-  if (category === 'pistol') return 'bullet';
-  if (category === 'special') return 'star';
-  if (category === 'shotgun') return 'crosshair_small';
-  return 'bullet';
+  if (category === 'nade') return KF_WEAPON_SVG.nade;
+  if (category === 'launcher') return KF_WEAPON_SVG.launcher;
+  if (category === 'sniper') return KF_WEAPON_SVG.sniper;
+  if (category === 'melee') return KF_WEAPON_SVG.melee;
+  if (category === 'pistol') return KF_WEAPON_SVG.pistol;
+  if (category === 'shotgun') return KF_WEAPON_SVG.shotgun;
+  if (category === 'smg') return KF_WEAPON_SVG.smg;
+  return KF_WEAPON_SVG.rifle;
+}
+
+function killEventMeta(entry) {
+  let key = entry?.event;
+  if (!key) key = entry?.killer ? 'kill' : 'eliminated';
+  if (key === 'kill' && entry?.headshot) key = 'headshot';
+  if (!EVENT_LABELS[key]) key = 'kill';
+  return { key, label: EVENT_LABELS[key] };
 }
 
 function handleMatchEnd(summary) {

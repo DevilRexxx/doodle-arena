@@ -936,7 +936,7 @@ function updateHud(info) {
   }
 
   const feedSig = info.killFeed
-    .map((k) => `${k.killer || ''}|${k.weapon || ''}|${k.victim || ''}|${k.text || ''}`)
+    .map((k) => `${k.killer || ''}|${k.weapon || ''}|${k.victim || ''}|${k.event || ''}|${k.multi || 0}|${k.headshot ? 1 : 0}|${k.text || ''}`)
     .join('~');
   if (feedSig !== killFeedSignature) {
     killFeedSignature = feedSig;
@@ -947,13 +947,24 @@ function updateHud(info) {
         const env = !parts.killer;
         const mine = parts.killer === myName && parts.victim !== myName;
         const down = parts.victim === myName;
-        const icon = killFeedIcon(k.weapon);
+        const ev = killEventMeta(k);
+        const weaponSvg = killWeaponSvg(k.weapon);
         const killerCls = `kf-name killer${parts.killer === myName ? ' is-me' : ''}`;
         const victimCls = `kf-name victim${down ? ' is-me' : ''}`;
-        return `<div class="kill-item pubg${env ? ' env' : ''}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
-          ${parts.killer ? `<span class="${killerCls}">${escapeHtml(parts.killer)}</span>` : ''}
-          <span class="kf-weapon"><img src="assets/custom/icons/${icon}.png" alt="" /></span>
-          <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
+        const isArt = !env && ART_EVENTS.has(ev.key);
+        if (!isArt) {
+          return `<div class="kill-item pubg plain${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
+            <span class="kf-plain-text">${escapeHtml(k.text || parts.victim)}</span>
+          </div>`;
+        }
+        return `<div class="kill-item pubg art ev-${ev.key}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
+          <span class="kf-main" style="background-image:url('assets/custom/killfeed/bar-${ev.key}.png')">
+            <span class="${killerCls}">${escapeHtml(parts.killer)}</span>
+            <span class="kf-weapon">${weaponSvg}</span>
+            <span class="kf-arrow">›</span>
+            <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
+          </span>
+          <img class="kf-art-badge" src="assets/custom/killfeed/badge-${ev.key}.png" alt="${ev.label}" draggable="false" />
         </div>`;
       })
       .join('');
@@ -1000,19 +1011,54 @@ function killFeedParts(entry) {
   return { killer: '', victim: text };
 }
 
-function killFeedIcon(weaponId) {
-  if (!weaponId) return 'skull';
-  if (weaponId === 'outofbounds') return 'warning_yellow';
-  if (weaponId === 'airstrike') return 'rocket';
+// ---------- Kill feed art (reference: arcade military kill banner) ----------
+const KF_WEAPON_SVG = {
+  rifle: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 7l8-2v7H1zM9 5h20v9H9zM29 7h21v3H29zM11 14h4l-1 5h-3zM17 14h6l-2 6h-5zM22 3h8v2h-8z"/></svg>',
+  sniper: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 8l7-2v6H1zM8 6h18v8H8zM26 8h24v2H26zM12 14h4l-1 5h-3zM18 14h5l-2 6h-4zM14 3h14v2H14zM18 1h6v2h-6z"/></svg>',
+  smg: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M3 7l6-2v6H3zM9 5h18v9H9zM27 8h11v2H27zM12 14h4l-1 5h-3zM17 14h5l-2 6h-4zM22 3h7v2h-7z"/></svg>',
+  shotgun: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M1 8l7-2v6H1zM8 6h14v8H8zM22 7h28v2H22zM22 10h28v2H22zM11 14h4l-1 5h-3zM17 14h4l-1 5h-3z"/></svg>',
+  pistol: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M14 5h22v6H14zM36 7h8v3h-8zM15 11h8l-3 9h-6zM11 5h4v6h-4z"/></svg>',
+  launcher: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M4 7h34v6H4zM38 5h9v10h-9zM10 13h6v5h-6zM20 13h6v5h-6zM9 4h5v3H9z"/></svg>',
+  melee: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M4 12l22-8 6 4-22 9zM24 15l5-2 10 5-3 2z"/></svg>',
+  nade: '<svg viewBox="0 0 52 20" aria-hidden="true"><path fill="currentColor" d="M20 4h12v2H20zM22 2h8v2h-8zM18 6h16c2 0 3 1 3 3v5c0 2-1 3-3 3H18c-2 0-3-1-3-3V9c0-2 1-3 3-3zM14 12h4v2h-4z"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2L1 21h22z"/><path fill="#0b0f14" d="M11 8h2v7h-2zM11 17h2v2h-2z"/></svg>',
+};
+
+const ART_EVENTS = new Set(['kill', 'headshot', 'double', 'triple', 'multi', 'revenge', 'firstblood']);
+const EVENT_LABELS = {
+  kill: 'KILL!',
+  headshot: 'HEADSHOT!',
+  double: 'DOUBLE KILL!',
+  triple: 'TRIPLE KILL!',
+  multi: 'MULTI KILL!',
+  revenge: 'REVENGE!',
+  firstblood: 'FIRST BLOOD!',
+  zone: 'ZONE!',
+  blast: 'BLAST!',
+  eliminated: 'ELIMINATED!',
+};
+
+function killWeaponSvg(weaponId) {
+  if (!weaponId) return KF_WEAPON_SVG.rifle;
+  if (weaponId === 'outofbounds') return KF_WEAPON_SVG.alert;
+  if (weaponId === 'airstrike') return KF_WEAPON_SVG.launcher;
   const category = WEAPONS[weaponId]?.category;
-  if (category === 'nade') return 'grenade';
-  if (category === 'launcher') return 'rocket';
-  if (category === 'sniper') return 'crosshair';
-  if (category === 'melee') return 'crosshair_small';
-  if (category === 'pistol') return 'bullet';
-  if (category === 'special') return 'star';
-  if (category === 'shotgun') return 'crosshair_small';
-  return 'bullet';
+  if (category === 'nade') return KF_WEAPON_SVG.nade;
+  if (category === 'launcher') return KF_WEAPON_SVG.launcher;
+  if (category === 'sniper') return KF_WEAPON_SVG.sniper;
+  if (category === 'melee') return KF_WEAPON_SVG.melee;
+  if (category === 'pistol') return KF_WEAPON_SVG.pistol;
+  if (category === 'shotgun') return KF_WEAPON_SVG.shotgun;
+  if (category === 'smg') return KF_WEAPON_SVG.smg;
+  return KF_WEAPON_SVG.rifle;
+}
+
+function killEventMeta(entry) {
+  let key = entry?.event;
+  if (!key) key = entry?.killer ? 'kill' : 'eliminated';
+  if (key === 'kill' && entry?.headshot) key = 'headshot';
+  if (!EVENT_LABELS[key]) key = 'kill';
+  return { key, label: EVENT_LABELS[key] };
 }
 
 function handleMatchEnd(summary) {

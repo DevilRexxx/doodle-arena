@@ -519,6 +519,9 @@ export class GameEngine {
       streak: 0,
       lastHitBy: null,
       lastHitWeapon: null,
+      lastKilledById: null,
+      multiKillCount: 0,
+      lastKillAt: -999,
       ai: null,
     };
   }
@@ -1369,7 +1372,7 @@ export class GameEngine {
         if (soldierHit) {
           hitX = soldierHit.x;
           hitY = soldierHit.y;
-          this.damageSoldier(soldierHit.soldier, st.damage, s, wpn.id, ang);
+          this.damageSoldier(soldierHit.soldier, st.damage, s, wpn.id, ang, false, soldierHit.y);
         } else if (wallHit) {
           this.spawnWallSparks(hitX, hitY, wallHit.nx, wallHit.ny);
         }
@@ -1562,7 +1565,7 @@ export class GameEngine {
         const hit = this.raycastSoldiers(p.prevX, p.prevY, p.x, p.y, p.ownerId);
         if (hit) {
           const owner = this.soldiers.find((s) => s.id === p.ownerId);
-          this.damageSoldier(hit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx));
+          this.damageSoldier(hit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx), false, hit.y);
           this.projectiles.splice(i, 1);
         }
         continue;
@@ -1582,7 +1585,7 @@ export class GameEngine {
         } else if (p.kind === 'emp') {
           this.triggerEmp(sHit.x, sHit.y, 95, p.damage, owner);
         } else {
-          this.damageSoldier(sHit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx));
+          this.damageSoldier(sHit.soldier, p.damage, owner, p.weaponId, Math.atan2(p.vy, p.vx), false, sHit.y);
         }
         this.projectiles.splice(i, 1);
         continue;
@@ -1763,7 +1766,7 @@ export class GameEngine {
     }
   }
 
-  damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false) {
+  damageSoldier(target, amount, attacker, weaponId, hitAngle, bypassShield = false, hitY = null) {
     if (!target.alive) return;
     if (target.isPlayer && this.mods.godMode) {
       target.hp = target.maxHp;
@@ -1814,7 +1817,8 @@ export class GameEngine {
     this.spawnFloatText(target.x + (Math.random() - 0.5) * 14, target.y - 28, `-${amount}`, target.isPlayer ? '#ff5959' : '#ffd147');
 
     if (target.hp <= 0) {
-      this.killSoldier(target, attacker, weaponId);
+      const headshot = hitY != null && hitY <= target.y - 14;
+      this.killSoldier(target, attacker, weaponId, { headshot });
     }
   }
 
@@ -1830,7 +1834,8 @@ export class GameEngine {
     if (this.killFeed.length > 5) this.killFeed.pop();
   }
 
-  killSoldier(victim, killer, weaponId) {
+  killSoldier(victim, killer, weaponId, meta = {}) {
+    const headshot = Boolean(meta.headshot);
     victim.alive = false;
     victim.hp = 0;
     victim.deaths++;
@@ -1861,13 +1866,34 @@ export class GameEngine {
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
-      if (!this.firstBloodDone) {
+      const now = this.elapsed;
+      if (now - (killer.lastKillAt ?? -999) <= 3.0) {
+        killer.multiKillCount = (killer.multiKillCount || 0) + 1;
+      } else {
+        killer.multiKillCount = 1;
+      }
+      killer.lastKillAt = now;
+
+      const firstBlood = !this.firstBloodDone;
+      if (firstBlood) {
         this.firstBloodDone = true;
         if (killer.isPlayer) this.streakBanner = { text: 'FIRST BLOOD!', life: 2.0 };
       } else if (killer.isPlayer && killer.streak >= 2) {
         const titles = { 2: 'DOUBLE KILL!', 3: 'TRIPLE KILL!', 4: 'ULTRA KILL!', 5: 'RAMPAGE!' };
         this.streakBanner = { text: titles[killer.streak] || 'UNSTOPPABLE!', life: 2.0 };
       }
+      const revenge = killer.lastKilledById != null && killer.lastKilledById === victim.id;
+      if (revenge) killer.lastKilledById = null;
+      victim.lastKilledById = killer.id;
+
+      let event = 'kill';
+      if (firstBlood) event = 'firstblood';
+      else if (revenge) event = 'revenge';
+      else if (killer.multiKillCount >= 4) event = 'multi';
+      else if (killer.multiKillCount === 3) event = 'triple';
+      else if (killer.multiKillCount === 2) event = 'double';
+      else if (headshot) event = 'headshot';
+
       if (this.mode === 'survival' && !victim.isPlayer) {
         this.waveKills++;
       }
@@ -1876,12 +1902,15 @@ export class GameEngine {
         killer: killer.name,
         weapon: weaponId || '',
         victim: victim.name,
+        event,
+        multi: killer.multiKillCount,
+        headshot,
         text: `${killer.name} [${wName}] ${victim.name}`,
       });
     } else if (weaponId === 'outofbounds') {
-      this.pushKillFeed({ killer: '', weapon: 'outofbounds', victim: victim.name, text: `${victim.name} left combat zone` });
+      this.pushKillFeed({ killer: '', weapon: 'outofbounds', victim: victim.name, event: 'zone', text: `${victim.name} left combat zone` });
     } else {
-      this.pushKillFeed({ killer: '', weapon: weaponId || 'explosion', victim: victim.name, text: `${victim.name} blew up` });
+      this.pushKillFeed({ killer: '', weapon: weaponId || 'explosion', victim: victim.name, event: 'blast', text: `${victim.name} blew up` });
     }
 
     if (killer && killer.isPlayer && !victim.isPlayer) {
