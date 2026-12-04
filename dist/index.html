@@ -12655,15 +12655,71 @@ class RoomNetwork {
         audio = document.createElement('audio');
         audio.autoplay = true;
         audio.playsInline = true;
+        audio.setAttribute('playsinline', '');
+        audio.setAttribute('autoplay', '');
+        audio.volume = 1;
+        audio.style.display = 'none';
+        // Attach to the document: some mobile WebViews only play media that is
+        // part of the DOM, even when the element is hidden.
+        document.body?.appendChild(audio);
         this.remoteAudioEls.set(key, audio);
       }
       audio.srcObject = stream;
       audio.play?.().catch(() => {});
+      if (!this._audioUnlockBound) {
+        this._audioUnlockBound = true;
+        // If autoplay was blocked, resume on the next user tap anywhere.
+        const unlock = () => {
+          for (const el of this.remoteAudioEls.values()) el.play?.().catch(() => {});
+        };
+        document.addEventListener('pointerdown', unlock, { once: true });
+        document.addEventListener('touchstart', unlock, { once: true });
+      }
     };
     if (this.micStream) {
+      const senders = pc.getSenders();
       for (const tr of this.micStream.getAudioTracks()) {
-        pc.addTrack(tr, this.micStream);
+        if (!senders.some((s) => s.track === tr)) pc.addTrack(tr, this.micStream);
       }
+    }
+  }
+
+  async _renegotiatePeer(peer) {
+    if (!peer?.pc || !this.micStream) return;
+    const pc = peer.pc;
+    // An SDP answer cannot add a media section that the offer did not have.
+    // When the host enabled its mic before a client joined, the client's
+    // offer contained no audio m-line, so re-offer from the host once the
+    // P2P channel is open to actually carry the mic track.
+    if (pc.signalingState !== 'stable' || peer._renegotiating) {
+      // A mic toggle can happen while the initial offer/answer is still in
+      // flight. Retry as soon as the connection is stable again instead of
+      // silently dropping the audio track.
+      if (!peer._renegoRetry) {
+        peer._renegoRetry = true;
+        const onStable = () => {
+          if (pc.signalingState !== 'stable') return;
+          pc.removeEventListener('signalingstatechange', onStable);
+          peer._renegoRetry = false;
+          if (this.micEnabled) this._renegotiatePeer(peer);
+        };
+        pc.addEventListener('signalingstatechange', onStable);
+      }
+      return;
+    }
+    peer._renegotiating = true;
+    try {
+      const offer = await pc.createOffer();
+      if (pc.signalingState !== 'stable') return;
+      await pc.setLocalDescription(offer);
+      if (this.mode === 'online' && this.mqtt?.connected) {
+        this.mqtt.publish(`da/room/v1/${this.roomCode}/dn/${peer.peerId}`, {
+          type: 'reoffer',
+          sdp: pc.localDescription,
+        });
+      }
+    } catch { /* ignore */ } finally {
+      peer._renegotiating = false;
     }
   }
 
@@ -12678,31 +12734,49 @@ class RoomNetwork {
       return false;
     }
     if (!this.micStream) {
-      this.micStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      });
-      const attachAndRenegotiate = async (pc, isHostSide, peerId) => {
+      try {
+        this.micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+      } catch {
+        // Some Android WebViews reject unknown audio constraints. Retry with
+        // the simplest possible request before giving up on voice chat.
+        this.micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      const addMicTracks = (pc) => {
         if (!pc) return;
+        const senders = pc.getSenders();
         for (const tr of this.micStream.getAudioTracks()) {
-          pc.addTrack(tr, this.micStream);
+          if (!senders.some((s) => s.track === tr)) pc.addTrack(tr, this.micStream);
         }
+      };
+      const offerToHost = async (pc) => {
+        if (!pc) return;
         try {
           const offer = await pc.createOffer();
+          if (pc.signalingState !== 'stable') return;
           await pc.setLocalDescription(offer);
           if (this.mode === 'online' && this.mqtt?.connected) {
-            if (isHostSide) {
-              this.mqtt.publish(`da/room/v1/${this.roomCode}/dn/${peerId}`, { type: 'reoffer', sdp: pc.localDescription });
-            } else {
-              this._sendToHostOnline({ type: 'offer', peerId: this.localPeerId, name: this.localProfile.name, avatar: this.localProfile.avatar, sdp: pc.localDescription });
-            }
+            this._sendToHostOnline({ type: 'offer', peerId: this.localPeerId, name: this.localProfile.name, avatar: this.localProfile.avatar, sdp: pc.localDescription });
           }
         } catch { /* ignore */ }
       };
       if (this.role === 'client' && this.hostPc) {
-        await attachAndRenegotiate(this.hostPc, false, null);
+        addMicTracks(this.hostPc);
+        if (this.hostPc.signalingState === 'stable') {
+          await offerToHost(this.hostPc);
+        } else {
+          const onStable = () => {
+            if (this.hostPc?.signalingState !== 'stable') return;
+            this.hostPc.removeEventListener('signalingstatechange', onStable);
+            offerToHost(this.hostPc);
+          };
+          this.hostPc.addEventListener('signalingstatechange', onStable);
+        }
       } else if (this.role === 'host') {
         for (const p of this.peers.values()) {
-          await attachAndRenegotiate(p.pc, true, p.peerId);
+          addMicTracks(p.pc);
+          await this._renegotiatePeer(p);
         }
       }
     } else {
@@ -12761,7 +12835,7 @@ class RoomNetwork {
 
   // ==================== 1. ONLINE PERSONAL SERVER (6-CHAR ROOM CODE) ====================
   async hostOnlineRoom(code, profile, roomConfig) {
-    this.disconnect();
+    this.disconnect({ keepMic: true });
     this.mode = 'online';
     this.role = 'host';
     this.roomCode = (code || randomRoomCode()).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || randomRoomCode();
@@ -12804,7 +12878,7 @@ class RoomNetwork {
   }
 
   async joinOnlineRoom(code, profile) {
-    this.disconnect();
+    this.disconnect({ keepMic: true });
     this.mode = 'online';
     this.role = 'client';
     this.roomCode = (code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -12923,11 +12997,15 @@ class RoomNetwork {
         peer.pc = pc;
         if (isNew) {
           this._bindRemoteVoice(pc, peer.peerId);
+          pc.onnegotiationneeded = () => {
+            if (this.micEnabled && peer.dc?.readyState === 'open') this._renegotiatePeer(peer);
+          };
           pc.ondatachannel = (ev) => {
             peer.dc = ev.channel;
             ev.channel.onopen = () => {
               peer.via = 'P2P';
               this.emitRoster();
+              if (this.micEnabled) this._renegotiatePeer(peer);
             };
             ev.channel.onmessage = (mEv) => {
               try { this._hostHandleGameplayMsg(peer.peerId, JSON.parse(mEv.data)); } catch { /* ignore */ }
@@ -12955,6 +13033,19 @@ class RoomNetwork {
       return;
     }
 
+    if (msg.type === 'answer') {
+      // Renegotiation answers (e.g. the host enabling its mic after the
+      // client joined) must be applied to the peer connection, otherwise it
+      // stays in "have-local-offer" and the new audio track never flows.
+      const peer = this.peers.get(msg.peerId);
+      if (peer?.pc && msg.sdp) {
+        try {
+          await peer.pc.setRemoteDescription(msg.sdp);
+        } catch { /* ignore stale answer */ }
+      }
+      return;
+    }
+
     if (msg.type === 'ice') {
       const peer = this.peers.get(msg.peerId);
       if (peer?.pc && msg.cand) {
@@ -12971,7 +13062,7 @@ class RoomNetwork {
   // ==================== 2. PERSONAL LAN / WI-FI ROOM ====================
   // 2A. Offline Direct Wi-Fi / Hotspot WebRTC Invite Code (0 internet needed!)
   async hostLanDirect(profile, roomConfig) {
-    this.disconnect();
+    this.disconnect({ keepMic: true });
     if (typeof RTCPeerConnection === 'undefined') {
       throw new Error('WebRTC unavailable on this browser');
     }
@@ -12985,6 +13076,7 @@ class RoomNetwork {
     const pendingPeerId = 'lan_' + Math.random().toString(36).slice(2, 7);
     const dc = pc.createDataChannel('game', { ordered: false, maxRetransmits: 0 });
     this._lanPending = { peerId: pendingPeerId, pc, dc };
+    this._bindRemoteVoice(pc, pendingPeerId);
 
     dc.onopen = () => {
       const peer = this._upsertPeer(pendingPeerId, 'LAN Friend', {}, 'LAN P2P');
@@ -13028,7 +13120,7 @@ class RoomNetwork {
   }
 
   async joinLanDirect(inviteToken, profile) {
-    this.disconnect();
+    this.disconnect({ keepMic: true });
     if (typeof RTCPeerConnection === 'undefined') {
       throw new Error('WebRTC unavailable on this browser');
     }
@@ -13041,6 +13133,7 @@ class RoomNetwork {
 
     const pc = new RTCPeerConnection(ICE_LAN);
     this.hostPc = pc;
+    this._bindRemoteVoice(pc, 'host');
     pc.ondatachannel = (ev) => {
       this.hostDc = ev.channel;
       this.hostVia = 'LAN P2P';
@@ -13073,7 +13166,7 @@ class RoomNetwork {
 
   // 2B. Local Wi-Fi Relay Server (ws://192.168.x.x:8765) OR Same-Device Multi-Tab BroadcastChannel
   async connectLanRelay(wsUrl, role, roomCode, profile, roomConfig) {
-    this.disconnect();
+    this.disconnect({ keepMic: true });
     this.mode = 'lan-ws';
     this.role = role;
     this.roomCode = (roomCode || randomRoomCode()).toUpperCase();
@@ -13334,7 +13427,8 @@ class RoomNetwork {
     }
   }
 
-  disconnect() {
+  disconnect(opts = {}) {
+    const keepMic = Boolean(opts.keepMic);
     if (this.hbTimer) {
       clearInterval(this.hbTimer);
       this.hbTimer = null;
@@ -13366,15 +13460,16 @@ class RoomNetwork {
       try { this.bc.close(); } catch { /* ignore */ }
       this.bc = null;
     }
-    if (this.micStream) {
+    if (this.micStream && !keepMic) {
       for (const tr of this.micStream.getTracks()) tr.stop();
       this.micStream = null;
+      this.micEnabled = false;
     }
-    this.micEnabled = false;
     for (const audio of this.remoteAudioEls.values()) {
       try { audio.pause(); audio.srcObject = null; } catch { /* ignore */ }
     }
     this.remoteAudioEls.clear();
+    this._audioUnlockBound = false;
     this.mode = null;
     this.role = null;
     this._waitJoinResolve = null;
