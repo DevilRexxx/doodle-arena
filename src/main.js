@@ -82,6 +82,19 @@ const DEFAULT_PROFILE = {
   xp: 0,
   kills: 0,
   matches: 0,
+  coins: 0,
+  stats: {
+    kills: 0,
+    deaths: 0,
+    wins: 0,
+    matches: 0,
+    bestKills: 0,
+    survivalBest: 0,
+    xpEarned: 0,
+  },
+  history: [],
+  missions: { date: '', list: [] },
+  achievements: [],
   starter: 'uzi',
   mods: {
     unlimitedAmmo: true,
@@ -163,6 +176,13 @@ function loadProfile() {
       mods: mergedMods,
       hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
+      stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 12) : [],
+      missions: parsed.missions && typeof parsed.missions === 'object'
+        ? { date: parsed.missions.date || '', list: Array.isArray(parsed.missions.list) ? parsed.missions.list : [] }
+        : { date: '', list: [] },
+      achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+      coins: Number(parsed.coins) || 0,
     };
   } catch {
     return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
@@ -191,6 +211,213 @@ if (profile.starter && [...starterSelect.options].some((o) => o.value === profil
   starterSelect.value = profile.starter;
 }
 avatarNameInput.value = profile.name || 'Commando';
+
+// ================== DAILY MISSIONS, REWARDS & ACHIEVEMENTS ==================
+const MISSION_POOL = [
+  { id: 'kills',    goals: [8, 12, 20],  coins: 150, xp: 60, text: (g) => `Eliminate ${g} enemies` },
+  { id: 'matches',  goals: [2, 3, 4],    coins: 80,  xp: 40, text: (g) => `Play ${g} matches` },
+  { id: 'wins',     goals: [1, 2],       coins: 220, xp: 90, text: (g) => `Win ${g} match${g > 1 ? 'es' : ''}` },
+  { id: 'xp',       goals: [200, 350, 500], coins: 120, xp: 50, text: (g) => `Earn ${g} XP` },
+  { id: 'wave',     goals: [5, 8, 12],   coins: 160, xp: 70, text: (g) => `Reach Survival wave ${g}` },
+  { id: 'bestKill', goals: [6, 10, 15],  coins: 180, xp: 75, text: (g) => `Get ${g} kills in one match` },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first_blood', name: 'First Blood',   desc: 'Get your first kill',        icon: 'skull',       check: () => (profile.stats.kills || 0) >= 1 },
+  { id: 'centurion',   name: 'Centurion',     desc: 'Reach 100 total kills',      icon: 'crossbones',  check: () => (profile.stats.kills || 0) >= 100 },
+  { id: 'veteran',     name: 'Veteran',       desc: 'Play 25 matches',            icon: 'star',        check: () => (profile.stats.matches || 0) >= 25 },
+  { id: 'champion',    name: 'Champion',      desc: 'Win 10 matches',             icon: 'trophy',      check: () => (profile.stats.wins || 0) >= 10 },
+  { id: 'survivor',    name: 'Survivor',      desc: 'Reach Survival wave 10',     icon: 'shield',      check: () => (profile.stats.survivalBest || 0) >= 10 },
+  { id: 'collector',   name: 'Collector',     desc: 'Earn 1000 coins',            icon: 'star_sq',     check: () => (profile.coins || 0) >= 1000 },
+  { id: 'unstoppable', name: 'Unstoppable',   desc: 'Get 15 kills in one match',  icon: 'rocket',      check: () => (profile.stats.bestKills || 0) >= 15 },
+];
+
+function dayKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function dateSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function makeDailyMissions(date) {
+  const seed = dateSeed(date);
+  const picked = [];
+  const used = new Set();
+  for (let i = 0; picked.length < 3 && i < 24; i++) {
+    const def = MISSION_POOL[(seed + i * 5) % MISSION_POOL.length];
+    if (used.has(def.id)) continue;
+    used.add(def.id);
+    const goal = def.goals[(seed + i * 3) % def.goals.length];
+    picked.push({
+      id: `${def.id}_${goal}`,
+      type: def.id,
+      goal,
+      text: def.text(goal),
+      coins: def.coins,
+      xp: def.xp,
+      progress: 0,
+      claimed: false,
+    });
+  }
+  return picked;
+}
+
+function ensureDailyMissions() {
+  const today = dayKey();
+  if (!profile.missions || profile.missions.date !== today || !profile.missions.list.length) {
+    profile.missions = { date: today, list: makeDailyMissions(today) };
+    saveProfile();
+  }
+  return profile.missions.list;
+}
+
+function addMatchToMissions({ kills, win, wave, xp, bestKills }) {
+  const list = ensureDailyMissions();
+  const completed = [];
+  for (const m of list) {
+    if (m.claimed) continue;
+    const before = m.progress;
+    if (m.type === 'kills') m.progress += kills;
+    else if (m.type === 'matches') m.progress += 1;
+    else if (m.type === 'wins') m.progress += win ? 1 : 0;
+    else if (m.type === 'xp') m.progress += xp;
+    else if (m.type === 'wave') m.progress = Math.max(m.progress, wave);
+    else if (m.type === 'bestKill') m.progress = Math.max(m.progress, bestKills);
+    m.progress = Math.min(m.goal, m.progress);
+    if (before < m.goal && m.progress >= m.goal) completed.push(m.text);
+  }
+  return completed;
+}
+
+function checkAchievements() {
+  const unlocked = [];
+  for (const a of ACHIEVEMENTS) {
+    if (profile.achievements.includes(a.id)) continue;
+    let ok = false;
+    try { ok = a.check(); } catch { ok = false; }
+    if (ok) {
+      profile.achievements.push(a.id);
+      unlocked.push(a.name);
+    }
+  }
+  return unlocked;
+}
+
+let progressToastTimer = null;
+function showProgressToast(text) {
+  let el = document.getElementById('progressToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'progressToast';
+    el.className = 'progress-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(progressToastTimer);
+  progressToastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function renderProgress() {
+  const overlay = document.getElementById('progressOverlay');
+  if (!overlay) return;
+  const list = ensureDailyMissions();
+  const coinEl = document.getElementById('coinVal');
+  if (coinEl) coinEl.textContent = profile.coins || 0;
+
+  const resetEl = document.getElementById('missionResetLabel');
+  if (resetEl) resetEl.textContent = `Resets daily • ${profile.missions.date}`;
+
+  const missionList = document.getElementById('missionList');
+  if (missionList) {
+    missionList.innerHTML = list.map((m) => {
+      const pct = Math.round((m.progress / m.goal) * 100);
+      const done = m.progress >= m.goal;
+      const btn = m.claimed
+        ? '<button class="mission-claim claimed" disabled>CLAIMED</button>'
+        : `<button class="mission-claim" data-claim="${escapeHtml(m.id)}" ${done ? '' : 'disabled'}>${done ? 'CLAIM' : 'LOCKED'}</button>`;
+      return `<div class="mission-item ${done ? 'done' : ''} ${m.claimed ? 'claimed' : ''}">
+        <div class="mission-top"><span class="mission-name">${escapeHtml(m.text)}</span><span class="mission-reward">+${m.coins} 🪙 +${m.xp} XP</span></div>
+        <div class="mission-bar-wrap"><div class="mission-bar" style="width:${pct}%"></div></div>
+        <div class="mission-bottom"><span class="mission-progress">${Math.min(m.progress, m.goal)} / ${m.goal}</span>${btn}</div>
+      </div>`;
+    }).join('');
+  }
+
+  const achList = document.getElementById('achievementList');
+  const achCount = document.getElementById('achCountLabel');
+  if (achCount) achCount.textContent = `${profile.achievements.length} / ${ACHIEVEMENTS.length} unlocked`;
+  if (achList) {
+    achList.innerHTML = ACHIEVEMENTS.map((a) => {
+      const has = profile.achievements.includes(a.id);
+      return `<div class="ach-item ${has ? 'unlocked' : ''}">
+        <img src="assets/custom/icons/${a.icon}.png" alt="" />
+        <span class="ach-txt"><span class="ach-name">${escapeHtml(a.name)}</span><span class="ach-desc">${escapeHtml(a.desc)}</span></span>
+        <span class="ach-lock">${has ? 'UNLOCKED' : 'LOCKED'}</span>
+      </div>`;
+    }).join('');
+  }
+
+  const statsGrid = document.getElementById('statsGrid');
+  if (statsGrid) {
+    const s = profile.stats || {};
+    const kd = s.deaths ? (s.kills / s.deaths).toFixed(2) : (s.kills ? s.kills.toFixed(2) : '0.00');
+    const winRate = s.matches ? Math.round((s.wins / s.matches) * 100) : 0;
+    const boxes = [
+      ['MATCHES', s.matches || 0],
+      ['WINS', s.wins || 0],
+      ['WIN RATE', `${winRate}%`],
+      ['KILLS', s.kills || 0],
+      ['DEATHS', s.deaths || 0],
+      ['K/D', kd],
+      ['BEST KILLS', s.bestKills || 0],
+      ['SURVIVAL', `W${s.survivalBest || 0}`],
+      ['COINS', profile.coins || 0],
+    ];
+    statsGrid.innerHTML = boxes.map(([label, value]) => `<div class="stat-box"><b>${value}</b><span>${label}</span></div>`).join('');
+  }
+
+  const historyList = document.getElementById('historyList');
+  if (historyList) {
+    if (!profile.history.length) {
+      historyList.innerHTML = '<div class="history-row"><span class="history-meta">No matches yet — play one to start your record.</span></div>';
+    } else {
+      historyList.innerHTML = profile.history.map((h) => {
+        const result = h.win ? 'WIN' : (h.mode === 'survival' ? `WAVE ${h.wave || 0}` : 'LOSS');
+        return `<div class="history-row ${h.win ? 'win' : 'loss'}">
+          <span class="history-who">${escapeHtml(h.mode === 'survival' ? 'Survival' : (h.map || 'Arena'))}</span>
+          <span class="history-meta">${escapeHtml(h.date || '')}</span>
+          <span class="history-score">${h.kills}K/${h.deaths}D • ${result}</span>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function claimMission(id) {
+  ensureDailyMissions();
+  const m = profile.missions.list.find((x) => x.id === id);
+  if (!m || m.claimed || m.progress < m.goal) return;
+  m.claimed = true;
+  profile.coins = (profile.coins || 0) + m.coins;
+  profile.xp = (profile.xp || 0) + m.xp;
+  profile.stats.xpEarned = (profile.stats.xpEarned || 0) + m.xp;
+  saveProfile();
+  syncHomeRankCard();
+  renderProgress();
+  showProgressToast(`✔ ${m.text} — +${m.coins} coins, +${m.xp} XP`);
+}
+
+
 
 function syncHomeRankCard() {
   const xp = profile.xp || 0;
@@ -733,24 +960,73 @@ function handleMatchEnd(summary) {
   endOverlay.classList.remove('hidden');
 
   const pKills = game.player?.kills || 0;
-  const gainedXp = pKills * 25 + 30;
+  const pDeaths = game.player?.deaths || 0;
+  const isSurvival = summary.mode === 'survival';
+  const wave = summary.wave || 0;
+  const winner = summary.standings[0];
+  const win = isSurvival ? wave >= 5 : !!winner?.isPlayer;
+
+  const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20;
+  const gainedCoins = pKills * 4 + (isSurvival ? wave * 8 : 0) + (win ? 60 : 15) + 10;
+
   profile.kills = (profile.kills || 0) + pKills;
   profile.matches = (profile.matches || 0) + 1;
   profile.xp = (profile.xp || 0) + gainedXp;
+  profile.coins = (profile.coins || 0) + gainedCoins;
+
+  const s = profile.stats;
+  s.kills += pKills;
+  s.deaths += pDeaths;
+  s.matches += 1;
+  s.wins += win ? 1 : 0;
+  s.xpEarned = (s.xpEarned || 0) + gainedXp;
+  s.bestKills = Math.max(s.bestKills || 0, pKills);
+  if (isSurvival) s.survivalBest = Math.max(s.survivalBest || 0, wave);
+
+  const completedMissions = addMatchToMissions({ kills: pKills, win, wave, xp: gainedXp, bestKills: pKills });
+  const unlocked = checkAchievements();
+
+  profile.history.unshift({
+    date: dayKey(),
+    mode: summary.mode,
+    map: game.map?.name || 'Arena',
+    kills: pKills,
+    deaths: pDeaths,
+    win,
+    wave,
+    xp: gainedXp,
+  });
+  profile.history = profile.history.slice(0, 12);
   saveProfile();
   syncHomeRankCard();
 
-  const winner = summary.standings[0];
-  if (summary.mode === 'survival') {
+  if (isSurvival) {
     document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
-    document.getElementById('endSubtitle').textContent = `Wave ${summary.wave} — ${pKills} Kills (+${gainedXp} XP)`;
+    document.getElementById('endSubtitle').textContent = `Wave ${wave} — ${pKills} Kills (+${gainedXp} XP)`;
   } else {
-    document.getElementById('endTitle').textContent = winner?.isPlayer ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
+    document.getElementById('endTitle').textContent = win ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
+
+  const rewardChips = [
+    `<span class="rw green">+${gainedXp} XP</span>`,
+    `<span class="rw gold">+${gainedCoins} 🪙</span>`,
+  ];
+  if (completedMissions.length) {
+    rewardChips.push(`<span class="rw">🎯 ${completedMissions.length} mission${completedMissions.length > 1 ? 's' : ''} complete — open PROGRESS to claim</span>`);
+  }
+  for (const name of unlocked) {
+    rewardChips.push(`<span class="rw gold">🏅 ${escapeHtml(name)} unlocked</span>`);
+  }
+  const rewardsEl = document.getElementById('endRewards');
+  if (rewardsEl) rewardsEl.innerHTML = rewardChips.join('');
+
   document.getElementById('endTable').innerHTML = summary.standings
-    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(s.name)}</span></span><span>${s.kills} K / ${s.deaths} D</span></div>`)
+    .map((st, idx) => `<div class="end-row ${st.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(st.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(st.name)}</span></span><span>${st.kills} K / ${st.deaths} D</span></div>`)
     .join('');
+
+  if (unlocked.length) showProgressToast(`🏅 Achievement unlocked: ${unlocked.join(', ')}`);
+  if (!document.getElementById('progressOverlay')?.classList.contains('hidden')) renderProgress();
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
@@ -911,29 +1187,6 @@ if (multiNameInput) {
   });
 }
 
-const syncMicButtons = (isLive) => {
-  const bHud = document.getElementById('btnMic');
-  const bMul = document.getElementById('btnMultiMic');
-  if (bHud) {
-    bHud.classList.toggle('live', isLive);
-    bHud.textContent = isLive ? '🎙' : '🎤';
-  }
-  if (bMul) {
-    bMul.classList.toggle('live', isLive);
-    bMul.textContent = isLive ? '🎙 Mic LIVE' : '🎤 Mic OFF';
-  }
-};
-
-const handleToggleMic = async () => {
-  try {
-    const active = await roomNet.toggleMic();
-    syncMicButtons(active);
-  } catch (err) {
-    setMultiStatus(err.message || 'Allow Microphone access to use Voice Chat', 'err');
-  }
-};
-document.getElementById('btnMic')?.addEventListener('click', handleToggleMic);
-document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMic);
 
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
@@ -1355,6 +1608,23 @@ document.getElementById('btnClearBattleMusic')?.addEventListener('click', async 
   await sfx.clearCustomMusic('battle');
   syncCustomMusicLabels();
 });
+document.getElementById('btnProgress')?.addEventListener('click', () => {
+  sfx.ensureContext();
+  sfx.playUiClick();
+  renderProgress();
+  document.getElementById('progressOverlay')?.classList.remove('hidden');
+});
+document.getElementById('btnProgressClose')?.addEventListener('click', () => {
+  document.getElementById('progressOverlay')?.classList.add('hidden');
+});
+document.getElementById('progressOverlay')?.addEventListener('click', (e) => {
+  if (e.target.id === 'progressOverlay') e.target.classList.add('hidden');
+});
+document.getElementById('missionList')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-claim]');
+  if (!btn || btn.disabled) return;
+  claimMission(btn.dataset.claim);
+});
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
@@ -1639,7 +1909,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -1647,7 +1917,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');

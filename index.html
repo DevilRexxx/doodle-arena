@@ -66,7 +66,6 @@
           </div>
           <div class="hud-utils">
             <button id="btnHudChat" class="icon-btn" title="In-Game Chat"><img class="hud-ico" src="assets/custom/icons/mail.png" alt="" /></button>
-            <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
             <button id="btnHudMusic" class="icon-btn" title="Music On/Off"><img class="hud-ico" src="assets/custom/icons/music.png" alt="" /></button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
@@ -192,6 +191,7 @@
           <!-- Top-Right Unified Glass Tools -->
           <div class="home-tools home-tools-glass">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
+            <button id="btnProgress" class="mm-icon-btn" title="Progress, Missions &amp; Stats"><img class="mm-tool-ico" src="assets/custom/icons/trophy.png" alt="" /></button>
             <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout"><img class="mm-tool-ico" src="assets/custom/icons/gear.png" alt="" /></button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off"><img class="mm-tool-ico" src="assets/custom/icons/music.png" alt="" /></button>
@@ -468,10 +468,9 @@
           <!-- Right: Live Room Roster & Match Launch -->
           <div class="multi-right">
             <div class="multi-card">
-              <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
+              <div class="mc-title">🪪 YOUR ROOM NAME</div>
               <div class="mc-row">
                 <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
-                <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
               </div>
             </div>
 
@@ -546,7 +545,7 @@
           <div class="credit-item">
             <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Live WebRTC Voice Chat, and Original Procedural Audio &amp; AI Comic Backdrops.</div>
+            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -678,6 +677,42 @@
       </div>
     </div>
 
+    <!-- Progress, Missions, Stats & Achievements -->
+    <div id="progressOverlay" class="overlay hidden">
+      <div class="panel progress-panel">
+        <div class="progress-head">
+          <div>
+            <h2>PROGRESS &amp; REWARDS</h2>
+            <p class="sub">Daily missions, career stats and achievements</p>
+          </div>
+          <div class="progress-wallet" title="Coins">
+            <img src="assets/custom/icons/star.png" alt="" />
+            <span id="coinVal">0</span>
+            <small>COINS</small>
+          </div>
+          <button id="btnProgressClose" class="btn secondary small">✖ CLOSE</button>
+        </div>
+
+        <div class="progress-cols">
+          <section class="progress-col">
+            <h3 class="progress-h3">🎯 DAILY MISSIONS <span id="missionResetLabel" class="progress-mini"></span></h3>
+            <div id="missionList" class="mission-list"></div>
+
+            <h3 class="progress-h3">🏅 ACHIEVEMENTS <span id="achCountLabel" class="progress-mini"></span></h3>
+            <div id="achievementList" class="ach-list"></div>
+          </section>
+
+          <section class="progress-col">
+            <h3 class="progress-h3">📊 CAREER STATS</h3>
+            <div id="statsGrid" class="stats-grid"></div>
+
+            <h3 class="progress-h3">🕘 RECENT MATCHES</h3>
+            <div id="historyList" class="history-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Overlay (Clean Public Menu) -->
     <div id="pauseOverlay" class="overlay hidden">
       <div class="panel small-panel center">
@@ -700,6 +735,7 @@
       <div class="panel small-panel center">
         <h2 id="endTitle">MATCH COMPLETE</h2>
         <p id="endSubtitle" class="sub"></p>
+        <div id="endRewards" class="end-rewards"></div>
         <div id="endTable" class="end-table"></div>
         <div class="btn-row">
           <button id="btnPlayAgain" class="btn primary">PLAY AGAIN</button>

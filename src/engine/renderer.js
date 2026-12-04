@@ -3008,8 +3008,8 @@ export class GameRenderer {
     const player = game.player;
     drawAimLaser2D(ctx, game, alpha);
 
-    // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
-    if (game.mods?.wallHack && player) {
+    // X-Ray ESP: wall-hack mod or the UAV killstreak reward.
+    if ((game.mods?.wallHack || (player && player.uavTimer > 0)) && player) {
       const px0 = lerpVal(player.prevX ?? player.x, player.x, alpha);
       const py0 = lerpVal(player.prevY ?? player.y, player.y, alpha);
       ctx.save();

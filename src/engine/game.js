@@ -1828,8 +1828,41 @@ export class GameEngine {
     }
     if (this.killFeed.length > 5) this.killFeed.pop();
 
+    if (killer && killer.isPlayer && !victim.isPlayer) {
+      this.awardKillstreak(killer);
+    }
+
     if (this.mode === 'survival' && victim.isPlayer && victim.deaths >= 3) {
       this.finishMatch();
+    }
+  }
+
+  // Killstreak rewards: 4 kills = UAV recon, 7 = airstrike, 10 = field medic.
+  awardKillstreak(killer) {
+    if (this._awardingStreak) return;
+    const streak = killer.streak;
+    const reward = streak === 4 ? 'uav' : streak === 7 ? 'airstrike' : streak === 10 ? 'medic' : null;
+    if (!reward) return;
+
+    this._awardingStreak = true;
+    try {
+      if (reward === 'uav') {
+        killer.uavTimer = 8;
+        this.streakBanner = { text: 'UAV RECON ONLINE', life: 2.2 };
+      } else if (reward === 'airstrike') {
+        this.streakBanner = { text: 'AIRSTRIKE INBOUND!', life: 2.2 };
+        for (const s of this.soldiers) {
+          if (!s.alive || s.isPlayer || s === killer) continue;
+          this.spawnFloatText(s.x, s.y - 40, 'AIRSTRIKE', '#ffd147');
+          this.damageSoldier(s, 42, killer, 'airstrike');
+        }
+      } else if (reward === 'medic') {
+        killer.hp = Math.min(killer.maxHp, killer.hp + 60);
+        killer.streak = 0;
+        this.streakBanner = { text: 'FIELD MEDIC +60 HP', life: 2.2 };
+      }
+    } finally {
+      this._awardingStreak = false;
     }
   }
 
@@ -1890,6 +1923,7 @@ export class GameEngine {
         s.chatTimer -= dt;
         if (s.chatTimer <= 0) s.chatText = null;
       }
+      if (s.uavTimer > 0) s.uavTimer = Math.max(0, s.uavTimer - dt);
     }
     for (let i = this.floatTexts.length - 1; i >= 0; i--) {
       const fn = this.floatTexts[i];
