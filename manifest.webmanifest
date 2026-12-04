@@ -1,7 +1,7 @@
 {
-  "name": "Doodle Arena 2D — Mod Edition",
-  "short_name": "DoodleArena",
-  "description": "Landscape 2D Jetpack Commando Arena Shooter — Clean-Room Mod Edition (Unlimited Ammo, No Reload, Unlimited Nitro, Unlimited Bombs, God Mode, Rapid Fire)",
+  "name": "Mini Military — 2D Tactical Combat",
+  "short_name": "Mini Military",
+  "description": "Landscape 2D tactical arena shooter with online & Wi-Fi PvP, private rooms with custom rules, daily missions, achievements and 28 weapons.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
