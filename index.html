@@ -244,19 +244,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 .hud-nade-canvas { display: block; width: 24px; height: 24px; }
 
-.kill-feed { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-
-.kill-item {
-  background: rgba(16, 20, 24, 0.78);
-  border: 1.5px solid #0e1116;
-  border-radius: 5px;
-  padding: 1px 8px;
-  font-size: 10.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  color: #e2e8f0;
-}
-
 .hud-right-top {
   display: flex;
   flex-direction: column;
@@ -341,7 +328,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   color: #111;
   padding: 6px 16px;
   border-radius: 20px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   cursor: pointer;
 }
@@ -1729,17 +1716,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 0 rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
-/* Kill feed entries glide in with a soft edge */
-.kill-item {
-  animation: feed-in 0.22s ease-out;
-  background: linear-gradient(180deg, rgba(30, 38, 48, 0.94), rgba(12, 16, 22, 0.94));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-@keyframes feed-in {
-  from { opacity: 0; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
 /* Title glow */
 .mm-title {
   background: linear-gradient(180deg, #fff6d8 0%, #ffd166 42%, #f59e0b 100%);
@@ -1970,19 +1946,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 .lb-row.me::before { color: #fbbf24; }
 
-/* ---------- Kill feed ---------- */
-.kill-feed { gap: 3px; }
-.kill-item {
-  border-left: 2px solid rgba(251, 191, 36, 0.85);
-  border-radius: 6px;
-  padding: 3px 10px;
-  font-size: 10.5px;
-  letter-spacing: 0.2px;
-  background: linear-gradient(180deg, rgba(24, 32, 41, 0.97), rgba(8, 11, 16, 0.98));
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
 /* ---------- Bottom chips ---------- */
 .hud-chip {
   border: 1px solid var(--glass-line);
@@ -2103,8 +2066,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   background: #11161d; object-fit: cover; flex-shrink: 0;
 }
 
-.kill-item { display: flex; align-items: center; gap: 6px; }
-.kill-ico { width: 14px; height: 14px; object-fit: contain; flex-shrink: 0; opacity: 0.92; }
 
 .part-card.portrait-card { padding: 5px; gap: 4px; overflow: hidden; }
 .portrait-frame {
@@ -2446,148 +2407,129 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   text-align: right;
 }
 
-/* ==================== KILL FEED — ARCADE MILITARY BANNERS ==================== */
+/* ==================== KILL FEED — SUPPLIED ART ELEMENTS ==================== */
 .kill-feed {
   position: absolute;
-  top: 84px;
+  top: 76px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(520px, 57vw);
+  width: min(430px, 48vw);
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 4px;
+  gap: 3px;
   pointer-events: none;
   z-index: 4;
 }
 
 .kill-item.pubg.art {
   position: relative;
-  display: flex;
-  align-items: stretch;
+  display: block;
   width: 100%;
-  height: 46px;
-  filter: drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
-  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+  animation: kf-row-in 0.22s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
 }
 
-/* Left banner is the supplied art; names and weapon are overlaid live. */
-.kf-main {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 0 4px 0 27px;
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 100% 100%;
-}
-
-
-.kf-art-badge {
-  flex: 0 0 auto;
-  height: 100%;
-  width: auto;
-  max-width: 48%;
-  margin-left: -16px;
-  object-fit: contain;
-  object-position: right center;
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.45));
-  animation: kf-event-pop 0.3s cubic-bezier(0.2, 1.2, 0.35, 1) 0.05s both;
+/* The supplied full banner PNG is the only decoration. */
+.kf-full {
+  display: block;
+  width: 100%;
+  height: auto;
   user-select: none;
 }
+
+/* Live kill data printed on the blank bar area of the art. */
+.kf-main {
+  position: absolute;
+  left: 13.5%;
+  right: 50%;
+  top: 8%;
+  bottom: 8%;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.kill-item.art.ev-kill .kf-main { right: 40%; }
+.kill-item.art.ev-headshot .kf-main { right: 45%; }
+.kill-item.art.ev-multi .kf-main { right: 52%; }
 
 .kf-name {
   position: relative;
   z-index: 1;
   font-family: Impact, 'Arial Black', sans-serif;
   font-style: italic;
-  font-size: 12.5px;
-  letter-spacing: 0.5px;
+  font-size: 10.5px;
+  letter-spacing: 0.3px;
   line-height: 1;
   text-transform: uppercase;
   max-width: 46%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  -webkit-text-stroke: 0.5px rgba(0, 0, 0, 0.85);
-  text-shadow: 0 1px 1px #000, 0 0 5px rgba(0, 0, 0, 0.8);
+  -webkit-text-stroke: 0.6px #000;
+  text-shadow: 1px 0 1px #000, -1px 0 1px #000, 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.85);
 }
 
 .kf-name.killer { color: #3dd9ff; }
-.kf-name.victim { color: #ff2f4f; flex: 1 1 auto; max-width: none; text-align: left; }
-
-.kf-name.is-me {
-  color: #ffd34d;
-  text-shadow: 0 0 8px rgba(251, 191, 36, 0.8), 0 1px 1px #000;
-}
+.kf-name.victim { color: #ff2f4f; flex: 1 1 auto; max-width: none; }
+.kf-name.is-me { color: #ffd34d; text-shadow: 0 0 6px rgba(251, 191, 36, 0.85), 0 1px 1px #000; }
 
 .kf-weapon {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
-  width: 26px;
-  height: 17px;
+  width: 15px;
+  height: 10px;
   display: grid;
   place-items: center;
   color: #f7fbff;
-  filter: drop-shadow(0 1px 1px #000) drop-shadow(0 0 4px rgba(140, 225, 255, 0.45));
+  filter: drop-shadow(0 1px 1px #000);
 }
 
-.kf-weapon svg { width: 26px; height: 17px; display: block; }
+.kf-weapon svg { width: 15px; height: 10px; display: block; }
 
 .kf-arrow {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
   font-family: Impact, 'Arial Black', sans-serif;
-  font-size: 15px;
+  font-size: 9px;
   font-weight: 900;
   line-height: 1;
   color: #b7e9ff;
-  margin-top: -1px;
   text-shadow: 0 1px 2px #000;
 }
 
-/* Plain rows (zone / blast / environmental) keep a compact text pill. */
+/* Environmental rows: text only, nothing behind it. */
 .kill-item.pubg.plain {
   width: auto;
   max-width: 100%;
-  height: 26px;
-  align-self: center;
-  align-items: center;
-  padding: 0 13px;
-  border-radius: 3px;
-  border: 1px solid rgba(125, 211, 252, 0.5);
-  background: linear-gradient(180deg, rgba(9, 20, 33, 0.96), rgba(4, 9, 16, 0.94));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 6px rgba(0, 0, 0, 0.5);
-  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
+  height: auto;
+  padding: 1px 0;
+  animation: kf-row-in 0.22s cubic-bezier(0.18, 0.9, 0.3, 1.2) both;
 }
 
 .kf-plain-text {
   font-family: Impact, 'Arial Black', sans-serif;
   font-style: italic;
-  font-size: 12px;
-  letter-spacing: 0.6px;
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
   text-transform: uppercase;
   color: #cfe9ff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-shadow: 0 1px 2px #000;
+  text-shadow: 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.85);
 }
 
-/* Self highlight pulses. */
 .kill-item.pubg.art.mine {
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
-  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both, kf-self-pulse 0.9s ease-out 0.3s 1;
+  filter: drop-shadow(0 0 7px rgba(251, 191, 36, 0.55)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
 }
 
 .kill-item.pubg.art.down {
-  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.6)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6));
-  animation: kf-row-in 0.24s cubic-bezier(0.18, 0.9, 0.3, 1.2) both, kf-down-pulse 0.9s ease-out 0.3s 1;
+  filter: drop-shadow(0 0 7px rgba(239, 68, 68, 0.6)) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
 }
 
 /* Screen-edge confirmation flash when you kill or get killed. */
@@ -2610,25 +2552,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 @keyframes kf-row-in {
-  from { opacity: 0; transform: translateX(-24px) scale(0.96); }
+  from { opacity: 0; transform: translateX(-18px) scale(0.97); }
   to { opacity: 1; transform: translateX(0) scale(1); }
-}
-
-@keyframes kf-event-pop {
-  from { opacity: 0; transform: translateX(18px) scale(0.86); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
-}
-
-@keyframes kf-self-pulse {
-  0% { filter: drop-shadow(0 0 2px rgba(251, 191, 36, 0.3)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
-  40% { filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.85)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
-  100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
-}
-
-@keyframes kf-down-pulse {
-  0% { filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.3)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
-  40% { filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.85)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
-  100% { filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.6)) drop-shadow(0 3px 7px rgba(0, 0, 0, 0.6)); }
 }
 
 @keyframes kf-flash-mine {
@@ -2644,20 +2569,15 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 @media (max-width: 900px) {
-  .kill-feed { width: min(500px, 56vw); }
-  .kf-name { font-size: 11px; }
+  .kill-feed { width: min(430px, 50vw); }
 }
 
 @media (max-width: 760px) {
-  .kill-feed { top: 78px; width: 56vw; gap: 3px; }
-  .kill-item.pubg.art { height: 38px; }
-  .kf-main { padding: 0 3px 0 24px; gap: 4px; }
-  .kf-name { font-size: 10.5px; }
-  .kf-weapon, .kf-weapon svg { width: 25px; height: 16px; }
-  .kf-arrow { font-size: 13px; }
-  .kf-art-badge { margin-left: -12px; max-width: 59%; }
-  .kill-item.pubg.plain { height: 23px; }
-  .kf-plain-text { font-size: 10.5px; }
+  .kill-feed { top: 70px; width: 50vw; gap: 2px; }
+  .kf-name { font-size: 9px; }
+  .kf-weapon, .kf-weapon svg { width: 13px; height: 9px; }
+  .kf-arrow { font-size: 8px; }
+  .kf-plain-text { font-size: 8.5px; }
 }
 
 </style>
@@ -15153,13 +15073,13 @@ function updateHud(info) {
           </div>`;
         }
         return `<div class="kill-item pubg art ev-${ev.key}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
-          <span class="kf-main" style="background-image:url('assets/custom/killfeed/bar-${ev.key}.png')">
+          <img class="kf-full" src="assets/custom/killfeed/${ev.key}.png" alt="${ev.label}" draggable="false" />
+          <span class="kf-main">
             <span class="${killerCls}">${escapeHtml(parts.killer)}</span>
             <span class="kf-weapon">${weaponSvg}</span>
             <span class="kf-arrow">›</span>
             <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
           </span>
-          <img class="kf-art-badge" src="assets/custom/killfeed/badge-${ev.key}.png" alt="${ev.label}" draggable="false" />
         </div>`;
       })
       .join('');
