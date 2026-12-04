@@ -688,38 +688,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   gap: 7px;
 }
 
-.home-art-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  align-items: center;
-}
-
-.mm-art-btn {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  line-height: 0;
-  border-radius: 12px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.08s, filter 0.1s;
-}
-
-.mm-art-btn img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  pointer-events: none;
-}
-
-.mm-art-btn:hover { filter: brightness(1.07); }
-.mm-art-btn:active { transform: translateY(2px) scale(0.985); filter: brightness(0.96); }
-
 .pause-art-btn {
   display: block;
   width: 100%;

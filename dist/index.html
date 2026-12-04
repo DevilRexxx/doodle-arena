@@ -701,38 +701,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   gap: 7px;
 }
 
-.home-art-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  align-items: center;
-}
-
-.mm-art-btn {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  line-height: 0;
-  border-radius: 12px;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.08s, filter 0.1s;
-}
-
-.mm-art-btn img {
-  display: block;
-  width: 100%;
-  height: auto;
-  object-fit: contain;
-  pointer-events: none;
-}
-
-.mm-art-btn:hover { filter: brightness(1.07); }
-.mm-art-btn:active { transform: translateY(2px) scale(0.985); filter: brightness(0.96); }
-
 .pause-art-btn {
   display: block;
   width: 100%;
@@ -2388,23 +2356,23 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             <div class="menu-deck-hdr">
               <span class="deck-dot"></span> COMBAT COMMAND DECK
             </div>
-            <div class="home-art-grid">
-              <button id="btnQuickPlay" class="mm-art-btn" title="Quick Play" aria-label="Quick Play">
-                <img src="assets/custom/icons/btn_play.png" alt="Play" />
-              </button>
-              <button id="btnOpenMulti" class="mm-art-btn" title="Online / LAN Rooms" aria-label="Online / LAN Rooms">
-                <img src="assets/custom/icons/btn_multiplayer.png" alt="Multiplayer" />
-              </button>
-            </div>
+            <button id="btnQuickPlay" class="mm-btn mm-orange">
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/rocket.png" alt="" /></span>
+              <span class="mm-btn-txt">
+                <strong>QUICK PLAY</strong>
+                <small>Jump straight into arena battle</small>
+              </span>
+              <span class="mm-btn-arrow">▶</span>
+            </button>
 
-            <div class="home-art-grid">
-              <button id="btnOpenAvatar" class="mm-art-btn" title="Avatar &amp; Dress Studio" aria-label="Avatar and Dress Studio">
-                <img src="assets/custom/icons/select_character.png" alt="Select character" />
-              </button>
-              <button id="btnOpenArsenal" class="mm-art-btn" title="Armory &amp; Weapons" aria-label="Armory and Weapons">
-                <img src="assets/custom/icons/select_weapon.png" alt="Select weapon" />
-              </button>
-            </div>
+            <button id="btnOpenMulti" class="mm-btn mm-cyan">
+              <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/people.png" alt="" /></span>
+              <span class="mm-btn-txt">
+                <strong>ONLINE / LAN ROOMS</strong>
+                <small>Host &amp; Join Friends (Server / Wi-Fi)</small>
+              </span>
+              <span class="mm-btn-arrow">▶</span>
+            </button>
 
             <div class="home-sub-grid">
               <button id="btnSoloPlay" class="mm-btn mm-blue compact">
@@ -2420,6 +2388,17 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
                   <strong>SURVIVAL</strong>
                   <small>Endless Waves</small>
                 </span>
+              </button>
+            </div>
+
+            <div class="home-sub-grid">
+              <button id="btnOpenAvatar" class="mm-btn mm-olive compact">
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/avatar_face.png" alt="" /></span>
+                <span class="mm-btn-txt"><strong>AVATAR</strong><small>Name &amp; Gear</small></span>
+              </button>
+              <button id="btnOpenArsenal" class="mm-btn mm-slate compact">
+                <span class="mm-btn-ico"><img class="mm-ico" src="assets/custom/icons/bullet.png" alt="" /></span>
+                <span class="mm-btn-txt"><strong>ARSENAL</strong><small>28 Weapons</small></span>
               </button>
             </div>
 
