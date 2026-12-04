@@ -2041,17 +2041,34 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .kill-item { display: flex; align-items: center; gap: 6px; }
 .kill-ico { width: 14px; height: 14px; object-fit: contain; flex-shrink: 0; opacity: 0.92; }
 
-.part-card.portrait-card { padding: 3px; }
-.portrait-thumb {
-  width: 62px;
-  height: 62px;
-  border-radius: 7px;
-  border: 2px solid #0d1014;
-  background: #0b0f14;
-  object-fit: cover;
-  display: block;
+.part-card.portrait-card { padding: 5px; gap: 4px; overflow: hidden; }
+.portrait-frame {
+  width: 72px;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 5px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 30%, #1a211d 0%, #0a0d10 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  display: grid;
+  place-items: center;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
-.part-card.portrait-card.active .portrait-thumb { border-color: #fbbf24; }
+.portrait-thumb {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  object-fit: contain;
+  object-position: center;
+}
+.part-card.portrait-card:hover .portrait-frame { transform: translateY(-1px); }
+.part-card.portrait-card.active .portrait-frame {
+  box-shadow: inset 0 0 0 2px #fbbf24, 0 0 10px rgba(251, 191, 36, 0.25);
+}
 
 .studio-preview-box { position: relative; }
 .studio-portrait {
