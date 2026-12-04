@@ -83,20 +83,21 @@ jobs:
             --ks-pass "pass:${KEYSTORE_PASSWORD}" \
             --ks-key-alias "${KEY_ALIAS}" \
             --key-pass "pass:${KEY_PASSWORD}" \
-            --out DoodleArena2D.apk \
+            --out MiniMilitary.apk \
             build/app-aligned.apk
 
-          "$BT_DIR/apksigner" verify --print-certs DoodleArena2D.apk
-          ls -lh DoodleArena2D.apk
+          "$BT_DIR/apksigner" verify --print-certs MiniMilitary.apk
+          ls -lh MiniMilitary.apk
+          cp MiniMilitary.apk DoodleArena2D.apk
 
       - name: Publish APK to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view v2.0 >/dev/null 2>&1; then
-            gh release upload v2.0 DoodleArena2D.apk --clobber
+            gh release upload v2.0 MiniMilitary.apk DoodleArena2D.apk --clobber
           else
-            gh release create v2.0 DoodleArena2D.apk \
-              --title "Doodle Arena 2D v2.0 (Android APK)" \
-              --notes "Signed Android APK for Doodle Arena 2D (Landscape WebView + Offline Bundled Assets + Voice Mic Support)."
+            gh release create v2.0 MiniMilitary.apk DoodleArena2D.apk \
+              --title "Mini Military v2.0 (Android APK)" \
+              --notes "Signed Android APK for Mini Military (Landscape WebView + Offline Bundled Assets + Daily Missions + Private Rooms)."
           fi

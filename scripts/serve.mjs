@@ -38,5 +38,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(port, '0.0.0.0', () => {
-  console.log(`Doodle Arena running at http://localhost:${port}`);
+  console.log(`Mini Military running at http://localhost:${port}`);
 });

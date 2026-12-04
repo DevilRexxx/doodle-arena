@@ -31,6 +31,7 @@ const fuelVal = document.getElementById('fuelVal');
 const scoreBadge = document.getElementById('scoreBadge');
 const modeBadge = document.getElementById('modeBadge');
 const killFeedEl = document.getElementById('killFeed');
+const killFlash = document.getElementById('killFlash');
 const leaderboardEl = document.getElementById('leaderboard');
 // updateHud() runs ~12x per second. Only touch these lists when their content
 // actually changes, otherwise rebuilding them restarts the feed animation and
@@ -944,17 +945,30 @@ function updateHud(info) {
       .map((k) => {
         const parts = killFeedParts(k);
         const env = !parts.killer;
-        const self = parts.killer === myName || parts.victim === myName;
+        const mine = parts.killer === myName && parts.victim !== myName;
+        const down = parts.victim === myName;
         const icon = killFeedIcon(k.weapon);
         const killerCls = `kf-name killer${parts.killer === myName ? ' is-me' : ''}`;
-        const victimCls = `kf-name victim${parts.victim === myName ? ' is-me' : ''}`;
-        return `<div class="kill-item pubg${env ? ' env' : ''}${self ? ' self' : ''}" title="${escapeHtml(k.text || '')}">
+        const victimCls = `kf-name victim${down ? ' is-me' : ''}`;
+        return `<div class="kill-item pubg${env ? ' env' : ''}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
           ${parts.killer ? `<span class="${killerCls}">${escapeHtml(parts.killer)}</span>` : ''}
           <span class="kf-weapon"><img src="assets/custom/icons/${icon}.png" alt="" /></span>
           <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
         </div>`;
       })
       .join('');
+
+    const newest = info.killFeed[0];
+    if (killFlash && newest) {
+      const parts = killFeedParts(newest);
+      const mine = parts.killer === myName && parts.victim !== myName;
+      const down = parts.victim === myName;
+      if (mine || down) {
+        killFlash.classList.remove('show', 'mine', 'down');
+        void killFlash.offsetWidth;
+        killFlash.classList.add('show', mine ? 'mine' : 'down');
+      }
+    }
   }
 
   const boardSig = info.leaderboard.map((s) => `${s.name}:${s.kills}`).join('|');

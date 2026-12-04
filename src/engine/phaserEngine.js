@@ -1,4 +1,4 @@
-// Phaser 4 GPU WebGL Arena Scene Bridge for Doodle Arena 2D
+// Phaser 4 GPU WebGL Arena Scene Bridge for Mini Military
 // Powers GPU chunked terrain caching (<=1024px slices for mobile WebGL safety),
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.

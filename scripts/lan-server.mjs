@@ -1,4 +1,4 @@
-// Optional zero-dependency Local Wi-Fi / Hotspot LAN Relay Server for Doodle Arena 2D
+// Optional zero-dependency Local Wi-Fi / Hotspot LAN Relay Server for Mini Military
 // Run with: node scripts/lan-server.mjs (or pnpm run lan-server)
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -41,7 +41,7 @@ function sendJson(client, obj) {
 
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/plain' });
-  res.end('Doodle Arena 2D LAN Wi-Fi Relay Running');
+  res.end('Mini Military LAN Wi-Fi Relay Running');
 });
 
 server.on('upgrade', (req, socket) => {
@@ -135,7 +135,7 @@ function handleMessage(client, msg) {
 
 server.listen(PORT, '0.0.0.0', () => {
   const ips = getLanIps();
-  console.log(`Doodle Arena LAN Wi-Fi Relay listening on port ${PORT}`);
+  console.log(`Mini Military LAN Wi-Fi Relay listening on port ${PORT}`);
   for (const ip of ips) console.log(`  Connect friends via: ws://${ip}:${PORT}`);
   if (!ips.length) console.log(`  Connect via: ws://127.0.0.1:${PORT}`);
 });

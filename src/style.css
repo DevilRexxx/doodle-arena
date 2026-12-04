@@ -494,6 +494,20 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 .mm-emblem { flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
 
+.mm-logo-img {
+  width: auto;
+  height: 60px;
+  max-width: 78px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.28)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.mm-logo-wrap:hover .mm-logo-img {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.45)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
+
 .mm-title-stack { display: flex; flex-direction: column; }
 
 .mm-title {
@@ -2417,60 +2431,185 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 /* ==================== PUBG-STYLE KILL FEED ==================== */
 .kill-feed {
-  max-width: 250px;
+  max-width: 300px;
   align-items: flex-start;
+  gap: 4px;
+  perspective: 500px;
 }
 
 .kill-item.pubg {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
-  max-width: 250px;
-  padding: 3px 9px 3px 7px;
+  max-width: 300px;
+  padding: 4px 12px 4px 10px;
   border-left: 3px solid #fbbf24;
-  border-radius: 5px;
-  background: linear-gradient(90deg, rgba(16, 21, 27, 0.97), rgba(9, 12, 16, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 7px rgba(0, 0, 0, 0.45);
-  animation: kf-pubg-in 0.2s ease-out;
+  border-radius: 4px;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  background:
+    linear-gradient(100deg, rgba(24, 32, 41, 0.98) 0%, rgba(9, 12, 16, 0.93) 58%, rgba(15, 20, 26, 0.97) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+/* Moving light sweep across the row when it appears. */
+.kill-item.pubg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgba(255, 255, 255, 0.16) 46%, transparent 64%);
+  transform: translateX(-130%);
+  animation: kf-sweep 0.55s ease-out 0.04s both;
+}
+
+/* Angled amber accent line on the top edge. */
+.kill-item.pubg::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72%;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fbbf24, rgba(251, 191, 36, 0));
+  opacity: 0.85;
 }
 
 .kill-item.pubg.env { border-left-color: #94a3b8; }
-.kill-item.pubg.self { border-left-color: #ef4444; }
+.kill-item.pubg.env::after { background: linear-gradient(90deg, #94a3b8, rgba(148, 163, 184, 0)); }
+
+.kill-item.pubg.mine {
+  border-left-color: #fbbf24;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(251, 191, 36, 0.42),
+    0 0 16px rgba(251, 191, 36, 0.3),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-self-pulse 0.9s ease-out 0.3s 1;
+}
+
+.kill-item.pubg.down {
+  border-left-color: #ef4444;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(239, 68, 68, 0.4),
+    0 0 16px rgba(239, 68, 68, 0.28),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-down-pulse 0.9s ease-out 0.3s 1;
+}
+
+.kill-item.pubg.down::after { background: linear-gradient(90deg, #ef4444, rgba(239, 68, 68, 0)); }
 
 .kf-name {
+  position: relative;
+  z-index: 1;
   font-size: 10.5px;
   font-weight: 900;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.35px;
   line-height: 1.2;
-  max-width: 86px;
+  max-width: 96px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-transform: uppercase;
 }
 
-.kf-name.killer { color: #f8fafc; }
-.kf-name.victim { color: #cbd5e1; }
-.kf-name.is-me { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.35); }
+.kf-name.killer { color: #f8fafc; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kf-name.victim { color: #b6c2d1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kf-name.is-me { color: #fbbf24; text-shadow: 0 0 9px rgba(251, 191, 36, 0.55), 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kill-item.pubg.down .kf-name.is-me { color: #f87171; text-shadow: 0 0 9px rgba(239, 68, 68, 0.5), 0 1px 2px rgba(0, 0, 0, 0.8); }
 
 .kf-weapon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   flex: 0 0 auto;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(155deg, #46330d 0%, #1b222a 55%, #0c1015 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 191, 36, 0.62);
+}
+
+.kf-weapon::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.22), rgba(0, 0, 0, 0) 70%);
 }
 
 .kf-weapon img {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 3px rgba(251, 191, 36, 0.35));
+  animation: kf-ico-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.06s both;
+}
+
+/* Screen-edge confirmation flash when you kill or get killed. */
+.kill-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kill-flash.show.mine {
+  animation: kf-flash-mine 0.42s ease-out;
+  box-shadow: inset 0 0 110px rgba(251, 191, 36, 0.24), inset 0 0 24px rgba(251, 191, 36, 0.18);
+}
+
+.kill-flash.show.down {
+  animation: kf-flash-down 0.55s ease-out;
+  box-shadow: inset 0 0 130px rgba(239, 68, 68, 0.34), inset 0 0 30px rgba(239, 68, 68, 0.2);
 }
 
 @keyframes kf-pubg-in {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(-16px) scale(0.94); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes kf-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+
+@keyframes kf-ico-pop {
+  from { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes kf-self-pulse {
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 6px rgba(251, 191, 36, 0.25), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.7), 0 0 22px rgba(251, 191, 36, 0.5), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 16px rgba(251, 191, 36, 0.3), 0 3px 10px rgba(0, 0, 0, 0.5); }
+}
+
+@keyframes kf-down-pulse {
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 6px rgba(239, 68, 68, 0.2), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.72), 0 0 22px rgba(239, 68, 68, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 16px rgba(239, 68, 68, 0.28), 0 3px 10px rgba(0, 0, 0, 0.5); }
+}
+
+@keyframes kf-flash-mine {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kf-flash-down {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
 }

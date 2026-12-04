@@ -1,4 +1,4 @@
-// Real CC0 Acoustic Firearm, Foley & EDM/Rock Audio Engine for Doodle Arena 2D
+// Real CC0 Acoustic Firearm, Foley & EDM/Rock Audio Engine for Mini Military
 // Supports per-weapon authentic CC0 MP3 samples, WebAudio synth fallback, and local Custom Music Picker (IndexedDB)
 
 const WEAPON_AUDIO_MAP = {

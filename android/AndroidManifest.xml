@@ -16,7 +16,7 @@
         android:allowBackup="true"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="Doodle Arena 2D"
+        android:label="Mini Military"
         android:usesCleartextTraffic="true">
         <activity
             android:name=".MainActivity"

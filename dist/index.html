@@ -6,9 +6,13 @@
   <meta name="screen-orientation" content="landscape" />
   <meta name="theme-color" content="#1d231e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Doodle Arena 2D — Mod Edition</title>
+  <title>Mini Military — 2D Tactical Combat</title>
+  <meta name="description" content="Mini Military — Landscape 2D Tactical Arena Shooter with Online &amp; Wi-Fi PvP, Private Rooms, Daily Missions and 28 Weapons." />
+  <meta name="application-name" content="Mini Military" />
+  <meta name="apple-mobile-web-app-title" content="Mini Military" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/custom/favicon-64.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <style>
 * {
@@ -506,6 +510,20 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 .mm-emblem { flex-shrink: 0; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6)); }
+
+.mm-logo-img {
+  width: auto;
+  height: 60px;
+  max-width: 78px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.28)) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.65));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.mm-logo-wrap:hover .mm-logo-img {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.45)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+}
 
 .mm-title-stack { display: flex; flex-direction: column; }
 
@@ -2430,62 +2448,187 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 
 /* ==================== PUBG-STYLE KILL FEED ==================== */
 .kill-feed {
-  max-width: 250px;
+  max-width: 300px;
   align-items: flex-start;
+  gap: 4px;
+  perspective: 500px;
 }
 
 .kill-item.pubg {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   min-width: 0;
-  max-width: 250px;
-  padding: 3px 9px 3px 7px;
+  max-width: 300px;
+  padding: 4px 12px 4px 10px;
   border-left: 3px solid #fbbf24;
-  border-radius: 5px;
-  background: linear-gradient(90deg, rgba(16, 21, 27, 0.97), rgba(9, 12, 16, 0.9));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 7px rgba(0, 0, 0, 0.45);
-  animation: kf-pubg-in 0.2s ease-out;
+  border-radius: 4px;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%);
+  background:
+    linear-gradient(100deg, rgba(24, 32, 41, 0.98) 0%, rgba(9, 12, 16, 0.93) 58%, rgba(15, 20, 26, 0.97) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+/* Moving light sweep across the row when it appears. */
+.kill-item.pubg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 28%, rgba(255, 255, 255, 0.16) 46%, transparent 64%);
+  transform: translateX(-130%);
+  animation: kf-sweep 0.55s ease-out 0.04s both;
+}
+
+/* Angled amber accent line on the top edge. */
+.kill-item.pubg::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 72%;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #fbbf24, rgba(251, 191, 36, 0));
+  opacity: 0.85;
 }
 
 .kill-item.pubg.env { border-left-color: #94a3b8; }
-.kill-item.pubg.self { border-left-color: #ef4444; }
+.kill-item.pubg.env::after { background: linear-gradient(90deg, #94a3b8, rgba(148, 163, 184, 0)); }
+
+.kill-item.pubg.mine {
+  border-left-color: #fbbf24;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 0 1px rgba(251, 191, 36, 0.42),
+    0 0 16px rgba(251, 191, 36, 0.3),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-self-pulse 0.9s ease-out 0.3s 1;
+}
+
+.kill-item.pubg.down {
+  border-left-color: #ef4444;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(239, 68, 68, 0.4),
+    0 0 16px rgba(239, 68, 68, 0.28),
+    0 3px 10px rgba(0, 0, 0, 0.5);
+  animation: kf-pubg-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.15) both, kf-down-pulse 0.9s ease-out 0.3s 1;
+}
+
+.kill-item.pubg.down::after { background: linear-gradient(90deg, #ef4444, rgba(239, 68, 68, 0)); }
 
 .kf-name {
+  position: relative;
+  z-index: 1;
   font-size: 10.5px;
   font-weight: 900;
-  letter-spacing: 0.2px;
+  letter-spacing: 0.35px;
   line-height: 1.2;
-  max-width: 86px;
+  max-width: 96px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-transform: uppercase;
 }
 
-.kf-name.killer { color: #f8fafc; }
-.kf-name.victim { color: #cbd5e1; }
-.kf-name.is-me { color: #fbbf24; text-shadow: 0 0 8px rgba(251, 191, 36, 0.35); }
+.kf-name.killer { color: #f8fafc; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kf-name.victim { color: #b6c2d1; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kf-name.is-me { color: #fbbf24; text-shadow: 0 0 9px rgba(251, 191, 36, 0.55), 0 1px 2px rgba(0, 0, 0, 0.8); }
+.kill-item.pubg.down .kf-name.is-me { color: #f87171; text-shadow: 0 0 9px rgba(239, 68, 68, 0.5), 0 1px 2px rgba(0, 0, 0, 0.8); }
 
 .kf-weapon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 21px;
+  height: 21px;
   flex: 0 0 auto;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(155deg, #46330d 0%, #1b222a 55%, #0c1015 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(251, 191, 36, 0.62);
+}
+
+.kf-weapon::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: radial-gradient(circle at 50% 35%, rgba(251, 191, 36, 0.22), rgba(0, 0, 0, 0) 70%);
 }
 
 .kf-weapon img {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   object-fit: contain;
-  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 3px rgba(251, 191, 36, 0.35));
+  animation: kf-ico-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.4) 0.06s both;
+}
+
+/* Screen-edge confirmation flash when you kill or get killed. */
+.kill-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.kill-flash.show.mine {
+  animation: kf-flash-mine 0.42s ease-out;
+  box-shadow: inset 0 0 110px rgba(251, 191, 36, 0.24), inset 0 0 24px rgba(251, 191, 36, 0.18);
+}
+
+.kill-flash.show.down {
+  animation: kf-flash-down 0.55s ease-out;
+  box-shadow: inset 0 0 130px rgba(239, 68, 68, 0.34), inset 0 0 30px rgba(239, 68, 68, 0.2);
 }
 
 @keyframes kf-pubg-in {
-  from { opacity: 0; transform: translateX(-12px); }
-  to { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translateX(-16px) scale(0.94); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes kf-sweep {
+  from { transform: translateX(-130%); }
+  to { transform: translateX(130%); }
+}
+
+@keyframes kf-ico-pop {
+  from { opacity: 0; transform: scale(0.4) rotate(-20deg); }
+  to { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes kf-self-pulse {
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 6px rgba(251, 191, 36, 0.25), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.7), 0 0 22px rgba(251, 191, 36, 0.5), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(251, 191, 36, 0.42), 0 0 16px rgba(251, 191, 36, 0.3), 0 3px 10px rgba(0, 0, 0, 0.5); }
+}
+
+@keyframes kf-down-pulse {
+  0% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 6px rgba(239, 68, 68, 0.2), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  40% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.72), 0 0 22px rgba(239, 68, 68, 0.45), 0 3px 10px rgba(0, 0, 0, 0.5); }
+  100% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(239, 68, 68, 0.4), 0 0 16px rgba(239, 68, 68, 0.28), 0 3px 10px rgba(0, 0, 0, 0.5); }
+}
+
+@keyframes kf-flash-mine {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes kf-flash-down {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 </style>
@@ -2571,6 +2714,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
 
       <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
+      <div id="killFlash" class="kill-flash"></div>
       <div id="centerBanner" class="center-banner hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
@@ -2620,49 +2764,12 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
             </div>
           </button>
 
-          <!-- New Cyber-Spartan Tactical Hexagon Emblem Logo (5x tap opens private vault) -->
-          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Doodle Arena 2D Combat">
-            <svg class="mm-emblem fighting-crest" viewBox="0 0 120 72" width="104" height="62" aria-hidden="true">
-              <defs>
-                <linearGradient id="hexArmor" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#273549"/>
-                  <stop offset="100%" stop-color="#0f172a"/>
-                </linearGradient>
-                <linearGradient id="amberEdge" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#fde047"/>
-                  <stop offset="55%" stop-color="#f59e0b"/>
-                  <stop offset="100%" stop-color="#ea580c"/>
-                </linearGradient>
-              </defs>
-              <!-- Outer Tactical Hexagon Plate -->
-              <polygon points="60,4 96,20 96,52 60,68 24,52 24,20" fill="url(#hexArmor)" stroke="url(#amberEdge)" stroke-width="2.6"/>
-              <polygon points="60,8 92,22 92,50 60,64 28,50 28,22" fill="none" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.75"/>
-              <!-- Swept Jetpack Steel Wings -->
-              <g stroke="#090d16" stroke-width="1.8" stroke-linejoin="round">
-                <polygon points="6,26 32,20 30,33 10,37" fill="#f97316"/>
-                <polygon points="11,39 30,35 28,44 15,47" fill="#ea580c"/>
-                <polygon points="114,26 88,20 90,33 110,37" fill="#f97316"/>
-                <polygon points="109,39 90,35 92,44 105,47" fill="#ea580c"/>
-                <!-- Crossed Tactical Rifles -->
-                <polygon points="24,58 90,14 94,18 28,62" fill="#94a3b8"/>
-                <polygon points="96,58 30,14 26,18 92,62" fill="#94a3b8"/>
-                <!-- Armored Cyber-Spartan Helmet -->
-                <polygon points="44,21 60,13 76,21 81,38 71,56 60,61 49,56 39,38" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
-                <!-- Crimson Fin -->
-                <polygon points="56,12 64,12 62.5,28 57.5,28" fill="#ef4444"/>
-                <!-- Split Electric Cyan Visor -->
-                <polygon points="43,32 58,36 56,42 44,39" fill="#67e8f9"/>
-                <polygon points="77,32 62,36 64,42 76,39" fill="#67e8f9"/>
-                <!-- Titanium Respirator Grille -->
-                <polygon points="48,46 72,46 68,57 60,60 52,57" fill="#334155"/>
-                <rect x="54.5" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-                <rect x="58.7" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-                <rect x="62.9" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-              </g>
-            </svg>
+          <!-- Mini Military Emblem Logo (5x tap opens private vault) -->
+          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Mini Military — Tactical Combat">
+            <img class="mm-emblem mm-logo-img fighting-crest" src="assets/custom/logo.png" alt="Mini Military" />
             <div class="mm-title-stack">
-              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
-              <div class="mm-subtitle">CYBER TACTICAL COMBAT</div>
+              <div class="mm-title">MINI <span class="mm-subver">MILITARY</span></div>
+              <div class="mm-subtitle">TACTICAL ARENA COMBAT</div>
             </div>
           </div>
 
@@ -2742,7 +2849,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               </button>
             </div>
 
-            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
+            <div class="lobby-credit-line">Mini Military • Tactical Combat Edition</div>
           </div>
         </div>
       </div>
@@ -2884,7 +2991,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               <div class="multi-card">
                 <div class="mc-title">📡 HOST ONLINE PERSONAL ROOM</div>
                 <div class="mc-row">
-                  <input id="onlineHostCode" type="text" maxlength="8" placeholder="Room Code (e.g. DA4829)" />
+                  <input id="onlineHostCode" type="text" maxlength="8" placeholder="Room Code (e.g. MM4829)" />
                   <button id="btnOnlineHost" class="btn primary small">HOST ROOM</button>
                 </div>
                 <div id="onlineCodeWrap" class="code-share-box hidden">
@@ -2977,7 +3084,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
                     <option value="15">15 Kills</option>
                     <option value="20" selected>20 Kills</option>
                     <option value="30">30 Kills</option>
-                    <option value="50">50 Kills</option>
+                    <option value="50">50 Kills (Max)</option>
                   </select>
                 </label>
                 <label class="rule-field">
@@ -2987,6 +3094,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
                     <option value="300" selected>5 Minutes</option>
                     <option value="480">8 Minutes</option>
                     <option value="600">10 Minutes</option>
+                    <option value="900">15 Minutes</option>
+                    <option value="1200">20 Minutes</option>
+                    <option value="1800">30 Minutes</option>
                   </select>
                 </label>
                 <label class="rule-field">
@@ -3071,7 +3181,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <div class="credit-item">
             <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
+            <div class="credit-desc">Mini Military — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -3088,7 +3198,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           Download the standalone signed Android APK directly, OR tap <strong>Browser Menu (⋮) → "Add to Home Screen"</strong> for instant offline landscape mode.
         </p>
         <div class="btn-row">
-          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/DoodleArena2D.apk" target="_blank" rel="noopener">⬇ DOWNLOAD APK</a>
+          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/MiniMilitary.apk" target="_blank" rel="noopener">⬇ DOWNLOAD MINI MILITARY APK</a>
           <button id="btnCloseInstall" class="btn secondary">CLOSE</button>
         </div>
       </div>
@@ -4198,7 +4308,7 @@ const MAPS = [{"id":"outpost","name":"Outpost","description":"Classic jungle com
 
 
 // === src/audio/sfx.js ===
-// Real CC0 Acoustic Firearm, Foley & EDM/Rock Audio Engine for Doodle Arena 2D
+// Real CC0 Acoustic Firearm, Foley & EDM/Rock Audio Engine for Mini Military
 // Supports per-weapon authentic CC0 MP3 samples, WebAudio synth fallback, and local Custom Music Picker (IndexedDB)
 
 const WEAPON_AUDIO_MAP = {
@@ -6245,7 +6355,7 @@ function drawAimLaser2D(ctx, game, alpha = 1) {
 
 
 // === src/engine/phaserEngine.js ===
-// Phaser 4 GPU WebGL Arena Scene Bridge for Doodle Arena 2D
+// Phaser 4 GPU WebGL Arena Scene Bridge for Mini Military
 // Powers GPU chunked terrain caching (<=1024px slices for mobile WebGL safety),
 // multi-layer parallax, GPU particle emitters, additive lighting & shockwaves,
 // articulated GPU soldier sprites, camera shake, and rock-solid automatic 2D fallback.
@@ -10912,8 +11022,8 @@ class GameEngine {
   normalizeMatchRules(rules = {}) {
     const sets = ['all', 'pistol', 'smg', 'rifle', 'sniper', 'shotgun'];
     return {
-      scoreLimit: Math.max(3, Math.min(99, Number(rules.scoreLimit) || 20)),
-      timeLimit: Math.max(60, Math.min(1800, Number(rules.timeLimit) || 300)),
+      scoreLimit: Math.max(3, Math.min(50, Number(rules.scoreLimit) || 20)),
+      timeLimit: Math.max(60, Math.min(1800, Number(rules.timeLimit) || 300)), // hard cap 30 minutes
       weaponSet: sets.includes(rules.weaponSet) ? rules.weaponSet : 'all',
       respawnDelay: Math.max(1, Math.min(10, Number(rules.respawnDelay) || 3)),
       pickups: rules.pickups !== false,
@@ -12909,7 +13019,7 @@ class GameEngine {
 
 
 // === src/net/roomNet.js ===
-// Clean-room Serverless Multiplayer Room Networking for Doodle Arena 2D
+// Clean-room Serverless Multiplayer Room Networking for Mini Military
 // Supports:
 //  1) Online Personal Server (Host & Join via 6-char Room Code over WebRTC + MQTT/WSS fallback)
 //  2) Personal LAN / Wi-Fi Room (Offline Direct Wi-Fi WebRTC Invite + Same-Tab BroadcastChannel + Optional Local WS Relay)
@@ -14058,6 +14168,7 @@ const fuelVal = document.getElementById('fuelVal');
 const scoreBadge = document.getElementById('scoreBadge');
 const modeBadge = document.getElementById('modeBadge');
 const killFeedEl = document.getElementById('killFeed');
+const killFlash = document.getElementById('killFlash');
 const leaderboardEl = document.getElementById('leaderboard');
 // updateHud() runs ~12x per second. Only touch these lists when their content
 // actually changes, otherwise rebuilding them restarts the feed animation and
@@ -14971,17 +15082,30 @@ function updateHud(info) {
       .map((k) => {
         const parts = killFeedParts(k);
         const env = !parts.killer;
-        const self = parts.killer === myName || parts.victim === myName;
+        const mine = parts.killer === myName && parts.victim !== myName;
+        const down = parts.victim === myName;
         const icon = killFeedIcon(k.weapon);
         const killerCls = `kf-name killer${parts.killer === myName ? ' is-me' : ''}`;
-        const victimCls = `kf-name victim${parts.victim === myName ? ' is-me' : ''}`;
-        return `<div class="kill-item pubg${env ? ' env' : ''}${self ? ' self' : ''}" title="${escapeHtml(k.text || '')}">
+        const victimCls = `kf-name victim${down ? ' is-me' : ''}`;
+        return `<div class="kill-item pubg${env ? ' env' : ''}${mine ? ' mine' : ''}${down ? ' down' : ''}" title="${escapeHtml(k.text || '')}">
           ${parts.killer ? `<span class="${killerCls}">${escapeHtml(parts.killer)}</span>` : ''}
           <span class="kf-weapon"><img src="assets/custom/icons/${icon}.png" alt="" /></span>
           <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
         </div>`;
       })
       .join('');
+
+    const newest = info.killFeed[0];
+    if (killFlash && newest) {
+      const parts = killFeedParts(newest);
+      const mine = parts.killer === myName && parts.victim !== myName;
+      const down = parts.victim === myName;
+      if (mine || down) {
+        killFlash.classList.remove('show', 'mine', 'down');
+        void killFlash.offsetWidth;
+        killFlash.classList.add('show', mine ? 'mine' : 'down');
+      }
+    }
   }
 
   const boardSig = info.leaderboard.map((s) => `${s.name}:${s.kills}`).join('|');

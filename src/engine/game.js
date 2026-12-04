@@ -285,8 +285,8 @@ export class GameEngine {
   normalizeMatchRules(rules = {}) {
     const sets = ['all', 'pistol', 'smg', 'rifle', 'sniper', 'shotgun'];
     return {
-      scoreLimit: Math.max(3, Math.min(99, Number(rules.scoreLimit) || 20)),
-      timeLimit: Math.max(60, Math.min(1800, Number(rules.timeLimit) || 300)),
+      scoreLimit: Math.max(3, Math.min(50, Number(rules.scoreLimit) || 20)),
+      timeLimit: Math.max(60, Math.min(1800, Number(rules.timeLimit) || 300)), // hard cap 30 minutes
       weaponSet: sets.includes(rules.weaponSet) ? rules.weaponSet : 'all',
       respawnDelay: Math.max(1, Math.min(10, Number(rules.respawnDelay) || 3)),
       pickups: rules.pickups !== false,

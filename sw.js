@@ -1,10 +1,12 @@
-const CACHE_NAME = 'doodle-arena-mod-v26';
+const CACHE_NAME = 'mini-military-v27';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
+  './assets/custom/logo.png',
+  './assets/custom/favicon-64.png',
   './assets/vendor/phaser.min.js',
   './assets/bg_home.jpg',
   './assets/bg_jungle.jpg',

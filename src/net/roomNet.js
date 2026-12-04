@@ -1,4 +1,4 @@
-// Clean-room Serverless Multiplayer Room Networking for Doodle Arena 2D
+// Clean-room Serverless Multiplayer Room Networking for Mini Military
 // Supports:
 //  1) Online Personal Server (Host & Join via 6-char Room Code over WebRTC + MQTT/WSS fallback)
 //  2) Personal LAN / Wi-Fi Room (Offline Direct Wi-Fi WebRTC Invite + Same-Tab BroadcastChannel + Optional Local WS Relay)

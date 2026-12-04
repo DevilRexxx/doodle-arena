@@ -6,9 +6,13 @@
   <meta name="screen-orientation" content="landscape" />
   <meta name="theme-color" content="#1d231e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Doodle Arena 2D — Mod Edition</title>
+  <title>Mini Military — 2D Tactical Combat</title>
+  <meta name="description" content="Mini Military — Landscape 2D Tactical Arena Shooter with Online &amp; Wi-Fi PvP, Private Rooms, Daily Missions and 28 Weapons." />
+  <meta name="application-name" content="Mini Military" />
+  <meta name="apple-mobile-web-app-title" content="Mini Military" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/custom/favicon-64.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
   <link rel="stylesheet" href="src/style.css" />
 </head>
@@ -93,6 +97,7 @@
       </div>
 
       <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
+      <div id="killFlash" class="kill-flash"></div>
       <div id="centerBanner" class="center-banner hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
@@ -142,49 +147,12 @@
             </div>
           </button>
 
-          <!-- New Cyber-Spartan Tactical Hexagon Emblem Logo (5x tap opens private vault) -->
-          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Doodle Arena 2D Combat">
-            <svg class="mm-emblem fighting-crest" viewBox="0 0 120 72" width="104" height="62" aria-hidden="true">
-              <defs>
-                <linearGradient id="hexArmor" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#273549"/>
-                  <stop offset="100%" stop-color="#0f172a"/>
-                </linearGradient>
-                <linearGradient id="amberEdge" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#fde047"/>
-                  <stop offset="55%" stop-color="#f59e0b"/>
-                  <stop offset="100%" stop-color="#ea580c"/>
-                </linearGradient>
-              </defs>
-              <!-- Outer Tactical Hexagon Plate -->
-              <polygon points="60,4 96,20 96,52 60,68 24,52 24,20" fill="url(#hexArmor)" stroke="url(#amberEdge)" stroke-width="2.6"/>
-              <polygon points="60,8 92,22 92,50 60,64 28,50 28,22" fill="none" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.75"/>
-              <!-- Swept Jetpack Steel Wings -->
-              <g stroke="#090d16" stroke-width="1.8" stroke-linejoin="round">
-                <polygon points="6,26 32,20 30,33 10,37" fill="#f97316"/>
-                <polygon points="11,39 30,35 28,44 15,47" fill="#ea580c"/>
-                <polygon points="114,26 88,20 90,33 110,37" fill="#f97316"/>
-                <polygon points="109,39 90,35 92,44 105,47" fill="#ea580c"/>
-                <!-- Crossed Tactical Rifles -->
-                <polygon points="24,58 90,14 94,18 28,62" fill="#94a3b8"/>
-                <polygon points="96,58 30,14 26,18 92,62" fill="#94a3b8"/>
-                <!-- Armored Cyber-Spartan Helmet -->
-                <polygon points="44,21 60,13 76,21 81,38 71,56 60,61 49,56 39,38" fill="#1e293b" stroke="#e2e8f0" stroke-width="2"/>
-                <!-- Crimson Fin -->
-                <polygon points="56,12 64,12 62.5,28 57.5,28" fill="#ef4444"/>
-                <!-- Split Electric Cyan Visor -->
-                <polygon points="43,32 58,36 56,42 44,39" fill="#67e8f9"/>
-                <polygon points="77,32 62,36 64,42 76,39" fill="#67e8f9"/>
-                <!-- Titanium Respirator Grille -->
-                <polygon points="48,46 72,46 68,57 60,60 52,57" fill="#334155"/>
-                <rect x="54.5" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-                <rect x="58.7" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-                <rect x="62.9" y="49" width="2.6" height="7" rx="1" fill="#f59e0b" stroke="none"/>
-              </g>
-            </svg>
+          <!-- Mini Military Emblem Logo (5x tap opens private vault) -->
+          <div id="secretLogoTrigger" class="mm-logo-wrap" title="Mini Military — Tactical Combat">
+            <img class="mm-emblem mm-logo-img fighting-crest" src="assets/custom/logo.png" alt="Mini Military" />
             <div class="mm-title-stack">
-              <div class="mm-title">DOODLE ARENA <span class="mm-subver">2D</span></div>
-              <div class="mm-subtitle">CYBER TACTICAL COMBAT</div>
+              <div class="mm-title">MINI <span class="mm-subver">MILITARY</span></div>
+              <div class="mm-subtitle">TACTICAL ARENA COMBAT</div>
             </div>
           </div>
 
@@ -264,7 +232,7 @@
               </button>
             </div>
 
-            <div class="lobby-credit-line">Doodle Arena 2D • Tactical Combat Edition</div>
+            <div class="lobby-credit-line">Mini Military • Tactical Combat Edition</div>
           </div>
         </div>
       </div>
@@ -406,7 +374,7 @@
               <div class="multi-card">
                 <div class="mc-title">📡 HOST ONLINE PERSONAL ROOM</div>
                 <div class="mc-row">
-                  <input id="onlineHostCode" type="text" maxlength="8" placeholder="Room Code (e.g. DA4829)" />
+                  <input id="onlineHostCode" type="text" maxlength="8" placeholder="Room Code (e.g. MM4829)" />
                   <button id="btnOnlineHost" class="btn primary small">HOST ROOM</button>
                 </div>
                 <div id="onlineCodeWrap" class="code-share-box hidden">
@@ -499,7 +467,7 @@
                     <option value="15">15 Kills</option>
                     <option value="20" selected>20 Kills</option>
                     <option value="30">30 Kills</option>
-                    <option value="50">50 Kills</option>
+                    <option value="50">50 Kills (Max)</option>
                   </select>
                 </label>
                 <label class="rule-field">
@@ -509,6 +477,9 @@
                     <option value="300" selected>5 Minutes</option>
                     <option value="480">8 Minutes</option>
                     <option value="600">10 Minutes</option>
+                    <option value="900">15 Minutes</option>
+                    <option value="1200">20 Minutes</option>
+                    <option value="1800">30 Minutes</option>
                   </select>
                 </label>
                 <label class="rule-field">
@@ -593,7 +564,7 @@
           <div class="credit-item">
             <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
+            <div class="credit-desc">Mini Military — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -610,7 +581,7 @@
           Download the standalone signed Android APK directly, OR tap <strong>Browser Menu (⋮) → "Add to Home Screen"</strong> for instant offline landscape mode.
         </p>
         <div class="btn-row">
-          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/DoodleArena2D.apk" target="_blank" rel="noopener">⬇ DOWNLOAD APK</a>
+          <a id="btnDirectApk" class="btn primary" href="https://github.com/DevilRexxx/doodle-arena/releases/latest/download/MiniMilitary.apk" target="_blank" rel="noopener">⬇ DOWNLOAD MINI MILITARY APK</a>
           <button id="btnCloseInstall" class="btn secondary">CLOSE</button>
         </div>
       </div>
