@@ -525,7 +525,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .mm-subver { color: #fbbf24; }
 
 .mm-subtitle {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 900;
   letter-spacing: 1.5px;
   color: #bbf7d0;
@@ -2345,7 +2345,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .rule-field {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -2413,7 +2413,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   top: 76px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(430px, 48vw);
+  width: min(370px, 44vw);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -2441,13 +2441,13 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 /* Live kill data printed on the blank bar area of the art. */
 .kf-main {
   position: absolute;
-  left: 13.5%;
+  left: 12.5%;
   right: 50%;
   top: 8%;
   bottom: 8%;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -2461,41 +2461,49 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   font-family: Impact, 'Arial Black', sans-serif;
   font-style: italic;
   font-size: 10.5px;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
   line-height: 1;
   text-transform: uppercase;
-  max-width: 46%;
+  max-width: 44%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  -webkit-text-stroke: 0.6px #000;
-  text-shadow: 1px 0 1px #000, -1px 0 1px #000, 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.85);
+  color: #fff;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 1.1px #0b6bff;
+  text-shadow: 0 0 3px rgba(11, 107, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.95);
 }
 
-.kf-name.killer { color: #3dd9ff; }
-.kf-name.victim { color: #ff2f4f; flex: 1 1 auto; max-width: none; }
-.kf-name.is-me { color: #ffd34d; text-shadow: 0 0 6px rgba(251, 191, 36, 0.85), 0 1px 1px #000; }
+.kf-name.killer { color: #fff; -webkit-text-stroke-color: #0b6bff; }
+.kf-name.victim {
+  color: #fff;
+  flex: 1 1 auto;
+  max-width: none;
+  -webkit-text-stroke-color: #ff1638;
+  text-shadow: 0 0 3px rgba(255, 22, 56, 0.9), 0 1px 2px rgba(0, 0, 0, 0.95);
+}
+.kf-name.is-me { color: #fff; filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.9)); }
 
 .kf-weapon {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
-  width: 15px;
-  height: 10px;
+  width: 17px;
+  height: 12px;
   display: grid;
   place-items: center;
   color: #f7fbff;
   filter: drop-shadow(0 1px 1px #000);
 }
 
-.kf-weapon svg { width: 15px; height: 10px; display: block; }
+.kf-weapon svg { width: 17px; height: 12px; display: block; }
 
 .kf-arrow {
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
   font-family: Impact, 'Arial Black', sans-serif;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 900;
   line-height: 1;
   color: #b7e9ff;
@@ -2569,14 +2577,14 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 @media (max-width: 900px) {
-  .kill-feed { width: min(430px, 50vw); }
+  .kill-feed { width: min(370px, 45vw); }
 }
 
 @media (max-width: 760px) {
-  .kill-feed { top: 70px; width: 50vw; gap: 2px; }
-  .kf-name { font-size: 9px; }
-  .kf-weapon, .kf-weapon svg { width: 13px; height: 9px; }
-  .kf-arrow { font-size: 8px; }
+  .kill-feed { top: 64px; width: 45vw; gap: 2px; }
+  .kf-name { font-size: 9.5px; -webkit-text-stroke-width: 0.9px; }
+  .kf-weapon, .kf-weapon svg { width: 15px; height: 10px; }
+  .kf-arrow { font-size: 9px; }
   .kf-plain-text { font-size: 8.5px; }
 }
 
