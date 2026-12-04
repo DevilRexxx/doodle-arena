@@ -2147,6 +2147,214 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 #tZoom .t-ico { display: inline-block; width: 18px; height: 18px; vertical-align: middle; margin-right: 2px; }
 .btn-ico { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 5px; display: inline-block; }
 #tCrouch .t-ico { width: 21px; height: 21px; }
+/* ==================== PROGRESS / MISSIONS / STATS ==================== */
+.progress-panel {
+  max-width: 880px;
+  width: min(96vw, 880px);
+  max-height: 92vh;
+  padding: 14px 16px 18px;
+}
+
+.progress-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #131814;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+}
+
+.progress-head h2 {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 20px;
+  letter-spacing: 0.6px;
+  margin: 0;
+}
+
+.progress-head .sub { margin: 2px 0 0; font-size: 10.5px; color: #cbd5e1; }
+.progress-head > div:first-child { flex: 1; min-width: 180px; }
+
+.progress-wallet {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  border: 2px solid #0e1116;
+  border-radius: 10px;
+  padding: 4px 10px;
+  color: #111;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #0b0e12;
+}
+
+.progress-wallet img { width: 18px; height: 18px; object-fit: contain; }
+.progress-wallet span { font-size: 16px; font-weight: 900; }
+.progress-wallet small { font-size: 8.5px; font-weight: 900; letter-spacing: 0.5px; }
+
+.progress-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.progress-col { min-width: 0; }
+
+.progress-h3 {
+  font-size: 11.5px;
+  letter-spacing: 0.7px;
+  color: #fbbf24;
+  margin: 6px 0 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.progress-mini { font-size: 9px; color: #94a3b8; letter-spacing: 0; font-weight: 700; }
+
+.mission-list, .ach-list, .history-list { display: flex; flex-direction: column; gap: 6px; }
+
+.mission-item {
+  background: #141a15;
+  border: 1.5px solid #2a332b;
+  border-radius: 9px;
+  padding: 7px 9px;
+}
+
+.mission-item.done { border-color: #65a30d; background: #17210f; }
+.mission-item.claimed { opacity: 0.62; }
+
+.mission-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.mission-name { font-size: 11.5px; font-weight: 800; color: #e2e8f0; }
+.mission-reward { font-size: 9.5px; font-weight: 900; color: #fbbf24; white-space: nowrap; }
+
+.mission-bar-wrap {
+  height: 6px;
+  background: #0b0f0c;
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 5px 0 4px;
+}
+
+.mission-bar { height: 100%; background: linear-gradient(90deg, #65a30d, #a3e635); border-radius: 4px; }
+.mission-item.done .mission-bar { background: linear-gradient(90deg, #16a34a, #4ade80); }
+
+.mission-bottom { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.mission-progress { font-size: 9.5px; color: #94a3b8; font-weight: 800; }
+
+.mission-claim {
+  border: 2px solid #0e1116;
+  border-radius: 7px;
+  padding: 3px 9px;
+  font-size: 9.5px;
+  font-weight: 900;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(180deg, #fbbf24, #b45309);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 0 #0b0e12;
+}
+
+.mission-claim:disabled { opacity: 0.55; cursor: default; }
+.mission-claim.claimed { background: #334155; box-shadow: none; }
+
+.ach-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: #141a15;
+  border: 1.5px solid #2a332b;
+  border-radius: 9px;
+  padding: 6px 8px;
+  opacity: 0.55;
+}
+
+.ach-item.unlocked { opacity: 1; border-color: #b45309; background: #1d1a11; }
+.ach-item img { width: 22px; height: 22px; object-fit: contain; }
+.ach-txt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.ach-name { font-size: 11px; font-weight: 900; color: #e2e8f0; }
+.ach-desc { font-size: 9px; color: #94a3b8; }
+.ach-lock { margin-left: auto; font-size: 9px; font-weight: 900; color: #64748b; }
+.ach-item.unlocked .ach-lock { color: #fbbf24; }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.stat-box {
+  background: #141a15;
+  border: 1.5px solid #2a332b;
+  border-radius: 9px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
+.stat-box b { display: block; font-size: 15px; color: #fff; line-height: 1.1; }
+.stat-box span { font-size: 8.5px; color: #94a3b8; font-weight: 800; letter-spacing: 0.4px; }
+
+.history-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: #141a15;
+  border: 1.5px solid #2a332b;
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 10px;
+}
+
+.history-row.win { border-color: #4d7c0f; }
+.history-row.loss { border-color: #7f1d1d; }
+.history-who { font-weight: 900; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.history-meta { color: #94a3b8; font-size: 9px; }
+.history-score { font-weight: 900; color: #fbbf24; white-space: nowrap; }
+
+.end-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  margin: 6px 0 8px;
+  font-size: 10px;
+}
+
+.end-rewards .rw {
+  background: #141a15;
+  border: 1.5px solid #2a332b;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font-weight: 900;
+  color: #e2e8f0;
+}
+
+.end-rewards .rw.gold { color: #fbbf24; border-color: #b45309; }
+.end-rewards .rw.green { color: #a3e635; border-color: #4d7c0f; }
+
+.progress-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%) translateY(20px);
+  background: #1d1a11;
+  border: 2px solid #fbbf24;
+  color: #fde68a;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 11px;
+  font-weight: 900;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
+}
+
+.progress-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 760px) {
+  .progress-cols { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+}
 
 </style>
 </head>
@@ -2204,7 +2412,6 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           </div>
           <div class="hud-utils">
             <button id="btnHudChat" class="icon-btn" title="In-Game Chat"><img class="hud-ico" src="assets/custom/icons/mail.png" alt="" /></button>
-            <button id="btnMic" class="icon-btn mic-btn" title="Voice Mic On/Off">🎤</button>
             <button id="btnHudMusic" class="icon-btn" title="Music On/Off"><img class="hud-ico" src="assets/custom/icons/music.png" alt="" /></button>
             <button id="btnCtrlMode" class="icon-btn" title="Touch / PC Controls">📱</button>
             <button id="btnFullscreen" class="icon-btn" title="Fullscreen Landscape">⛶</button>
@@ -2330,6 +2537,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <!-- Top-Right Unified Glass Tools -->
           <div class="home-tools home-tools-glass">
             <button id="btnInstallApp" class="mm-icon-btn install-pill" title="Install / Download Android APK">📲 APK / App</button>
+            <button id="btnProgress" class="mm-icon-btn" title="Progress, Missions &amp; Stats"><img class="mm-tool-ico" src="assets/custom/icons/trophy.png" alt="" /></button>
             <button id="btnHomeSettings" class="mm-icon-btn" title="Settings &amp; Customize Layout"><img class="mm-tool-ico" src="assets/custom/icons/gear.png" alt="" /></button>
             <button id="btnLobbyFs" class="mm-icon-btn" title="Fullscreen Landscape">⛶</button>
             <button id="btnMenuMusic" class="mm-icon-btn" title="Music On/Off"><img class="mm-tool-ico" src="assets/custom/icons/music.png" alt="" /></button>
@@ -2606,10 +2814,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <!-- Right: Live Room Roster & Match Launch -->
           <div class="multi-right">
             <div class="multi-card">
-              <div class="mc-title">🪪 YOUR ROOM NAME &amp; VOICE MIC</div>
+              <div class="mc-title">🪪 YOUR ROOM NAME</div>
               <div class="mc-row">
                 <input id="multiNameInput" type="text" maxlength="14" placeholder="Enter your name visible in room..." />
-                <button id="btnMultiMic" class="btn secondary small" title="Toggle WebRTC Voice Mic">🎤 Mic OFF</button>
               </div>
             </div>
 
@@ -2684,7 +2891,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <div class="credit-item">
             <div class="credit-role">Creator, Engine &amp; Design</div>
             <div class="credit-name">DevilRexxx</div>
-            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Live WebRTC Voice Chat, and Original Procedural Audio &amp; AI Comic Backdrops.</div>
+            <div class="credit-desc">Doodle Arena 2D — Built from the ground up with 120Hz 2D Arena Physics, Dual-Stick Controls, Full Avatar Dress Studio, 28 Tactical Weapons, Online &amp; LAN Wi-Fi PvP Rooms, Daily Missions, Achievements &amp; Original Procedural Audio.</div>
           </div>
         </div>
         <div class="btn-row">
@@ -2816,6 +3023,42 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       </div>
     </div>
 
+    <!-- Progress, Missions, Stats & Achievements -->
+    <div id="progressOverlay" class="overlay hidden">
+      <div class="panel progress-panel">
+        <div class="progress-head">
+          <div>
+            <h2>PROGRESS &amp; REWARDS</h2>
+            <p class="sub">Daily missions, career stats and achievements</p>
+          </div>
+          <div class="progress-wallet" title="Coins">
+            <img src="assets/custom/icons/star.png" alt="" />
+            <span id="coinVal">0</span>
+            <small>COINS</small>
+          </div>
+          <button id="btnProgressClose" class="btn secondary small">✖ CLOSE</button>
+        </div>
+
+        <div class="progress-cols">
+          <section class="progress-col">
+            <h3 class="progress-h3">🎯 DAILY MISSIONS <span id="missionResetLabel" class="progress-mini"></span></h3>
+            <div id="missionList" class="mission-list"></div>
+
+            <h3 class="progress-h3">🏅 ACHIEVEMENTS <span id="achCountLabel" class="progress-mini"></span></h3>
+            <div id="achievementList" class="ach-list"></div>
+          </section>
+
+          <section class="progress-col">
+            <h3 class="progress-h3">📊 CAREER STATS</h3>
+            <div id="statsGrid" class="stats-grid"></div>
+
+            <h3 class="progress-h3">🕘 RECENT MATCHES</h3>
+            <div id="historyList" class="history-list"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
     <!-- Pause Overlay (Clean Public Menu) -->
     <div id="pauseOverlay" class="overlay hidden">
       <div class="panel small-panel center">
@@ -2838,6 +3081,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       <div class="panel small-panel center">
         <h2 id="endTitle">MATCH COMPLETE</h2>
         <p id="endSubtitle" class="sub"></p>
+        <div id="endRewards" class="end-rewards"></div>
         <div id="endTable" class="end-table"></div>
         <div class="btn-row">
           <button id="btnPlayAgain" class="btn primary">PLAY AGAIN</button>
@@ -9647,8 +9891,8 @@ class GameRenderer {
     const player = game.player;
     drawAimLaser2D(ctx, game, alpha);
 
-    // Hidden Mod: X-Ray Wall Hack ESP (see & track enemies through walls)
-    if (game.mods?.wallHack && player) {
+    // X-Ray ESP: wall-hack mod or the UAV killstreak reward.
+    if ((game.mods?.wallHack || (player && player.uavTimer > 0)) && player) {
       const px0 = lerpVal(player.prevX ?? player.x, player.x, alpha);
       const py0 = lerpVal(player.prevY ?? player.y, player.y, alpha);
       ctx.save();
@@ -12031,8 +12275,41 @@ class GameEngine {
     }
     if (this.killFeed.length > 5) this.killFeed.pop();
 
+    if (killer && killer.isPlayer && !victim.isPlayer) {
+      this.awardKillstreak(killer);
+    }
+
     if (this.mode === 'survival' && victim.isPlayer && victim.deaths >= 3) {
       this.finishMatch();
+    }
+  }
+
+  // Killstreak rewards: 4 kills = UAV recon, 7 = airstrike, 10 = field medic.
+  awardKillstreak(killer) {
+    if (this._awardingStreak) return;
+    const streak = killer.streak;
+    const reward = streak === 4 ? 'uav' : streak === 7 ? 'airstrike' : streak === 10 ? 'medic' : null;
+    if (!reward) return;
+
+    this._awardingStreak = true;
+    try {
+      if (reward === 'uav') {
+        killer.uavTimer = 8;
+        this.streakBanner = { text: 'UAV RECON ONLINE', life: 2.2 };
+      } else if (reward === 'airstrike') {
+        this.streakBanner = { text: 'AIRSTRIKE INBOUND!', life: 2.2 };
+        for (const s of this.soldiers) {
+          if (!s.alive || s.isPlayer || s === killer) continue;
+          this.spawnFloatText(s.x, s.y - 40, 'AIRSTRIKE', '#ffd147');
+          this.damageSoldier(s, 42, killer, 'airstrike');
+        }
+      } else if (reward === 'medic') {
+        killer.hp = Math.min(killer.maxHp, killer.hp + 60);
+        killer.streak = 0;
+        this.streakBanner = { text: 'FIELD MEDIC +60 HP', life: 2.2 };
+      }
+    } finally {
+      this._awardingStreak = false;
     }
   }
 
@@ -12093,6 +12370,7 @@ class GameEngine {
         s.chatTimer -= dt;
         if (s.chatTimer <= 0) s.chatText = null;
       }
+      if (s.uavTimer > 0) s.uavTimer = Math.max(0, s.uavTimer - dt);
     }
     for (let i = this.floatTexts.length - 1; i >= 0; i--) {
       const fn = this.floatTexts[i];
@@ -13595,6 +13873,19 @@ const DEFAULT_PROFILE = {
   xp: 0,
   kills: 0,
   matches: 0,
+  coins: 0,
+  stats: {
+    kills: 0,
+    deaths: 0,
+    wins: 0,
+    matches: 0,
+    bestKills: 0,
+    survivalBest: 0,
+    xpEarned: 0,
+  },
+  history: [],
+  missions: { date: '', list: [] },
+  achievements: [],
   starter: 'uzi',
   mods: {
     unlimitedAmmo: true,
@@ -13676,6 +13967,13 @@ function loadProfile() {
       mods: mergedMods,
       hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
       avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
+      stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
+      history: Array.isArray(parsed.history) ? parsed.history.slice(0, 12) : [],
+      missions: parsed.missions && typeof parsed.missions === 'object'
+        ? { date: parsed.missions.date || '', list: Array.isArray(parsed.missions.list) ? parsed.missions.list : [] }
+        : { date: '', list: [] },
+      achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
+      coins: Number(parsed.coins) || 0,
     };
   } catch {
     return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
@@ -13704,6 +14002,213 @@ if (profile.starter && [...starterSelect.options].some((o) => o.value === profil
   starterSelect.value = profile.starter;
 }
 avatarNameInput.value = profile.name || 'Commando';
+
+// ================== DAILY MISSIONS, REWARDS & ACHIEVEMENTS ==================
+const MISSION_POOL = [
+  { id: 'kills',    goals: [8, 12, 20],  coins: 150, xp: 60, text: (g) => `Eliminate ${g} enemies` },
+  { id: 'matches',  goals: [2, 3, 4],    coins: 80,  xp: 40, text: (g) => `Play ${g} matches` },
+  { id: 'wins',     goals: [1, 2],       coins: 220, xp: 90, text: (g) => `Win ${g} match${g > 1 ? 'es' : ''}` },
+  { id: 'xp',       goals: [200, 350, 500], coins: 120, xp: 50, text: (g) => `Earn ${g} XP` },
+  { id: 'wave',     goals: [5, 8, 12],   coins: 160, xp: 70, text: (g) => `Reach Survival wave ${g}` },
+  { id: 'bestKill', goals: [6, 10, 15],  coins: 180, xp: 75, text: (g) => `Get ${g} kills in one match` },
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first_blood', name: 'First Blood',   desc: 'Get your first kill',        icon: 'skull',       check: () => (profile.stats.kills || 0) >= 1 },
+  { id: 'centurion',   name: 'Centurion',     desc: 'Reach 100 total kills',      icon: 'crossbones',  check: () => (profile.stats.kills || 0) >= 100 },
+  { id: 'veteran',     name: 'Veteran',       desc: 'Play 25 matches',            icon: 'star',        check: () => (profile.stats.matches || 0) >= 25 },
+  { id: 'champion',    name: 'Champion',      desc: 'Win 10 matches',             icon: 'trophy',      check: () => (profile.stats.wins || 0) >= 10 },
+  { id: 'survivor',    name: 'Survivor',      desc: 'Reach Survival wave 10',     icon: 'shield',      check: () => (profile.stats.survivalBest || 0) >= 10 },
+  { id: 'collector',   name: 'Collector',     desc: 'Earn 1000 coins',            icon: 'star_sq',     check: () => (profile.coins || 0) >= 1000 },
+  { id: 'unstoppable', name: 'Unstoppable',   desc: 'Get 15 kills in one match',  icon: 'rocket',      check: () => (profile.stats.bestKills || 0) >= 15 },
+];
+
+function dayKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function dateSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h);
+}
+
+function makeDailyMissions(date) {
+  const seed = dateSeed(date);
+  const picked = [];
+  const used = new Set();
+  for (let i = 0; picked.length < 3 && i < 24; i++) {
+    const def = MISSION_POOL[(seed + i * 5) % MISSION_POOL.length];
+    if (used.has(def.id)) continue;
+    used.add(def.id);
+    const goal = def.goals[(seed + i * 3) % def.goals.length];
+    picked.push({
+      id: `${def.id}_${goal}`,
+      type: def.id,
+      goal,
+      text: def.text(goal),
+      coins: def.coins,
+      xp: def.xp,
+      progress: 0,
+      claimed: false,
+    });
+  }
+  return picked;
+}
+
+function ensureDailyMissions() {
+  const today = dayKey();
+  if (!profile.missions || profile.missions.date !== today || !profile.missions.list.length) {
+    profile.missions = { date: today, list: makeDailyMissions(today) };
+    saveProfile();
+  }
+  return profile.missions.list;
+}
+
+function addMatchToMissions({ kills, win, wave, xp, bestKills }) {
+  const list = ensureDailyMissions();
+  const completed = [];
+  for (const m of list) {
+    if (m.claimed) continue;
+    const before = m.progress;
+    if (m.type === 'kills') m.progress += kills;
+    else if (m.type === 'matches') m.progress += 1;
+    else if (m.type === 'wins') m.progress += win ? 1 : 0;
+    else if (m.type === 'xp') m.progress += xp;
+    else if (m.type === 'wave') m.progress = Math.max(m.progress, wave);
+    else if (m.type === 'bestKill') m.progress = Math.max(m.progress, bestKills);
+    m.progress = Math.min(m.goal, m.progress);
+    if (before < m.goal && m.progress >= m.goal) completed.push(m.text);
+  }
+  return completed;
+}
+
+function checkAchievements() {
+  const unlocked = [];
+  for (const a of ACHIEVEMENTS) {
+    if (profile.achievements.includes(a.id)) continue;
+    let ok = false;
+    try { ok = a.check(); } catch { ok = false; }
+    if (ok) {
+      profile.achievements.push(a.id);
+      unlocked.push(a.name);
+    }
+  }
+  return unlocked;
+}
+
+let progressToastTimer = null;
+function showProgressToast(text) {
+  let el = document.getElementById('progressToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'progressToast';
+    el.className = 'progress-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(progressToastTimer);
+  progressToastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function renderProgress() {
+  const overlay = document.getElementById('progressOverlay');
+  if (!overlay) return;
+  const list = ensureDailyMissions();
+  const coinEl = document.getElementById('coinVal');
+  if (coinEl) coinEl.textContent = profile.coins || 0;
+
+  const resetEl = document.getElementById('missionResetLabel');
+  if (resetEl) resetEl.textContent = `Resets daily • ${profile.missions.date}`;
+
+  const missionList = document.getElementById('missionList');
+  if (missionList) {
+    missionList.innerHTML = list.map((m) => {
+      const pct = Math.round((m.progress / m.goal) * 100);
+      const done = m.progress >= m.goal;
+      const btn = m.claimed
+        ? '<button class="mission-claim claimed" disabled>CLAIMED</button>'
+        : `<button class="mission-claim" data-claim="${escapeHtml(m.id)}" ${done ? '' : 'disabled'}>${done ? 'CLAIM' : 'LOCKED'}</button>`;
+      return `<div class="mission-item ${done ? 'done' : ''} ${m.claimed ? 'claimed' : ''}">
+        <div class="mission-top"><span class="mission-name">${escapeHtml(m.text)}</span><span class="mission-reward">+${m.coins} 🪙 +${m.xp} XP</span></div>
+        <div class="mission-bar-wrap"><div class="mission-bar" style="width:${pct}%"></div></div>
+        <div class="mission-bottom"><span class="mission-progress">${Math.min(m.progress, m.goal)} / ${m.goal}</span>${btn}</div>
+      </div>`;
+    }).join('');
+  }
+
+  const achList = document.getElementById('achievementList');
+  const achCount = document.getElementById('achCountLabel');
+  if (achCount) achCount.textContent = `${profile.achievements.length} / ${ACHIEVEMENTS.length} unlocked`;
+  if (achList) {
+    achList.innerHTML = ACHIEVEMENTS.map((a) => {
+      const has = profile.achievements.includes(a.id);
+      return `<div class="ach-item ${has ? 'unlocked' : ''}">
+        <img src="assets/custom/icons/${a.icon}.png" alt="" />
+        <span class="ach-txt"><span class="ach-name">${escapeHtml(a.name)}</span><span class="ach-desc">${escapeHtml(a.desc)}</span></span>
+        <span class="ach-lock">${has ? 'UNLOCKED' : 'LOCKED'}</span>
+      </div>`;
+    }).join('');
+  }
+
+  const statsGrid = document.getElementById('statsGrid');
+  if (statsGrid) {
+    const s = profile.stats || {};
+    const kd = s.deaths ? (s.kills / s.deaths).toFixed(2) : (s.kills ? s.kills.toFixed(2) : '0.00');
+    const winRate = s.matches ? Math.round((s.wins / s.matches) * 100) : 0;
+    const boxes = [
+      ['MATCHES', s.matches || 0],
+      ['WINS', s.wins || 0],
+      ['WIN RATE', `${winRate}%`],
+      ['KILLS', s.kills || 0],
+      ['DEATHS', s.deaths || 0],
+      ['K/D', kd],
+      ['BEST KILLS', s.bestKills || 0],
+      ['SURVIVAL', `W${s.survivalBest || 0}`],
+      ['COINS', profile.coins || 0],
+    ];
+    statsGrid.innerHTML = boxes.map(([label, value]) => `<div class="stat-box"><b>${value}</b><span>${label}</span></div>`).join('');
+  }
+
+  const historyList = document.getElementById('historyList');
+  if (historyList) {
+    if (!profile.history.length) {
+      historyList.innerHTML = '<div class="history-row"><span class="history-meta">No matches yet — play one to start your record.</span></div>';
+    } else {
+      historyList.innerHTML = profile.history.map((h) => {
+        const result = h.win ? 'WIN' : (h.mode === 'survival' ? `WAVE ${h.wave || 0}` : 'LOSS');
+        return `<div class="history-row ${h.win ? 'win' : 'loss'}">
+          <span class="history-who">${escapeHtml(h.mode === 'survival' ? 'Survival' : (h.map || 'Arena'))}</span>
+          <span class="history-meta">${escapeHtml(h.date || '')}</span>
+          <span class="history-score">${h.kills}K/${h.deaths}D • ${result}</span>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function claimMission(id) {
+  ensureDailyMissions();
+  const m = profile.missions.list.find((x) => x.id === id);
+  if (!m || m.claimed || m.progress < m.goal) return;
+  m.claimed = true;
+  profile.coins = (profile.coins || 0) + m.coins;
+  profile.xp = (profile.xp || 0) + m.xp;
+  profile.stats.xpEarned = (profile.stats.xpEarned || 0) + m.xp;
+  saveProfile();
+  syncHomeRankCard();
+  renderProgress();
+  showProgressToast(`✔ ${m.text} — +${m.coins} coins, +${m.xp} XP`);
+}
+
+
 
 function syncHomeRankCard() {
   const xp = profile.xp || 0;
@@ -14246,24 +14751,73 @@ function handleMatchEnd(summary) {
   endOverlay.classList.remove('hidden');
 
   const pKills = game.player?.kills || 0;
-  const gainedXp = pKills * 25 + 30;
+  const pDeaths = game.player?.deaths || 0;
+  const isSurvival = summary.mode === 'survival';
+  const wave = summary.wave || 0;
+  const winner = summary.standings[0];
+  const win = isSurvival ? wave >= 5 : !!winner?.isPlayer;
+
+  const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20;
+  const gainedCoins = pKills * 4 + (isSurvival ? wave * 8 : 0) + (win ? 60 : 15) + 10;
+
   profile.kills = (profile.kills || 0) + pKills;
   profile.matches = (profile.matches || 0) + 1;
   profile.xp = (profile.xp || 0) + gainedXp;
+  profile.coins = (profile.coins || 0) + gainedCoins;
+
+  const s = profile.stats;
+  s.kills += pKills;
+  s.deaths += pDeaths;
+  s.matches += 1;
+  s.wins += win ? 1 : 0;
+  s.xpEarned = (s.xpEarned || 0) + gainedXp;
+  s.bestKills = Math.max(s.bestKills || 0, pKills);
+  if (isSurvival) s.survivalBest = Math.max(s.survivalBest || 0, wave);
+
+  const completedMissions = addMatchToMissions({ kills: pKills, win, wave, xp: gainedXp, bestKills: pKills });
+  const unlocked = checkAchievements();
+
+  profile.history.unshift({
+    date: dayKey(),
+    mode: summary.mode,
+    map: game.map?.name || 'Arena',
+    kills: pKills,
+    deaths: pDeaths,
+    win,
+    wave,
+    xp: gainedXp,
+  });
+  profile.history = profile.history.slice(0, 12);
   saveProfile();
   syncHomeRankCard();
 
-  const winner = summary.standings[0];
-  if (summary.mode === 'survival') {
+  if (isSurvival) {
     document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
-    document.getElementById('endSubtitle').textContent = `Wave ${summary.wave} — ${pKills} Kills (+${gainedXp} XP)`;
+    document.getElementById('endSubtitle').textContent = `Wave ${wave} — ${pKills} Kills (+${gainedXp} XP)`;
   } else {
-    document.getElementById('endTitle').textContent = winner?.isPlayer ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
+    document.getElementById('endTitle').textContent = win ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
+
+  const rewardChips = [
+    `<span class="rw green">+${gainedXp} XP</span>`,
+    `<span class="rw gold">+${gainedCoins} 🪙</span>`,
+  ];
+  if (completedMissions.length) {
+    rewardChips.push(`<span class="rw">🎯 ${completedMissions.length} mission${completedMissions.length > 1 ? 's' : ''} complete — open PROGRESS to claim</span>`);
+  }
+  for (const name of unlocked) {
+    rewardChips.push(`<span class="rw gold">🏅 ${escapeHtml(name)} unlocked</span>`);
+  }
+  const rewardsEl = document.getElementById('endRewards');
+  if (rewardsEl) rewardsEl.innerHTML = rewardChips.join('');
+
   document.getElementById('endTable').innerHTML = summary.standings
-    .map((s, idx) => `<div class="end-row ${s.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(s.name)}</span></span><span>${s.kills} K / ${s.deaths} D</span></div>`)
+    .map((st, idx) => `<div class="end-row ${st.isPlayer ? 'me' : ''}"><span class="end-who"><img class="end-portrait" src="${portraitSrc(portraitForName(st.name))}" alt="" /><span>#${idx + 1} ${escapeHtml(st.name)}</span></span><span>${st.kills} K / ${st.deaths} D</span></div>`)
     .join('');
+
+  if (unlocked.length) showProgressToast(`🏅 Achievement unlocked: ${unlocked.join(', ')}`);
+  if (!document.getElementById('progressOverlay')?.classList.contains('hidden')) renderProgress();
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
@@ -14424,29 +14978,6 @@ if (multiNameInput) {
   });
 }
 
-const syncMicButtons = (isLive) => {
-  const bHud = document.getElementById('btnMic');
-  const bMul = document.getElementById('btnMultiMic');
-  if (bHud) {
-    bHud.classList.toggle('live', isLive);
-    bHud.textContent = isLive ? '🎙' : '🎤';
-  }
-  if (bMul) {
-    bMul.classList.toggle('live', isLive);
-    bMul.textContent = isLive ? '🎙 Mic LIVE' : '🎤 Mic OFF';
-  }
-};
-
-const handleToggleMic = async () => {
-  try {
-    const active = await roomNet.toggleMic();
-    syncMicButtons(active);
-  } catch (err) {
-    setMultiStatus(err.message || 'Allow Microphone access to use Voice Chat', 'err');
-  }
-};
-document.getElementById('btnMic')?.addEventListener('click', handleToggleMic);
-document.getElementById('btnMultiMic')?.addEventListener('click', handleToggleMic);
 
 document.getElementById('btnOpenAvatar').addEventListener('click', () => showScreen('avatar'));
 document.getElementById('homeRankCard').addEventListener('click', () => showScreen('avatar'));
@@ -14868,6 +15399,23 @@ document.getElementById('btnClearBattleMusic')?.addEventListener('click', async 
   await sfx.clearCustomMusic('battle');
   syncCustomMusicLabels();
 });
+document.getElementById('btnProgress')?.addEventListener('click', () => {
+  sfx.ensureContext();
+  sfx.playUiClick();
+  renderProgress();
+  document.getElementById('progressOverlay')?.classList.remove('hidden');
+});
+document.getElementById('btnProgressClose')?.addEventListener('click', () => {
+  document.getElementById('progressOverlay')?.classList.add('hidden');
+});
+document.getElementById('progressOverlay')?.addEventListener('click', (e) => {
+  if (e.target.id === 'progressOverlay') e.target.classList.add('hidden');
+});
+document.getElementById('missionList')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-claim]');
+  if (!btn || btn.disabled) return;
+  claimMission(btn.dataset.claim);
+});
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
@@ -15152,7 +15700,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
@@ -15160,7 +15708,7 @@ document.getElementById('btnQuit').addEventListener('click', () => {
 document.getElementById('btnEndLobby').addEventListener('click', () => {
   endOverlay.classList.add('hidden');
   game.state = 'menu';
-  if (game.netMode !== 'local') { roomNet.disconnect(); syncMicButtons(false); }
+  if (game.netMode !== 'local') roomNet.disconnect();
   menuOverlay.classList.remove('hidden');
   sfx.setMenuMusic(true);
   showScreen('home');
