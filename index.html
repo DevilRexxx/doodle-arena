@@ -489,6 +489,54 @@
               </div>
             </div>
 
+            <div class="multi-card">
+              <div class="mc-title">⚙ PRIVATE ROOM RULES</div>
+              <div class="room-rules-grid">
+                <label class="rule-field">
+                  <span>SCORE LIMIT</span>
+                  <select id="ruleScoreLimit">
+                    <option value="10">10 Kills</option>
+                    <option value="15">15 Kills</option>
+                    <option value="20" selected>20 Kills</option>
+                    <option value="30">30 Kills</option>
+                    <option value="50">50 Kills</option>
+                  </select>
+                </label>
+                <label class="rule-field">
+                  <span>TIME LIMIT</span>
+                  <select id="ruleTimeLimit">
+                    <option value="180">3 Minutes</option>
+                    <option value="300" selected>5 Minutes</option>
+                    <option value="480">8 Minutes</option>
+                    <option value="600">10 Minutes</option>
+                  </select>
+                </label>
+                <label class="rule-field">
+                  <span>WEAPON SET</span>
+                  <select id="ruleWeaponSet">
+                    <option value="all" selected>All Weapons</option>
+                    <option value="pistol">Pistols Only</option>
+                    <option value="smg">SMGs Only</option>
+                    <option value="rifle">Rifles Only</option>
+                    <option value="sniper">Snipers Only</option>
+                    <option value="shotgun">Shotguns Only</option>
+                  </select>
+                </label>
+                <label class="rule-field">
+                  <span>RESPAWN</span>
+                  <select id="ruleRespawn">
+                    <option value="2">2 Seconds</option>
+                    <option value="3" selected>3 Seconds</option>
+                    <option value="5">5 Seconds</option>
+                  </select>
+                </label>
+              </div>
+              <div class="room-toggle-row">
+                <label class="rule-toggle"><input id="rulePickups" type="checkbox" checked /> Weapon Pickups</label>
+                <span id="roomRuleSummary" class="rule-summary"></span>
+              </div>
+            </div>
+
             <div class="multi-card roster-card">
               <div class="mc-title">👥 CONNECTED PLAYERS (<span id="multiPlayerCount">1</span>)</div>
               <div id="multiRosterList" class="roster-list"></div>

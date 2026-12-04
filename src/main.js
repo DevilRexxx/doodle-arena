@@ -934,11 +934,26 @@ function updateHud(info) {
     tPickup.classList.add('hidden');
   }
 
-  const feedSig = info.killFeed.map((k) => k.text).join('|');
+  const feedSig = info.killFeed
+    .map((k) => `${k.killer || ''}|${k.weapon || ''}|${k.victim || ''}|${k.text || ''}`)
+    .join('~');
   if (feedSig !== killFeedSignature) {
     killFeedSignature = feedSig;
+    const myName = profile.name || 'Commando';
     killFeedEl.innerHTML = info.killFeed
-      .map((k) => `<div class="kill-item"><img class="kill-ico" src="assets/custom/icons/skull.png" alt="" />${escapeHtml(k.text)}</div>`)
+      .map((k) => {
+        const parts = killFeedParts(k);
+        const env = !parts.killer;
+        const self = parts.killer === myName || parts.victim === myName;
+        const icon = killFeedIcon(k.weapon);
+        const killerCls = `kf-name killer${parts.killer === myName ? ' is-me' : ''}`;
+        const victimCls = `kf-name victim${parts.victim === myName ? ' is-me' : ''}`;
+        return `<div class="kill-item pubg${env ? ' env' : ''}${self ? ' self' : ''}" title="${escapeHtml(k.text || '')}">
+          ${parts.killer ? `<span class="${killerCls}">${escapeHtml(parts.killer)}</span>` : ''}
+          <span class="kf-weapon"><img src="assets/custom/icons/${icon}.png" alt="" /></span>
+          <span class="${victimCls}">${escapeHtml(parts.victim)}</span>
+        </div>`;
+      })
       .join('');
   }
 
@@ -953,6 +968,37 @@ function updateHud(info) {
 
 function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// PUBG-style kill feed rows. Supports both the new structured fields and the
+// older "Killer [Weapon] Victim" text payload from clients on an older build.
+function killFeedParts(entry) {
+  if (entry && (entry.killer != null || entry.victim != null)) {
+    return { killer: entry.killer || '', victim: entry.victim || '' };
+  }
+  const text = String(entry?.text || '');
+  const duel = text.match(/^(.*?) \[(.*?)\] (.*)$/);
+  if (duel) return { killer: duel[1], victim: duel[3] };
+  const zone = text.match(/^(.*?) left combat zone$/);
+  if (zone) return { killer: '', victim: zone[1] };
+  const blast = text.match(/^(.*?) blew up$/);
+  if (blast) return { killer: '', victim: blast[1] };
+  return { killer: '', victim: text };
+}
+
+function killFeedIcon(weaponId) {
+  if (!weaponId) return 'skull';
+  if (weaponId === 'outofbounds') return 'warning_yellow';
+  if (weaponId === 'airstrike') return 'rocket';
+  const category = WEAPONS[weaponId]?.category;
+  if (category === 'nade') return 'grenade';
+  if (category === 'launcher') return 'rocket';
+  if (category === 'sniper') return 'crosshair';
+  if (category === 'melee') return 'crosshair_small';
+  if (category === 'pistol') return 'bullet';
+  if (category === 'special') return 'star';
+  if (category === 'shotgun') return 'crosshair_small';
+  return 'bullet';
 }
 
 function handleMatchEnd(summary) {
@@ -1203,6 +1249,12 @@ document.getElementById('btnMultiBack').addEventListener('click', () => showScre
 // ================== ONLINE SERVER & LAN / WI-FI ROOM HUB ==================
 const multiMapSelect = document.getElementById('multiMapSelect');
 const multiWeaponSelect = document.getElementById('multiWeaponSelect');
+const ruleScoreLimit = document.getElementById('ruleScoreLimit');
+const ruleTimeLimit = document.getElementById('ruleTimeLimit');
+const ruleWeaponSet = document.getElementById('ruleWeaponSet');
+const ruleRespawn = document.getElementById('ruleRespawn');
+const rulePickups = document.getElementById('rulePickups');
+const roomRuleSummary = document.getElementById('roomRuleSummary');
 const multiStatusBox = document.getElementById('multiStatusBox');
 const multiRosterList = document.getElementById('multiRosterList');
 const multiPlayerCount = document.getElementById('multiPlayerCount');
@@ -1215,6 +1267,48 @@ MAPS.filter((m) => m.id !== 'survival').forEach((m) => {
   opt.textContent = `${m.name} (${m.theme})`;
   multiMapSelect.appendChild(opt);
 });
+
+const WEAPON_SET_LABELS = {
+  all: 'All Weapons',
+  pistol: 'Pistols Only',
+  smg: 'SMGs Only',
+  rifle: 'Rifles Only',
+  sniper: 'Snipers Only',
+  shotgun: 'Shotguns Only',
+};
+
+function readRoomRules() {
+  return {
+    scoreLimit: Number(ruleScoreLimit?.value) || 20,
+    timeLimit: Number(ruleTimeLimit?.value) || 300,
+    weaponSet: ruleWeaponSet?.value || 'all',
+    respawnDelay: Number(ruleRespawn?.value) || 3,
+    pickups: rulePickups ? rulePickups.checked : true,
+  };
+}
+
+function applyRoomRulesToUi(rules) {
+  if (!rules) return;
+  if (rules.scoreLimit && ruleScoreLimit) ruleScoreLimit.value = String(rules.scoreLimit);
+  if (rules.timeLimit && ruleTimeLimit) ruleTimeLimit.value = String(rules.timeLimit);
+  if (rules.weaponSet && ruleWeaponSet) ruleWeaponSet.value = rules.weaponSet;
+  if (rules.respawnDelay && ruleRespawn) ruleRespawn.value = String(rules.respawnDelay);
+  if (typeof rules.pickups === 'boolean' && rulePickups) rulePickups.checked = rules.pickups;
+  updateRoomRuleSummary();
+}
+
+function setRoomRulesReadOnly(readOnly) {
+  [ruleScoreLimit, ruleTimeLimit, ruleWeaponSet, ruleRespawn, rulePickups].forEach((el) => {
+    if (el) el.disabled = readOnly;
+  });
+}
+
+function updateRoomRuleSummary() {
+  if (!roomRuleSummary) return;
+  const rules = readRoomRules();
+  const mins = Math.round(rules.timeLimit / 60);
+  roomRuleSummary.textContent = `${rules.scoreLimit} KILLS · ${mins} MIN · ${WEAPON_SET_LABELS[rules.weaponSet] || 'All Weapons'}${rules.pickups ? '' : ' · NO PICKUPS'}`;
+}
 
 function setMultiStatus(msg, kind = 'info') {
   multiStatusBox.textContent = msg;
@@ -1244,6 +1338,7 @@ function launchMultiplayerFromCfg(cfg, isHost) {
     mode: 'deathmatch',
     players: cfg.players,
     starterWeapon: cfg.starterWeapon || multiWeaponSelect.value,
+    rules: cfg.rules || readRoomRules(),
     mods: { ...profile.mods },
     isHost,
     localPeerId: roomNet.localPeerId,
@@ -1264,11 +1359,15 @@ const roomNet = new RoomNetwork({
     `).join('');
     btnMultiLeave.classList.toggle('hidden', !roomNet.role);
     btnMultiStart.disabled = roomNet.role === 'client';
-    if (roomNet.role === 'client' && cfg) {
+    const isClient = roomNet.role === 'client';
+    setRoomRulesReadOnly(isClient);
+    if (isClient && cfg) {
       if (cfg.mapId) multiMapSelect.value = cfg.mapId;
       if (cfg.starterWeapon) multiWeaponSelect.value = cfg.starterWeapon;
+      applyRoomRulesToUi(cfg.rules);
       btnMultiStart.textContent = '⏳ WAITING FOR HOST...';
     } else {
+      updateRoomRuleSummary();
       btnMultiStart.textContent = '⚔ START PVP MATCH ▶';
     }
   },
@@ -1296,11 +1395,27 @@ function currentRoomProfile() {
   return { name: profile.name || 'Commando', avatar: { ...profile.avatar } };
 }
 function currentRoomCfg() {
-  return { mapId: multiMapSelect.value, mode: 'deathmatch', starterWeapon: multiWeaponSelect.value };
+  return {
+    mapId: multiMapSelect.value,
+    mode: 'deathmatch',
+    starterWeapon: multiWeaponSelect.value,
+    rules: readRoomRules(),
+  };
 }
 
 multiMapSelect.addEventListener('change', () => roomNet.updateConfig(currentRoomCfg()));
 multiWeaponSelect.addEventListener('change', () => roomNet.updateConfig(currentRoomCfg()));
+[ruleScoreLimit, ruleTimeLimit, ruleWeaponSet, ruleRespawn].forEach((el) => {
+  el?.addEventListener('change', () => {
+    updateRoomRuleSummary();
+    roomNet.updateConfig(currentRoomCfg());
+  });
+});
+rulePickups?.addEventListener('change', () => {
+  updateRoomRuleSummary();
+  roomNet.updateConfig(currentRoomCfg());
+});
+updateRoomRuleSummary();
 
 const copyTextBtn = async (text, btn) => {
   try {

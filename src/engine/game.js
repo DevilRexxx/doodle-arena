@@ -206,6 +206,10 @@ export class GameEngine {
     }
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
+    this.matchRules = null;
+    this.killLimit = 20;
+    this.matchDuration = 180;
+    this.respawnDelay = 3;
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
     this.starterWeapon = starterWeapon || 'uzi';
@@ -278,7 +282,36 @@ export class GameEngine {
     this.emitHud();
   }
 
-  startMultiplayerMatch({ mapId, mode, players, starterWeapon, mods, isHost, localPeerId, net }) {
+  normalizeMatchRules(rules = {}) {
+    const sets = ['all', 'pistol', 'smg', 'rifle', 'sniper', 'shotgun'];
+    return {
+      scoreLimit: Math.max(3, Math.min(99, Number(rules.scoreLimit) || 20)),
+      timeLimit: Math.max(60, Math.min(1800, Number(rules.timeLimit) || 300)),
+      weaponSet: sets.includes(rules.weaponSet) ? rules.weaponSet : 'all',
+      respawnDelay: Math.max(1, Math.min(10, Number(rules.respawnDelay) || 3)),
+      pickups: rules.pickups !== false,
+    };
+  }
+
+  weaponAllowedBySet(weaponId, set) {
+    if (!set || set === 'all') return true;
+    return WEAPONS[weaponId]?.category === set;
+  }
+
+  resolveStarterWeapon(weaponId, set) {
+    if (this.weaponAllowedBySet(weaponId, set)) return weaponId || 'uzi';
+    const fallback = Object.keys(WEAPONS).find((id) => WEAPONS[id].category === set && WEAPONS[id].category !== 'nade');
+    return fallback || weaponId || 'uzi';
+  }
+
+  filterPickupPool(pool, set) {
+    if (!pool || set === 'all') return pool;
+    const kept = pool.filter((id) => !WEAPONS[id] || this.weaponAllowedBySet(id, set));
+    if (kept.length) return kept;
+    return Object.keys(WEAPONS).filter((id) => WEAPONS[id].category === set).slice(0, 2);
+  }
+
+  startMultiplayerMatch({ mapId, mode, players, starterWeapon, rules, mods, isHost, localPeerId, net }) {
     this.netMode = isHost ? 'host' : 'client';
     this.net = net;
     this.localPeerId = localPeerId;
@@ -293,7 +326,11 @@ export class GameEngine {
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.botCount = 0; // Friends-vs-Friends PvP only (no bots)
-    this.starterWeapon = starterWeapon || 'uzi';
+    this.matchRules = this.normalizeMatchRules(rules);
+    this.killLimit = this.matchRules.scoreLimit;
+    this.matchDuration = this.matchRules.timeLimit;
+    this.respawnDelay = this.matchRules.respawnDelay;
+    this.starterWeapon = this.resolveStarterWeapon(starterWeapon || 'uzi', this.matchRules.weaponSet);
 
     this.soldiers = [];
     this.projectiles = [];
@@ -310,18 +347,21 @@ export class GameEngine {
     this.streakBanner = null;
     this.firstBloodDone = false;
 
-    this.pickups = this.map.pickups.map((pk, idx) => {
-      const clear = findClearPoint(this.map, pk.x, pk.y, 18);
-      return {
-        id: idx,
-        x: clear.x,
-        y: clear.y,
-        pool: pk.pool,
-        itemId: pk.pool[0],
-        active: true,
-        respawnTimer: 0,
-      };
-    });
+    this.pickups = this.matchRules.pickups
+      ? this.map.pickups.map((pk, idx) => {
+        const clear = findClearPoint(this.map, pk.x, pk.y, 18);
+        const pool = this.filterPickupPool(pk.pool, this.matchRules.weaponSet);
+        return {
+          id: idx,
+          x: clear.x,
+          y: clear.y,
+          pool,
+          itemId: pool[0],
+          active: true,
+          respawnTimer: 0,
+        };
+      })
+      : [];
 
     const list = (players && players.length ? players : [{ peerId: localPeerId, name: this.playerName, avatar: this.playerAvatar }]);
     list.forEach((p, idx) => {
@@ -1778,12 +1818,24 @@ export class GameEngine {
     }
   }
 
+  pushKillFeed(entry) {
+    this.killFeed.unshift({
+      killer: '',
+      weapon: '',
+      victim: '',
+      text: '',
+      ...entry,
+      time: 3.2,
+    });
+    if (this.killFeed.length > 5) this.killFeed.pop();
+  }
+
   killSoldier(victim, killer, weaponId) {
     victim.alive = false;
     victim.hp = 0;
     victim.deaths++;
     victim.streak = 0;
-    victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : 3.0;
+    victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : (this.respawnDelay || 3.0);
 
     if (victim.isPlayer) sfx.setJetpack(false);
     if (victim.isPlayer || (this.player && Math.hypot(victim.x - this.player.x, victim.y - this.player.y) < 750)) {
@@ -1820,13 +1872,17 @@ export class GameEngine {
         this.waveKills++;
       }
       const wName = weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast');
-      this.killFeed.unshift({ text: `${killer.name} [${wName}] ${victim.name}`, time: 3.2 });
+      this.pushKillFeed({
+        killer: killer.name,
+        weapon: weaponId || '',
+        victim: victim.name,
+        text: `${killer.name} [${wName}] ${victim.name}`,
+      });
     } else if (weaponId === 'outofbounds') {
-      this.killFeed.unshift({ text: `${victim.name} left combat zone`, time: 3.2 });
+      this.pushKillFeed({ killer: '', weapon: 'outofbounds', victim: victim.name, text: `${victim.name} left combat zone` });
     } else {
-      this.killFeed.unshift({ text: `${victim.name} blew up`, time: 3.2 });
+      this.pushKillFeed({ killer: '', weapon: weaponId || 'explosion', victim: victim.name, text: `${victim.name} blew up` });
     }
-    if (this.killFeed.length > 5) this.killFeed.pop();
 
     if (killer && killer.isPlayer && !victim.isPlayer) {
       this.awardKillstreak(killer);
