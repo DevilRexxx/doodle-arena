@@ -1,6 +1,7 @@
 import { MAPS, WEAPONS } from './data/gameData.js';
 import { BUNDLES, BUNDLE_BY_ID, COSMETICS, COSMETIC_BY_ID, COSMETIC_SLOTS, DEFAULT_EQUIPPED, equippedCosmetic, getCosmetic } from './data/cosmetics.js';
 import { sfx } from './audio/sfx.js';
+import { voice } from './audio/voice.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
 import {
   AVATAR_PRESETS,
@@ -127,6 +128,7 @@ const DEFAULT_PROFILE = {
     damageNumbers: true,
     hitmarkerSound: true,
     killcam: true,
+    voiceLines: true,
     buttons: {},
   },
   avatar: {
@@ -1498,8 +1500,49 @@ window.addEventListener('resize', handleStageResize);
 window.addEventListener('orientationchange', handleStageResize);
 syncLandscapeStage();
 
+const voiceHudState = { initialized: false, kills: 0, deaths: 0, alive: true, lowHp: false };
+
+function resetVoiceHudState() {
+  voiceHudState.initialized = false;
+  voiceHudState.kills = 0;
+  voiceHudState.deaths = 0;
+  voiceHudState.alive = true;
+  voiceHudState.lowHp = false;
+}
+
+function updateVoiceEvents(info) {
+  if (!info) return;
+  if (!voiceHudState.initialized) {
+    voiceHudState.initialized = true;
+    voiceHudState.kills = Number(info.kills) || 0;
+    voiceHudState.deaths = Number(info.deaths) || 0;
+    voiceHudState.alive = info.alive !== false;
+    voiceHudState.lowHp = false;
+    return;
+  }
+  if (Number(info.kills) > voiceHudState.kills) {
+    voice.event('kill');
+    if (Number(info.streak) >= 3) voice.event('multiKill');
+  }
+  if (voiceHudState.alive && info.alive === false) voice.event('death');
+  else if (!voiceHudState.alive && info.alive === true) voice.event('respawn');
+
+  const ratio = info.maxHp ? info.hp / info.maxHp : 1;
+  if (info.alive && ratio <= 0.3 && !voiceHudState.lowHp) {
+    voiceHudState.lowHp = true;
+    voice.event('lowHp');
+  } else if (!info.alive || ratio > 0.5) {
+    voiceHudState.lowHp = false;
+  }
+
+  voiceHudState.kills = Number(info.kills) || 0;
+  voiceHudState.deaths = Number(info.deaths) || 0;
+  voiceHudState.alive = info.alive !== false;
+}
+
 function updateHud(info) {
   const mods = info.mods || {};
+  updateVoiceEvents(info);
   hpBar.style.width = `${Math.max(0, Math.min(100, (info.hp / info.maxHp) * 100))}%`;
   hpVal.textContent = info.hp;
   fuelBar.style.width = `${mods.unlimitedNitro ? 100 : Math.max(0, Math.min(100, (info.fuel / info.maxFuel) * 100))}%`;
@@ -1770,6 +1813,9 @@ function handleMatchEnd(summary) {
   const wave = summary.wave || 0;
   const winner = summary.standings[0];
   const win = isSurvival ? wave >= 5 : (summary.win !== undefined ? summary.win : !!winner?.isPlayer);
+  resetVoiceHudState();
+  voice.setProfile(profile.name, profile.avatar);
+  voice.event(win ? 'victory' : 'defeat');
 
   const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20
     + (isDomination || isCtf ? 25 : 0);
@@ -2130,6 +2176,9 @@ function launchGame() {
       playerName: profile.name || 'Commando',
       mods: { ...profile.mods },
     });
+    resetVoiceHudState();
+    voice.setProfile(profile.name, profile.avatar);
+    voice.event('matchStart', { mode: selectedMode });
     syncTouchVisibility();
   });
 }
@@ -2289,6 +2338,9 @@ function launchMultiplayerFromCfg(cfg, isHost) {
     localPeerId: roomNet.localPeerId,
     net: roomNet,
   });
+  resetVoiceHudState();
+  voice.setProfile(profile.name, profile.avatar);
+  voice.event('matchStart', { mode: 'tdm' });
   syncTouchVisibility();
 }
 
@@ -2567,6 +2619,9 @@ function applyHudPrefs() {
   const damageNumbers = hp.damageNumbers !== false;
   const hitmarkerSound = hp.hitmarkerSound !== false;
   const killcam = hp.killcam !== false;
+  const voiceLines = hp.voiceLines !== false;
+  voice.setEnabled(voiceLines);
+  voice.setProfile(profile.name, profile.avatar);
   game.touch.left.maxR = leftR;
   game.touch.right.maxR = rightR;
   game.hudPrefs = {
@@ -2669,6 +2724,13 @@ function applyHudPrefs() {
     const v = document.getElementById('valKillcam');
     if (v) v.textContent = killcam ? 'ON' : 'OFF';
   }
+  const voiceBtn = document.getElementById('setVoiceLines');
+  if (voiceBtn) {
+    voiceBtn.classList.toggle('on', voiceLines);
+    voiceBtn.setAttribute('aria-pressed', String(voiceLines));
+    const v = document.getElementById('valVoiceLines');
+    if (v) v.textContent = voiceLines ? 'ON' : 'OFF';
+  }
 }
 applyHudPrefs();
 
@@ -2703,6 +2765,14 @@ document.getElementById('setKillcam')?.addEventListener('click', () => {
   profile.hudPrefs.killcam = !(profile.hudPrefs.killcam !== false);
   saveProfile();
   applyHudPrefs();
+});
+document.getElementById('setVoiceLines')?.addEventListener('click', () => {
+  profile.hudPrefs.voiceLines = !(profile.hudPrefs.voiceLines !== false);
+  saveProfile();
+  applyHudPrefs();
+  if (profile.hudPrefs.voiceLines !== false) {
+    voice.speak('Voice lines online.', { interrupt: true });
+  }
 });
 
 const settingsTabs = document.getElementById('settingsTabs');
@@ -3136,11 +3206,12 @@ function pushChatMessage(name, text, peerId = null) {
   setTimeout(() => { line.remove(); }, 5500);
 }
 
-function sendPlayerChat(text) {
+function sendPlayerChat(text, quick = false) {
   const clean = String(text || '').trim().slice(0, 60);
   if (!clean) return;
   const myName = game.player?.name || profile.name || 'Commando';
   pushChatMessage(myName, clean, roomNet.localPeerId);
+  voice.chat(clean, { quick });
   if (game.netMode !== 'local') {
     roomNet.sendChat(myName, clean);
   }
@@ -3155,7 +3226,7 @@ document.getElementById('btnHudChat')?.addEventListener('click', (e) => {
   }
 });
 document.querySelectorAll('.chat-chip').forEach((chip) => {
-  chip.addEventListener('click', () => sendPlayerChat(chip.dataset.msg));
+  chip.addEventListener('click', () => sendPlayerChat(chip.dataset.msg, true));
 });
 document.getElementById('btnChatSend')?.addEventListener('click', () => {
   sendPlayerChat(chatInputEl?.value);
@@ -3196,6 +3267,7 @@ document.getElementById('btnEndLobby').addEventListener('click', () => {
 const toggleMute = () => {
   const next = !sfx.muted;
   sfx.setMuted(next);
+  if (next) voice.stop();
   document.getElementById('btnMute').innerHTML = `<img class="hud-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
   document.getElementById('btnMenuMute').innerHTML = `<img class="mm-tool-ico" src="assets/custom/icons/${next ? 'mute' : 'sound'}.png" alt="" />`;
 };

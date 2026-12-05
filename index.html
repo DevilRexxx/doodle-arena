@@ -757,6 +757,11 @@
         </div>
 
         <div class="settings-pane hidden" data-pane="audio">
+          <div class="set-row toggle-row" style="margin-bottom:8px">
+            <span>Character Voice (English)</span>
+            <button id="setVoiceLines" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
+            <strong id="valVoiceLines">ON</strong>
+          </div>
           <div class="custom-music-box">
             <div class="music-box-hdr">🎵 CUSTOM MUSIC FROM PHONE (.MP3 / .WAV / .M4A)</div>
             <div class="music-pick-row">
@@ -772,7 +777,7 @@
               <button id="btnClearBattleMusic" type="button" class="btn secondary tiny" title="Reset Default">↺</button>
             </div>
           </div>
-          <p class="settings-note">Music/mute বাটন HUD ও home top-bar-তেও আছে।</p>
+          <p class="settings-note">Character voice uses your phone's built-in English TTS — offline, no extra download. Music/mute বাটন HUD ও home top-bar-তেও আছে।</p>
         </div>
 
         <div class="settings-pane hidden" data-pane="data">

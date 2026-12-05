@@ -11,6 +11,7 @@ const moduleOrder = [
   'src/data/gameData.js',
   'src/data/cosmetics.js',
   'src/audio/sfx.js',
+  'src/audio/voice.js',
   'src/engine/physics.js',
   'src/engine/ai.js',
   'src/engine/weaponArt.js',
