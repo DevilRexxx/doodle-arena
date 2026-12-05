@@ -3219,6 +3219,11 @@ body.deathcam #touchActions { opacity: 0.35; }
   .spectate-bar { bottom: 46px; }
 }
 
+@media (max-height: 430px) {
+  .chat-quick-row { gap: 3px; }
+  .chat-chip { font-size: 9px; padding: 2px 5px; }
+}
+
 </style>
 </head>
 <body>
@@ -3293,6 +3298,16 @@ body.deathcam #touchActions { opacity: 0.35; }
           <button type="button" class="chat-chip" data-msg="Follow Me!">Follow Me!</button>
           <button type="button" class="chat-chip" data-msg="Need Backup!">Backup!</button>
           <button type="button" class="chat-chip" data-msg="Watch Out!">Watch Out!</button>
+          <button type="button" class="chat-chip" data-msg="Enemy Spotted!">Enemy Spotted!</button>
+          <button type="button" class="chat-chip" data-msg="Defend!">Defend!</button>
+          <button type="button" class="chat-chip" data-msg="Push!">Push!</button>
+          <button type="button" class="chat-chip" data-msg="Cover Me!">Cover Me!</button>
+          <button type="button" class="chat-chip" data-msg="On My Way!">On My Way!</button>
+          <button type="button" class="chat-chip" data-msg="Regroup!">Regroup!</button>
+          <button type="button" class="chat-chip" data-msg="Need Medic!">Medic!</button>
+          <button type="button" class="chat-chip" data-msg="Thanks!">Thanks!</button>
+          <button type="button" class="chat-chip" data-msg="Sorry!">Sorry!</button>
+          <button type="button" class="chat-chip" data-msg="Good Luck!">Good Luck!</button>
           <button type="button" class="chat-chip" data-msg="GG!">GG!</button>
         </div>
         <div class="chat-input-row">
@@ -6166,6 +6181,16 @@ const QUICK_CHAT_LINES = {
   'Follow Me!': ['Follow me!', 'On me!', 'Stick with me!'],
   'Need Backup!': ['Need backup!', 'I need backup!', 'Requesting backup!'],
   'Watch Out!': ['Watch out!', 'Enemy contact, watch out!', 'Careful out there!'],
+  'Enemy Spotted!': ['Enemy spotted!', 'Contact! Enemy spotted!', 'I see an enemy!'],
+  'Defend!': ['Defend the position!', 'Hold this position!', 'Dig in and defend!'],
+  'Push!': ['Push forward!', 'Move up, push!', "Let's push!"],
+  'Cover Me!': ['Cover me!', 'I need covering fire!', 'Give me cover!'],
+  'On My Way!': ['On my way!', 'Moving to you!', 'I will be right there!'],
+  'Regroup!': ['Regroup!', 'Everyone regroup!', 'Rally on me!'],
+  'Need Medic!': ['I need a medic!', 'Medic!', 'I need medical help!'],
+  'Thanks!': ['Thanks!', 'Appreciate it!', 'Thank you!'],
+  'Sorry!': ['Sorry!', 'My bad!', 'That was my fault!'],
+  'Good Luck!': ['Good luck!', 'Good luck out there!', 'Best of luck!'],
   'GG!': ['Good game!', 'Good game, well played!', 'Good game, everyone!'],
 };
 

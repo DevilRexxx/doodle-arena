@@ -3201,3 +3201,8 @@ body.deathcam #touchActions { opacity: 0.35; }
   .killcam-banner { top: 76px; padding: 4px 14px; }
   .spectate-bar { bottom: 46px; }
 }
+
+@media (max-height: 430px) {
+  .chat-quick-row { gap: 3px; }
+  .chat-chip { font-size: 9px; padding: 2px 5px; }
+}

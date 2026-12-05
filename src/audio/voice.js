@@ -8,6 +8,16 @@ const QUICK_CHAT_LINES = {
   'Follow Me!': ['Follow me!', 'On me!', 'Stick with me!'],
   'Need Backup!': ['Need backup!', 'I need backup!', 'Requesting backup!'],
   'Watch Out!': ['Watch out!', 'Enemy contact, watch out!', 'Careful out there!'],
+  'Enemy Spotted!': ['Enemy spotted!', 'Contact! Enemy spotted!', 'I see an enemy!'],
+  'Defend!': ['Defend the position!', 'Hold this position!', 'Dig in and defend!'],
+  'Push!': ['Push forward!', 'Move up, push!', "Let's push!"],
+  'Cover Me!': ['Cover me!', 'I need covering fire!', 'Give me cover!'],
+  'On My Way!': ['On my way!', 'Moving to you!', 'I will be right there!'],
+  'Regroup!': ['Regroup!', 'Everyone regroup!', 'Rally on me!'],
+  'Need Medic!': ['I need a medic!', 'Medic!', 'I need medical help!'],
+  'Thanks!': ['Thanks!', 'Appreciate it!', 'Thank you!'],
+  'Sorry!': ['Sorry!', 'My bad!', 'That was my fault!'],
+  'Good Luck!': ['Good luck!', 'Good luck out there!', 'Best of luck!'],
   'GG!': ['Good game!', 'Good game, well played!', 'Good game, everyone!'],
 };
 
