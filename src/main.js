@@ -129,6 +129,7 @@ const DEFAULT_PROFILE = {
     hitmarkerSound: true,
     killcam: true,
     voiceLines: true,
+    voiceName: '',
     buttons: {},
   },
   avatar: {
@@ -2622,6 +2623,7 @@ function applyHudPrefs() {
   const voiceLines = hp.voiceLines !== false;
   voice.setEnabled(voiceLines);
   voice.setProfile(profile.name, profile.avatar);
+  voice.setPreferredVoice(hp.voiceName || '');
   game.touch.left.maxR = leftR;
   game.touch.right.maxR = rightR;
   game.hudPrefs = {
@@ -2733,6 +2735,47 @@ function applyHudPrefs() {
   }
 }
 applyHudPrefs();
+
+const voiceSelectEl = document.getElementById('voiceSelect');
+function refreshVoiceOptions() {
+  if (!voiceSelectEl) return;
+  const list = voice.listVoices();
+  const current = profile.hudPrefs.voiceName || '';
+  const currentName = voice.getCurrentVoiceName();
+  voiceSelectEl.innerHTML = '';
+  const auto = document.createElement('option');
+  auto.value = '';
+  auto.textContent = list.length
+    ? `Auto — ${currentName || 'best available'}`
+    : 'System default';
+  voiceSelectEl.appendChild(auto);
+  for (const v of list) {
+    const opt = document.createElement('option');
+    opt.value = v.name;
+    opt.textContent = `${v.name} • ${v.lang}${v.natural ? ' ★' : ''}`;
+    voiceSelectEl.appendChild(opt);
+  }
+  voiceSelectEl.value = current;
+  voiceSelectEl.disabled = !list.length;
+}
+voice.onChange(refreshVoiceOptions);
+
+voiceSelectEl?.addEventListener('change', () => {
+  profile.hudPrefs.voiceName = voiceSelectEl.value || '';
+  saveProfile();
+  voice.setPreferredVoice(profile.hudPrefs.voiceName);
+  voice.setProfile(profile.name, profile.avatar);
+  if (profile.hudPrefs.voiceLines !== false) {
+    voice.speak('Voice ready.', { interrupt: true });
+  }
+});
+document.getElementById('btnVoiceTest')?.addEventListener('click', () => {
+  voice.setEnabled(profile.hudPrefs.voiceLines !== false);
+  voice.setPreferredVoice(profile.hudPrefs.voiceName || '');
+  voice.setProfile(profile.name, profile.avatar);
+  voice.test();
+});
+refreshVoiceOptions();
 
 const bindPrefRange = (id, key) => {
   document.getElementById(id)?.addEventListener('input', (e) => {

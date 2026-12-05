@@ -3206,3 +3206,24 @@ body.deathcam #touchActions { opacity: 0.35; }
   .chat-quick-row { gap: 3px; }
   .chat-chip { font-size: 9px; padding: 2px 5px; }
 }
+
+/* Character voice picker */
+.voice-pick-row { gap: 8px; }
+.voice-pick-row span { min-width: 78px; }
+.voice-select {
+  flex: 1;
+  min-width: 0;
+  background: #0d1310;
+  color: #e2e8f0;
+  border: 1.5px solid #2a332b;
+  border-radius: 7px;
+  padding: 5px 7px;
+  font-size: 10px;
+  font-weight: 800;
+}
+.voice-select:disabled { opacity: 0.6; }
+.voice-pick-row .btn { flex-shrink: 0; }
+@media (max-height: 430px) {
+  .voice-pick-row span { min-width: 62px; }
+  .voice-select { font-size: 9px; padding: 3px 5px; }
+}

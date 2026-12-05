@@ -1,42 +1,51 @@
 import { sfx } from './sfx.js';
 
-// Lightweight English character-voice layer built on the browser Speech
-// Synthesis API. No audio files or network calls are required, so it keeps
-// working offline and inside the single-file bundle / Android WebView.
+// English character-voice layer built on the browser Speech Synthesis API.
+// No audio files or network calls are required, so it keeps working offline
+// and inside the single-file bundle / Android WebView.
+//
+// Realism notes:
+// - Prefer the highest-quality installed voice (neural / natural / online),
+//   and let the player pick a different one in Settings -> AUDIO.
+// - Keep pitch at 1.0 and rate close to 1.0. Large pitch changes are what make
+//   system TTS sound robotic, so character identity comes from the chosen
+//   voice instead of extreme pitch shifts.
+// - Lines are written as normal spoken sentences with commas and periods so
+//   the engine inserts natural pauses.
 const QUICK_CHAT_LINES = {
-  'Nice Shot!': ['Nice shot!', 'Great shot!', 'Clean hit!'],
-  'Follow Me!': ['Follow me!', 'On me!', 'Stick with me!'],
-  'Need Backup!': ['Need backup!', 'I need backup!', 'Requesting backup!'],
-  'Watch Out!': ['Watch out!', 'Enemy contact, watch out!', 'Careful out there!'],
-  'Enemy Spotted!': ['Enemy spotted!', 'Contact! Enemy spotted!', 'I see an enemy!'],
-  'Defend!': ['Defend the position!', 'Hold this position!', 'Dig in and defend!'],
-  'Push!': ['Push forward!', 'Move up, push!', "Let's push!"],
-  'Cover Me!': ['Cover me!', 'I need covering fire!', 'Give me cover!'],
-  'On My Way!': ['On my way!', 'Moving to you!', 'I will be right there!'],
-  'Regroup!': ['Regroup!', 'Everyone regroup!', 'Rally on me!'],
-  'Need Medic!': ['I need a medic!', 'Medic!', 'I need medical help!'],
-  'Thanks!': ['Thanks!', 'Appreciate it!', 'Thank you!'],
-  'Sorry!': ['Sorry!', 'My bad!', 'That was my fault!'],
-  'Good Luck!': ['Good luck!', 'Good luck out there!', 'Best of luck!'],
-  'GG!': ['Good game!', 'Good game, well played!', 'Good game, everyone!'],
+  'Nice Shot!': ['Nice shot.', 'Great shot.', 'That was a clean hit.'],
+  'Follow Me!': ['Follow me.', 'On me.', 'Stick with me.'],
+  'Need Backup!': ['I need backup.', 'Requesting backup.', 'I could use some backup.'],
+  'Watch Out!': ['Watch out.', 'Enemy contact. Watch out.', 'Be careful out there.'],
+  'Enemy Spotted!': ['Enemy spotted.', 'Contact. Enemy spotted.', 'I see an enemy.'],
+  'Defend!': ['Defend the position.', 'Hold this position.', 'Dig in and defend.'],
+  'Push!': ['Push forward.', 'Move up. Push.', "Let's push."],
+  'Cover Me!': ['Cover me.', 'I need covering fire.', 'Give me some cover.'],
+  'On My Way!': ['On my way.', 'Moving to you.', "I'll be right there."],
+  'Regroup!': ['Regroup.', 'Everyone regroup.', 'Rally on me.'],
+  'Need Medic!': ['I need a medic.', 'Medic.', 'I need medical help.'],
+  'Thanks!': ['Thanks.', 'I appreciate it.', 'Thank you.'],
+  'Sorry!': ['Sorry.', 'My bad.', 'That was my fault.'],
+  'Good Luck!': ['Good luck.', 'Good luck out there.', 'Best of luck.'],
+  'GG!': ['Good game.', 'Good game. Well played.', 'Good game, everyone.'],
 };
 
 const EVENT_LINES = {
   matchStart: {
-    deathmatch: ["Let's move out!", 'Weapons hot, let\'s go!', 'Time to fight!'],
-    tdm: ['Move out, team!', 'Stick together!', 'Let\'s take them down!'],
-    gungame: ["Let's climb the ladder!", 'One kill at a time!', 'Time to upgrade!'],
-    survival: ['Here they come!', 'Hold the line!', 'Dig in and fight!'],
-    domination: ['Take the zones!', 'Secure those points!', 'Push for the objectives!'],
-    ctf: ['Grab the flag!', 'Protect our flag!', 'Let\'s move on the objective!'],
-    default: ["Let's move out!", 'Weapons hot!', 'Ready for action!'],
+    deathmatch: ["Let's move out.", 'Weapons hot. Let\'s go.', 'Time to fight.'],
+    tdm: ['Move out, team.', 'Stick together.', 'Let\'s take them down.'],
+    gungame: ["Let's climb the ladder.", 'One kill at a time.', 'Time to upgrade.'],
+    survival: ['Here they come.', 'Hold the line.', 'Dig in and fight.'],
+    domination: ['Take the zones.', 'Secure those points.', 'Push for the objectives.'],
+    ctf: ['Grab the flag.', 'Protect our flag.', 'Move on the objective.'],
+    default: ["Let's move out.", 'Weapons hot.', 'Ready for action.'],
   },
-  kill: ['Target down!', 'Enemy eliminated!', 'One down!', 'Got him!', 'Enemy down!'],
-  multiKill: ["I'm on a roll!", 'Keep them coming!', 'Too easy!'],
-  death: ["I'm hit! I'm down!", 'Man down!', 'I need a medic!'],
-  respawn: ["Back in the fight!", "I'm up, I'm up!", 'Ready to go!'],
-  lowHp: ["I'm hurt!", 'Taking heavy fire!', 'I need medical!'],
-  victory: ['Mission accomplished!', 'Victory is ours!', 'Enemy defeated!'],
+  kill: ['Target down.', 'Enemy eliminated.', 'One down.', 'Got him.', 'Enemy down.'],
+  multiKill: ["I'm on a roll.", 'Keep them coming.', 'Too easy.'],
+  death: ["I'm hit. I'm going down.", 'Man down.', 'I need a medic.'],
+  respawn: ['Back in the fight.', "I'm up. I'm up.", 'Ready to go.'],
+  lowHp: ["I'm hit.", 'Taking heavy fire.', 'I need medical.'],
+  victory: ['Mission accomplished.', 'Victory is ours.', 'Enemy defeated.'],
   defeat: ['We lost this one.', 'Fall back and regroup.', 'We will get them next time.'],
 };
 
@@ -52,6 +61,24 @@ function pick(list) {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+// Higher score = usually more natural. Network voices ("online", "natural",
+// "neural", "wavenet") sound much better than the tiny local eSpeak/Pico
+// engines, so they come first when the device offers them.
+function voiceScore(v) {
+  const name = `${v.name || ''} ${v.voiceURI || ''}`;
+  const lang = v.lang || '';
+  let score = 0;
+  if (/natural|neural|wavenet|studio|enhanced|premium|online/i.test(name)) score += 120;
+  if (/google/i.test(name)) score += 45;
+  if (/microsoft/i.test(name)) score += 35;
+  if (/samantha|karen|daniel|serena|moira|tessa|aria|jenny|guy|ava|allison|susan|tom/i.test(name)) score += 22;
+  if (!v.localService) score += 18;
+  if (/^en[-_]US/i.test(lang)) score += 8;
+  else if (/^en[-_]GB/i.test(lang)) score += 5;
+  if (/espeak|pico|compact|robot|synthetic/i.test(name)) score -= 120;
+  return score;
+}
+
 class VoiceEngine {
   constructor() {
     this.enabled = true;
@@ -60,14 +87,31 @@ class VoiceEngine {
       && typeof window.SpeechSynthesisUtterance !== 'undefined';
     this.voice = null;
     this.voices = [];
+    this.ranked = [];
+    this.preferredVoiceName = '';
     this.playerName = 'Commando';
-    this.pitch = 0.95;
-    this.rate = 1.02;
+    this.pitch = 0.98;
+    this.rate = 1.0;
     this.lastSpoken = 0;
     this.lastEvent = {};
+    this.listeners = new Set();
     if (this.supported) {
       this.refreshVoices();
       window.speechSynthesis.addEventListener?.('voiceschanged', () => this.refreshVoices());
+    }
+  }
+
+  onChange(cb) {
+    if (typeof cb !== 'function') return () => {};
+    this.listeners.add(cb);
+    try { cb(this.listVoices()); } catch {}
+    return () => this.listeners.delete(cb);
+  }
+
+  notify() {
+    const list = this.listVoices();
+    for (const cb of this.listeners) {
+      try { cb(list); } catch {}
     }
   }
 
@@ -77,23 +121,44 @@ class VoiceEngine {
     if (!voices.length) return;
     this.voices = voices;
     const english = voices.filter((v) => /^en(-|_|$)/i.test(v.lang || ''));
-    const preferred = [
-      'Google US English',
-      'Microsoft Aria Online (Natural)',
-      'Microsoft Jenny Online (Natural)',
-      'Samantha',
-      'Karen',
-      'Daniel',
-      'Google UK English Female',
-      'Google UK English Male',
-    ];
-    let found = null;
-    for (const name of preferred) {
-      found = english.find((v) => v.name === name);
-      if (found) break;
+    this.ranked = (english.length ? english : voices)
+      .slice()
+      .sort((a, b) => voiceScore(b) - voiceScore(a) || String(a.name).localeCompare(String(b.name)));
+    this.applyVoice();
+    this.notify();
+  }
+
+  applyVoice() {
+    if (!this.ranked.length) {
+      this.voice = null;
+      return;
     }
-    if (!found) found = english.find((v) => /natural|neural/i.test(v.name)) || english[0] || null;
-    this.voice = found;
+    if (this.preferredVoiceName) {
+      const match = this.ranked.find((v) => v.name === this.preferredVoiceName || v.voiceURI === this.preferredVoiceName);
+      if (match) {
+        this.voice = match;
+        return;
+      }
+    }
+    this.voice = this.ranked[0] || null;
+  }
+
+  listVoices() {
+    return this.ranked.map((v) => ({
+      name: v.name,
+      lang: v.lang,
+      localService: Boolean(v.localService),
+      natural: /natural|neural|wavenet|studio|enhanced|premium|online/i.test(`${v.name} ${v.voiceURI || ''}`),
+    }));
+  }
+
+  setPreferredVoice(name) {
+    this.preferredVoiceName = String(name || '');
+    this.applyVoice();
+  }
+
+  getCurrentVoiceName() {
+    return this.voice?.name || '';
   }
 
   setEnabled(on) {
@@ -103,11 +168,15 @@ class VoiceEngine {
 
   setProfile(name, avatar) {
     this.playerName = String(name || 'Commando');
+    // Keep the voice natural. Only a tiny, stable depth change is applied so
+    // different callsigns do not sound like completely different robots.
     const h = hashName(this.playerName);
-    // Each callsign gets a stable, slightly different voice character.
-    this.pitch = 0.82 + ((h % 7) * 0.035);
-    this.rate = 0.98 + ((h % 5) * 0.018);
-    if (avatar?.voicePitch) this.pitch = Number(avatar.voicePitch) || this.pitch;
+    this.pitch = 0.975 + ((h % 3) * 0.012);
+    this.rate = 1.0;
+    if (avatar?.voicePitch) {
+      const p = Number(avatar.voicePitch);
+      if (Number.isFinite(p)) this.pitch = Math.max(0.9, Math.min(1.08, p));
+    }
   }
 
   stop() {
@@ -126,9 +195,11 @@ class VoiceEngine {
     const u = new window.SpeechSynthesisUtterance(clean);
     if (this.voice) u.voice = this.voice;
     u.lang = this.voice?.lang || 'en-US';
-    u.pitch = Math.max(0.5, Math.min(2, opts.pitch ?? this.pitch));
-    u.rate = Math.max(0.6, Math.min(1.6, opts.rate ?? this.rate));
-    u.volume = Math.max(0, Math.min(1, opts.volume ?? 0.95));
+    u.pitch = Math.max(0.85, Math.min(1.15, opts.pitch ?? this.pitch));
+    u.rate = Math.max(0.85, Math.min(1.15, opts.rate ?? this.rate));
+    u.volume = Math.max(0, Math.min(1, opts.volume ?? 1));
+    // A very short lead-in makes abrupt utterances feel less clipped on Android.
+    u.text = clean;
     if (opts.interrupt !== false) {
       try { window.speechSynthesis.cancel(); } catch {}
     }
@@ -149,6 +220,10 @@ class VoiceEngine {
     return this.speak(line, { interrupt: true, cooldown: 0 });
   }
 
+  test() {
+    return this.speak('All units, move out. Stay sharp, and watch your corners.', { interrupt: true });
+  }
+
   event(kind, extra = {}) {
     if (!this.enabled) return false;
     const now = Date.now();
@@ -166,11 +241,7 @@ class VoiceEngine {
     // Do not machine-gun every kill; skip a few to keep the battlefield natural.
     if (kind === 'kill' && Math.random() < 0.35) return false;
     this.lastEvent[kind] = now;
-    return this.speak(pick(lines), {
-      interrupt: kind !== 'kill',
-      pitch: kind === 'death' ? this.pitch - 0.05 : kind === 'victory' ? this.pitch + 0.06 : this.pitch,
-      rate: kind === 'death' ? this.rate - 0.04 : this.rate,
-    });
+    return this.speak(pick(lines), { interrupt: kind !== 'kill' });
   }
 }
 
