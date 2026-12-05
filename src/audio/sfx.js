@@ -568,6 +568,30 @@ class SoundEngine {
     this.playTone(1750, 1020, 0.045, 'sine', 0.16, ctx.currentTime, false);
   }
 
+  playHeadshot() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(2350, 1500, 0.04, 'sine', 0.16, now, false);
+    this.playTone(2960, 2100, 0.05, 'triangle', 0.09, now + 0.02, false);
+  }
+
+  playKillConfirm() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(720, 720, 0.05, 'triangle', 0.14, now, false);
+    this.playTone(1080, 1080, 0.07, 'triangle', 0.13, now + 0.055, false);
+  }
+
+  playHeartbeat() {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.playTone(58, 42, 0.11, 'sine', 0.16, now, true);
+    this.playTone(52, 38, 0.09, 'sine', 0.1, now + 0.17, true);
+  }
+
   playPickup() {
     const ctx = this.ensureContext();
     if (!ctx) return;

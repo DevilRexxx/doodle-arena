@@ -2579,6 +2579,21 @@ export class GameRenderer {
       ctx.fillStyle = low;
       ctx.fillRect(0, 0, w, h);
     }
+
+    // Cinematic letterbox for the final-kill slow-motion beat.
+    if (game.finale) {
+      const bar = h * 0.085;
+      const g = ctx.createLinearGradient(0, 0, 0, bar);
+      g.addColorStop(0, 'rgba(3, 5, 8, 0.92)');
+      g.addColorStop(1, 'rgba(3, 5, 8, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, bar);
+      const g2 = ctx.createLinearGradient(0, h, 0, h - bar);
+      g2.addColorStop(0, 'rgba(3, 5, 8, 0.92)');
+      g2.addColorStop(1, 'rgba(3, 5, 8, 0)');
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, h - bar, w, bar);
+    }
   }
 
   renderOverlayUi(ctx, game, w, h) {
@@ -2594,10 +2609,11 @@ export class GameRenderer {
     }
     if (game.state === 'playing' && player?.alive) {
       this.drawEnemyAlerts(ctx, game, w, h);
+      this.drawDamageDirections(ctx, game, w, h);
       this.drawRadar(ctx, game, 14, 70);
     }
     if (!game.useTouchControls && game.state === 'playing' && player?.alive) {
-      this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0);
+      this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0 ? (game.hitmarkerKind || 'hit') : '');
     }
     if ((game.useTouchControls && game.state === 'playing') || game.previewSticks) {
       this.drawTouchSticks(ctx, game.touch, w, h, game.hudPrefs);
@@ -3052,11 +3068,12 @@ export class GameRenderer {
 
     if (game.state === 'playing' && player?.alive) {
       this.drawEnemyAlerts(ctx, game, w, h);
+      this.drawDamageDirections(ctx, game, w, h);
       this.drawRadar(ctx, game, 14, 70);
     }
 
     if (!game.useTouchControls && game.state === 'playing' && player?.alive) {
-      this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0);
+      this.drawCrosshair(ctx, game.input.mouseX, game.input.mouseY, game.hitmarkerTimer > 0 ? (game.hitmarkerKind || 'hit') : '');
     }
 
     if ((game.useTouchControls && game.state === 'playing') || game.previewSticks) {
@@ -3449,25 +3466,76 @@ export class GameRenderer {
     ctx.restore();
   }
 
-  drawCrosshair(ctx, mx, my, hitActive) {
+  drawCrosshair(ctx, mx, my, hitKind) {
+    const kind = typeof hitKind === 'string' ? hitKind : (hitKind ? 'hit' : '');
+    const color = kind === 'kill' ? '#ff2d2d' : kind === 'headshot' ? '#ffd54a' : '#ff6a5a';
     ctx.save();
     ctx.translate(mx, my);
-    ctx.strokeStyle = hitActive ? '#ff3b3b' : '#ffffff';
-    ctx.lineWidth = 2;
-    const g = 5, l = 13;
+    ctx.strokeStyle = kind ? color : '#ffffff';
+    ctx.lineWidth = kind === 'kill' ? 2.8 : 2;
+    const g = kind === 'kill' ? 7 : 5;
+    const l = kind === 'kill' ? 16 : 13;
     ctx.beginPath();
     ctx.moveTo(-l, 0); ctx.lineTo(-g, 0);
     ctx.moveTo(g, 0); ctx.lineTo(l, 0);
     ctx.moveTo(0, -l); ctx.lineTo(0, -g);
     ctx.moveTo(0, g); ctx.lineTo(0, l);
     ctx.stroke();
-    if (hitActive) {
+    if (kind) {
+      ctx.lineWidth = kind === 'kill' ? 3 : 2;
       ctx.beginPath();
       ctx.moveTo(-8, -8); ctx.lineTo(-3, -3);
       ctx.moveTo(8, -8); ctx.lineTo(3, -3);
       ctx.moveTo(-8, 8); ctx.lineTo(-3, 3);
       ctx.moveTo(8, 8); ctx.lineTo(3, 3);
       ctx.stroke();
+      if (kind === 'headshot') {
+        ctx.strokeStyle = '#fff3c4';
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (kind === 'kill') {
+        ctx.strokeStyle = 'rgba(255, 70, 70, 0.8)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Directional damage arcs: tells the player which side the shot came from.
+  drawDamageDirections(ctx, game, w, h) {
+    const dirs = game.damageDirs || [];
+    if (!dirs.length) return;
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const radius = Math.min(w, h) * 0.31;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const d of dirs) {
+      const t = Math.max(0, Math.min(1, d.life / (d.maxLife || 1.15)));
+      const alpha = 0.15 + t * 0.62;
+      const spread = 0.3;
+      ctx.strokeStyle = d.headshot ? `rgba(255, 196, 60, ${alpha})` : `rgba(255, 62, 62, ${alpha})`;
+      ctx.lineWidth = 4 + t * 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, d.angle - spread, d.angle + spread);
+      ctx.stroke();
+      // Small outward chevron so the arc reads as an incoming direction.
+      const ax = cx + Math.cos(d.angle) * (radius + 9);
+      const ay = cy + Math.sin(d.angle) * (radius + 9);
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(d.angle);
+      ctx.fillStyle = d.headshot ? `rgba(255, 214, 100, ${alpha})` : `rgba(255, 80, 80, ${alpha})`;
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-3, -6);
+      ctx.lineTo(-3, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }

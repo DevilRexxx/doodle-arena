@@ -23,6 +23,12 @@ const BOT_COLORS = [
 
 const NADE_ORDER = ['fragnade', 'gasnade', 'proxynade', 'empnade'];
 
+// Gun Game ladder: every elimination upgrades the killer one rung higher.
+const GUN_GAME_LADDER = [
+  'deagle', 'uzi', 'tec9', 'mp5', 'shotgun', 'ak47',
+  'm16', 'tavor', 'm14', 'sawgun', 'xm8', 'minigun', 'm93ba',
+];
+
 function makeWeaponInstance(id) {
   const stats = WEAPONS[id] || WEAPONS.deagle;
   return {
@@ -68,6 +74,11 @@ export class GameEngine {
     this.waveSpawnCooldown = 0;
     this.shake = 0;
     this.hitmarkerTimer = 0;
+    this.hitmarkerKind = 'hit';
+    this.damageDirs = [];
+    this.heartbeatTimer = 0;
+    this.finale = null;
+    this.teamScores = { blue: 0, red: 0 };
     this.hudSyncTimer = 0;
     this.streakBanner = null;
     this.firstBloodDone = false;
@@ -186,6 +197,7 @@ export class GameEngine {
     let bestDist = maxRange;
     for (const other of this.soldiers) {
       if (!other.alive || other.id === s.id) continue;
+      if (this.isSameTeam(s, other)) continue;
       const d = Math.hypot(other.x - s.x, other.y - s.y);
       if (d > bestDist) continue;
       if (!this.mods.wallHack && !hasLineOfSight(this.map, s.x, s.y - 6, other.x, other.y - 6)) continue;
@@ -207,8 +219,8 @@ export class GameEngine {
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.matchRules = null;
-    this.killLimit = 20;
-    this.matchDuration = 180;
+    this.killLimit = this.mode === 'gungame' ? GUN_GAME_LADDER.length : 20;
+    this.matchDuration = this.mode === 'gungame' ? 300 : 180;
     this.respawnDelay = 3;
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
@@ -232,6 +244,11 @@ export class GameEngine {
     this.waveSpawnCooldown = 1.0;
     this.shake = 0;
     this.hitmarkerTimer = 0;
+    this.hitmarkerKind = 'hit';
+    this.damageDirs = [];
+    this.heartbeatTimer = 0;
+    this.finale = null;
+    this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
 
@@ -256,9 +273,11 @@ export class GameEngine {
       isPlayer: true,
       color: '#4f8f46',
       helmetColor: '#315c2b',
-      starter: this.starterWeapon,
+      starter: this.mode === 'gungame' ? GUN_GAME_LADDER[0] : this.starterWeapon,
       avatar: this.playerAvatar,
     });
+    this.player.team = this.mode === 'tdm' ? 'blue' : null;
+    this.player.gunTier = 0;
     this.soldiers.push(this.player);
 
     // Spawn initial bots
@@ -344,6 +363,11 @@ export class GameEngine {
     this.timeLeft = this.matchDuration;
     this.shake = 0;
     this.hitmarkerTimer = 0;
+    this.hitmarkerKind = 'hit';
+    this.damageDirs = [];
+    this.heartbeatTimer = 0;
+    this.finale = null;
+    this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
 
@@ -441,7 +465,9 @@ export class GameEngine {
     const botStarters = this.mode === 'survival'
       ? (waveBoost >= 4 ? ['ak47', 'xm8', 'shotgun', 'm16'] : waveBoost >= 2 ? ['mp5', 'uzi', 'tec9', 'shotgun'] : ['deagle', 'uzi', 'magnum'])
       : ['uzi', 'tec9', 'deagle', 'magnum'];
-    const starter = botStarters[Math.floor(Math.random() * botStarters.length)];
+    const starter = this.mode === 'gungame'
+      ? GUN_GAME_LADDER[0]
+      : botStarters[Math.floor(Math.random() * botStarters.length)];
     const s = this.createSoldier({
       id,
       name: BOT_NAMES[(id - 1) % BOT_NAMES.length],
@@ -463,6 +489,16 @@ export class GameEngine {
     if (this.mode === 'survival' && waveBoost > 0) {
       s.maxHp = 80 + Math.min(80, waveBoost * 12);
       s.hp = s.maxHp;
+    }
+    if (this.mode === 'tdm') {
+      s.team = id % 2 === 1 ? 'blue' : 'red';
+      if (s.team === 'blue') {
+        s.color = '#3b7dd9';
+        s.helmetColor = '#255396';
+      } else {
+        s.color = '#d9483b';
+        s.helmetColor = '#9e2a22';
+      }
     }
     s.ai = createAIState();
     return s;
@@ -522,6 +558,8 @@ export class GameEngine {
       lastKilledById: null,
       multiKillCount: 0,
       lastKillAt: -999,
+      team: null,
+      gunTier: 0,
       ai: null,
     };
   }
@@ -569,7 +607,11 @@ export class GameEngine {
     s.muzzleFlash = 0;
     s.dualWeapon = null;
     s.weapons = [
-      makeWeaponInstance(s.isPlayer ? this.starterWeapon : ['uzi', 'tec9', 'deagle', 'magnum'][Math.floor(Math.random() * 4)]),
+      makeWeaponInstance(
+        this.mode === 'gungame'
+          ? GUN_GAME_LADDER[Math.min(s.gunTier || 0, GUN_GAME_LADDER.length - 1)]
+          : (s.isPlayer ? this.starterWeapon : ['uzi', 'tec9', 'deagle', 'magnum'][Math.floor(Math.random() * 4)]),
+      ),
       makeWeaponInstance('deagle'),
     ];
     s.activeSlot = 0;
@@ -583,6 +625,17 @@ export class GameEngine {
     }
 
     dt = Math.min(dt, 0.05);
+
+    // Final-kill crescendo: one last slow-motion beat before the results screen.
+    if (this.finale) {
+      this.finale.timer -= dt;
+      if (this.finale.timer <= 0) {
+        this.finale = null;
+        this.finishMatch();
+        return;
+      }
+      dt *= 0.3;
+    }
 
     if (this.netMode === 'client') {
       this.stepClient(dt);
@@ -700,15 +753,24 @@ export class GameEngine {
     this.elapsed += dt;
     this.shake = Math.max(0, this.shake - dt * 28);
     this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
+    for (let i = this.damageDirs.length - 1; i >= 0; i--) {
+      this.damageDirs[i].life -= dt;
+      if (this.damageDirs[i].life <= 0) this.damageDirs.splice(i, 1);
+    }
+    this.heartbeatTimer = Math.max(0, this.heartbeatTimer - dt);
+    if (this.player?.alive && this.player.hp / Math.max(1, this.player.maxHp) < 0.3 && this.heartbeatTimer <= 0) {
+      this.heartbeatTimer = 1.05;
+      sfx.playHeartbeat();
+    }
     if (this.streakBanner) {
       this.streakBanner.life -= dt;
       if (this.streakBanner.life <= 0) this.streakBanner = null;
     }
 
-    if (this.mode === 'deathmatch') {
+    if (this.mode !== 'survival' && !this.finale) {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
       if (this.timeLeft <= 0) {
-        this.finishMatch();
+        this.beginFinale();
         return;
       }
     } else if (this.mode === 'survival') {
@@ -745,12 +807,20 @@ export class GameEngine {
     this.updateParticles(dt);
     this.updateCamera(dt);
 
-    // Check deathmatch kill limit
-    if (this.mode === 'deathmatch') {
-      for (const s of this.soldiers) {
-        if (s.kills >= this.killLimit) {
-          this.finishMatch();
+    // Match-win checks (kills / team score)
+    if (!this.finale) {
+      if (this.mode === 'tdm') {
+        const scores = this.getTeamScores();
+        if (scores.blue >= this.killLimit || scores.red >= this.killLimit) {
+          this.beginFinale();
           return;
+        }
+      } else if (this.mode === 'deathmatch' || this.mode === 'gungame') {
+        for (const s of this.soldiers) {
+          if (s.kills >= this.killLimit) {
+            this.beginFinale();
+            return;
+          }
         }
       }
     }
@@ -1786,6 +1856,12 @@ export class GameEngine {
       }
     }
 
+    // Friendly fire is disabled in Team Deathmatch.
+    if (this.mode === 'tdm' && attacker && attacker.id !== target.id && this.isSameTeam(attacker, target)) {
+      this.spawnFloatText(target.x, target.y - 30, 'FRIENDLY', '#8ad8ff');
+      return;
+    }
+
     target.hp -= amount;
     target.regenDelay = 4.2;
     target.damageFlash = 1.0;
@@ -1794,9 +1870,26 @@ export class GameEngine {
       target.lastHitWeapon = weaponId;
     }
 
+    const noHeadshotWeapon = weaponId === 'melee' || weaponId === 'machete' || weaponId === 'gasnade'
+      || weaponId === 'airstrike' || weaponId === 'emp' || weaponId === 'outofbounds';
+    const headshotHit = !noHeadshotWeapon && hitY != null && hitY <= target.y - 14;
+
     if (attacker?.isPlayer && target.id !== attacker.id) {
-      this.hitmarkerTimer = 0.14;
-      sfx.playHitmarker();
+      this.hitmarkerTimer = 0.16;
+      this.hitmarkerKind = target.hp <= 0 ? 'kill' : (headshotHit ? 'headshot' : 'hit');
+      if (headshotHit) sfx.playHeadshot();
+      else sfx.playHitmarker();
+    }
+
+    if (target.isPlayer && attacker && attacker.id !== target.id) {
+      this.damageDirs.push({
+        angle: Math.atan2(attacker.y - target.y, attacker.x - target.x),
+        life: 1.15,
+        maxLife: 1.15,
+        headshot: headshotHit,
+        amount,
+      });
+      if (this.damageDirs.length > 4) this.damageDirs.shift();
     }
 
     // Blood particles + floating damage number
@@ -1817,8 +1910,7 @@ export class GameEngine {
     this.spawnFloatText(target.x + (Math.random() - 0.5) * 14, target.y - 28, `-${amount}`, target.isPlayer ? '#ff5959' : '#ffd147');
 
     if (target.hp <= 0) {
-      const headshot = hitY != null && hitY <= target.y - 14;
-      this.killSoldier(target, attacker, weaponId, { headshot });
+      this.killSoldier(target, attacker, weaponId, { headshot: headshotHit });
     }
   }
 
@@ -1866,6 +1958,20 @@ export class GameEngine {
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
+
+      if (this.mode === 'gungame') {
+        const tier = Math.min(killer.kills, GUN_GAME_LADDER.length - 1);
+        killer.gunTier = tier;
+        const nextId = GUN_GAME_LADDER[tier];
+        killer.weapons[0] = makeWeaponInstance(nextId);
+        killer.activeSlot = 0;
+        killer.dualWeapon = null;
+        if (killer.isPlayer) {
+          this.streakBanner = { text: `GUN GAME ${tier + 1}/${GUN_GAME_LADDER.length}: ${(WEAPONS[nextId]?.name || nextId).toUpperCase()}`, life: 2.0 };
+          this.emitHud();
+        }
+      }
+
       const now = this.elapsed;
       if (now - (killer.lastKillAt ?? -999) <= 3.0) {
         killer.multiKillCount = (killer.multiKillCount || 0) + 1;
@@ -1914,6 +2020,9 @@ export class GameEngine {
     }
 
     if (killer && killer.isPlayer && !victim.isPlayer) {
+      this.hitmarkerKind = 'kill';
+      this.hitmarkerTimer = 0.2;
+      sfx.playKillConfirm();
       this.awardKillstreak(killer);
     }
 
@@ -2094,7 +2203,7 @@ export class GameEngine {
 
     // Keep the on-screen label honest: 1x is always the normal camera on every
     // screen size and each step above it widens the view by the same factor.
-    this.camera.targetZoom = baseScale;
+    this.camera.targetZoom = baseScale * (this.finale ? 1.16 : 1);
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
     const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;
@@ -2103,8 +2212,32 @@ export class GameEngine {
     this.camera.y += (ty - this.camera.y) * Math.min(1, dt * 8);
   }
 
+  isSameTeam(a, b) {
+    return Boolean(a && b && a.team && b.team && a.team === b.team);
+  }
+
+  getTeamScores() {
+    const scores = { blue: 0, red: 0 };
+    for (const s of this.soldiers) {
+      if (s.team && scores[s.team] !== undefined) scores[s.team] += s.kills || 0;
+    }
+    this.teamScores = scores;
+    return scores;
+  }
+
+  beginFinale() {
+    if (this.finale || this.state !== 'playing') return;
+    this.finale = { timer: 1.25 };
+    this.hitmarkerKind = 'kill';
+    this.hitmarkerTimer = 0.24;
+    this.shake = Math.min(14, this.shake + 7);
+    this.streakBanner = { text: 'FINAL KILL — SLOW MOTION', life: 1.3 };
+    sfx.playKillConfirm();
+  }
+
   finishMatch() {
     this.state = 'ended';
+    this.finale = null;
     sfx.setJetpack(false);
     this.emitHud();
     if (this.netMode === 'host' && this.net) {
@@ -2112,11 +2245,19 @@ export class GameEngine {
     }
     if (this.onMatchEnd) {
       const sorted = [...this.soldiers].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      if (sorted[0]?.isPlayer && this.mode === 'deathmatch') sfx.playVictory();
+      const teamScores = this.mode === 'tdm' ? this.getTeamScores() : null;
+      const playerWon = teamScores
+        ? Boolean(this.player?.team) && teamScores[this.player.team] > teamScores[this.player.team === 'blue' ? 'red' : 'blue']
+        : this.mode === 'gungame'
+          ? Boolean(this.player && this.player.kills >= this.killLimit)
+          : Boolean(sorted[0]?.isPlayer);
+      if (playerWon && this.mode !== 'survival') sfx.playVictory();
       this.onMatchEnd({
         mode: this.mode,
         wave: this.wave,
         standings: sorted,
+        teamScores,
+        win: playerWon,
       });
     }
   }
@@ -2158,6 +2299,12 @@ export class GameEngine {
       wave: this.wave,
       waveLeft: Math.max(0, this.waveTarget - this.waveKills),
       mode: this.mode,
+      killLimit: this.killLimit,
+      team: p.team || null,
+      teamScores: this.mode === 'tdm' ? this.getTeamScores() : null,
+      gunTier: p.gunTier || 0,
+      gunTotal: GUN_GAME_LADDER.length,
+      finale: Boolean(this.finale),
       killFeed: this.killFeed,
       leaderboard: [...this.soldiers]
         .filter((s) => this.mode !== 'survival' || s.isPlayer)

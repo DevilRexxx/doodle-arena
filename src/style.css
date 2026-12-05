@@ -977,6 +977,9 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 .seg button.active { background: #486942; color: #fff; }
+#modeSeg button { padding: 3px 6px; font-size: 10px; white-space: nowrap; }
+.lb-row.team-blue .lb-name { color: #9fd0ff; }
+.lb-row.team-red .lb-name { color: #ffa196; }
 
 .map-grid-large {
   flex: 1;

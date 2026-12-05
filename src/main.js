@@ -877,6 +877,16 @@ function updateHud(info) {
   scoreBadge.textContent = `K: ${info.kills} / D: ${info.deaths}`;
   if (info.mode === 'survival') {
     modeBadge.textContent = `W${info.wave} (${info.waveLeft})`;
+  } else if (info.mode === 'tdm' && info.teamScores) {
+    scoreBadge.textContent = `BLUE ${info.teamScores.blue}  :  ${info.teamScores.red} RED`;
+    const mins = Math.floor(info.timeLeft / 60);
+    const secs = String(info.timeLeft % 60).padStart(2, '0');
+    modeBadge.textContent = `${mins}:${secs}`;
+  } else if (info.mode === 'gungame') {
+    scoreBadge.textContent = `GUN ${Math.min((info.gunTier || 0) + 1, info.gunTotal || 0)} / ${info.gunTotal || 0}`;
+    const mins = Math.floor(info.timeLeft / 60);
+    const secs = String(info.timeLeft % 60).padStart(2, '0');
+    modeBadge.textContent = `${mins}:${secs}`;
   } else {
     const mins = Math.floor(info.timeLeft / 60);
     const secs = String(info.timeLeft % 60).padStart(2, '0');
@@ -986,7 +996,7 @@ function updateHud(info) {
   if (boardSig !== leaderboardSignature) {
     leaderboardSignature = boardSig;
     leaderboardEl.innerHTML = info.leaderboard
-      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name">${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`)
+      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}${s.team ? ` team-${s.team}` : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name">${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`)
       .join('');
   }
 }
@@ -1068,9 +1078,11 @@ function handleMatchEnd(summary) {
   const pKills = game.player?.kills || 0;
   const pDeaths = game.player?.deaths || 0;
   const isSurvival = summary.mode === 'survival';
+  const isTdm = summary.mode === 'tdm';
+  const isGunGame = summary.mode === 'gungame';
   const wave = summary.wave || 0;
   const winner = summary.standings[0];
-  const win = isSurvival ? wave >= 5 : !!winner?.isPlayer;
+  const win = isSurvival ? wave >= 5 : (summary.win !== undefined ? summary.win : !!winner?.isPlayer);
 
   const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20;
   const gainedCoins = pKills * 4 + (isSurvival ? wave * 8 : 0) + (win ? 60 : 15) + 10;
@@ -1109,6 +1121,12 @@ function handleMatchEnd(summary) {
   if (isSurvival) {
     document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
     document.getElementById('endSubtitle').textContent = `Wave ${wave} — ${pKills} Kills (+${gainedXp} XP)`;
+  } else if (isTdm && summary.teamScores) {
+    document.getElementById('endTitle').textContent = win ? 'VICTORY!' : 'DEFEAT';
+    document.getElementById('endSubtitle').textContent = `Blue ${summary.teamScores.blue} — Red ${summary.teamScores.red} • ${game.map.name} (+${gainedXp} XP)`;
+  } else if (isGunGame) {
+    document.getElementById('endTitle').textContent = win ? 'GUN GAME WINNER!' : `${winner?.name || 'BOT'} WINS`;
+    document.getElementById('endSubtitle').textContent = `${game.map.name} • ${pKills} Kills (+${gainedXp} XP)`;
   } else {
     document.getElementById('endTitle').textContent = win ? 'VICTORY!' : `${winner?.name || 'BOT'} WINS`;
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
@@ -1136,6 +1154,10 @@ function handleMatchEnd(summary) {
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
+// Debug hook for local smoke tests only; normal players never see it.
+if (typeof window !== 'undefined' && new URLSearchParams(location.search).has('debug')) {
+  window.game = game;
+}
 
 // ================== BUILD CHOOSE-A-MAP GRID (10 AUTHENTIC MAPS) ==================
 const mapGrid = document.getElementById('mapGrid');

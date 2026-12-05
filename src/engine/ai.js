@@ -68,6 +68,7 @@ export function updateAIController(bot, dt, game) {
 
   for (const other of game.soldiers) {
     if (!other.alive || other.id === bot.id) continue;
+    if (game.isSameTeam && game.isSameTeam(bot, other)) continue;
     if (game.mode === 'survival' && !other.isPlayer) continue;
     const d = Math.hypot(other.x - bot.x, other.y - bot.y);
     const vis = d < 950 && hasLineOfSight(map, bot.x, bot.y - 8, other.x, other.y - 8);
