@@ -3111,7 +3111,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   .st-reward { min-height: 14px; }
 }
 
-/* ===== Death cam, spectator bar and final-kill replay ===== */
+/* ===== Death cam and spectator bar ===== */
 .killcam-banner {
   position: absolute;
   top: 96px;
@@ -3197,33 +3197,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 body.deathcam #pcBottomBar { opacity: 0.35; }
 body.deathcam #touchActions { opacity: 0.35; }
 
-.end-replay {
-  margin: 8px 0 6px;
-  border: 1px solid rgba(148, 163, 184, 0.24);
-  border-radius: 9px;
-  overflow: hidden;
-  background: #05080b;
-}
-.end-replay-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  background: linear-gradient(90deg, rgba(185, 28, 28, 0.18), rgba(9, 13, 20, 0.95));
-  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-}
-#endReplayTitle { font-size: 9px; font-weight: 900; letter-spacing: 0.5px; color: #fde047; }
-#endReplayTitle b { color: #fff; }
-.end-replay canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 640 / 300;
-  background: #05080b;
-}
 @media (max-height: 430px) {
   .killcam-banner { top: 76px; padding: 4px 14px; }
   .spectate-bar { bottom: 46px; }
-  .end-replay canvas { max-height: 128px; object-fit: cover; }
 }

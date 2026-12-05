@@ -100,9 +100,6 @@ export class GameEngine {
     this.killcam = null;
     this.spectateTargetId = null;
     this.killcamEnabled = true;
-    this.replayFrames = [];
-    this.replayTimer = 0;
-    this.lastKillReplay = null;
     this.mods = {
       unlimitedAmmo: true,
       unlimitedNitro: true,
@@ -552,9 +549,6 @@ export class GameEngine {
     this.firstBloodDone = false;
     this.killcam = null;
     this.spectateTargetId = null;
-    this.replayFrames = [];
-    this.replayTimer = 0;
-    this.lastKillReplay = null;
 
     // Build pickups from map data with clear-point validation
     this.pickups = this.map.pickups.map((pk, idx) => {
@@ -690,9 +684,6 @@ export class GameEngine {
     this.firstBloodDone = false;
     this.killcam = null;
     this.spectateTargetId = null;
-    this.replayFrames = [];
-    this.replayTimer = 0;
-    this.lastKillReplay = null;
 
     this.pickups = this.matchRules.pickups
       ? this.map.pickups.map((pk, idx) => {
@@ -1075,7 +1066,6 @@ export class GameEngine {
     this.updateParticles(dt);
     this.updateCamera(dt);
     this.renderAlpha = 1;
-    this.captureReplayFrame(dt);
 
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
@@ -1184,7 +1174,6 @@ export class GameEngine {
       }
     }
 
-    this.captureReplayFrame(dt);
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
       this.hudSyncTimer = 0.08;
@@ -2325,10 +2314,6 @@ export class GameEngine {
       if (camKiller && camKiller.alive) this.spectateTargetId = camKiller.id;
     }
 
-    // Keep a short clip of the final moments for the results-screen kill replay.
-    this.captureReplayFrame(1, true);
-    this.snapshotKillReplay(killer, victim, weaponId, meta);
-
     if (victim.carryingFlag) {
       const flag = this.flagById(victim.carryingFlag);
       if (flag) this.dropFlag(flag, victim.x, victim.y);
@@ -2652,47 +2637,6 @@ export class GameEngine {
     }
   }
 
-  captureReplayFrame(dt, force = false) {
-    this.replayTimer = (this.replayTimer || 0) + dt;
-    if (!force && this.replayTimer < 1 / 30) return;
-    this.replayTimer = 0;
-    if (!this.replayFrames) this.replayFrames = [];
-    this.replayFrames.push({
-      t: this.elapsed,
-      s: this.soldiers.map((s) => ({
-        id: s.id,
-        x: s.x,
-        y: s.y,
-        a: s.aimAngle || 0,
-        al: s.alive ? 1 : 0,
-        hp: Math.max(0, s.hp),
-        team: s.team || null,
-        isP: s.isPlayer ? 1 : 0,
-        name: s.name,
-      })),
-      p: (this.projectiles || []).slice(0, 36).map((pr) => ({ x: pr.x, y: pr.y, vx: pr.vx || 0, vy: pr.vy || 0 })),
-      g: (this.grenades || []).slice(0, 12).map((gr) => ({ x: gr.x, y: gr.y })),
-    });
-    if (this.replayFrames.length > 190) this.replayFrames.shift();
-  }
-
-  snapshotKillReplay(killer, victim, weaponId, meta = {}) {
-    if (!this.replayFrames || this.replayFrames.length < 6) return;
-    this.lastKillReplay = {
-      frames: this.replayFrames.slice(),
-      killerName: killer ? killer.name : 'The Arena',
-      victimName: victim ? victim.name : 'Unknown',
-      weaponName: weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast'),
-      headshot: Boolean(meta.headshot),
-      killerTeam: killer?.team || null,
-      victimTeam: victim?.team || null,
-      victimIsPlayer: Boolean(victim?.isPlayer),
-      killerIsPlayer: Boolean(killer?.isPlayer),
-      mapName: this.map?.name || 'Arena',
-      theme: this.map?.theme || 'jungle',
-    };
-  }
-
   getSpectateTarget() {
     if (this.spectateTargetId != null) {
       const s = this.soldierById(this.spectateTargetId);
@@ -2796,7 +2740,6 @@ export class GameEngine {
         win: playerWon,
         matchStats: this.matchStats ? JSON.parse(JSON.stringify(this.matchStats)) : null,
         objectives: this.getObjectiveHud(),
-        replay: this.lastKillReplay,
       });
     }
   }
