@@ -768,13 +768,18 @@
 
         <div class="settings-pane hidden" data-pane="audio">
           <div class="set-row toggle-row" style="margin-bottom:8px">
+            <span>Recorded Voice Pack (HD)</span>
+            <button id="setVoicePack" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
+            <strong id="valVoicePack">HD</strong>
+          </div>
+          <div class="set-row toggle-row" style="margin-bottom:8px">
             <span>Character Voice (English)</span>
             <button id="setVoiceLines" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
             <strong id="valVoiceLines">ON</strong>
           </div>
           <div class="set-row voice-pick-row">
-            <span>Voice</span>
-            <select id="voiceSelect" class="voice-select" aria-label="Character voice"></select>
+            <span>TTS Voice</span>
+            <select id="voiceSelect" class="voice-select" aria-label="TTS fallback voice"></select>
             <button id="btnVoiceTest" type="button" class="btn secondary tiny">▶ TEST</button>
           </div>
           <div class="custom-music-box">
@@ -792,7 +797,7 @@
               <button id="btnClearBattleMusic" type="button" class="btn secondary tiny" title="Reset Default">↺</button>
             </div>
           </div>
-          <p class="settings-note">Character voice uses your phone's built-in English TTS — offline, no extra download. Music/mute বাটন HUD ও home top-bar-তেও আছে।</p>
+          <p class="settings-note">Recorded Voice Pack ফোনে bundled — offline, সব ডিভাইসে একই natural English voice। OFF করলে phone-এর TTS fallback ব্যবহার হবে (নিচের TTS Voice)। Music/mute বাটন HUD ও home top-bar-তেও আছে।</p>
         </div>
 
         <div class="settings-pane hidden" data-pane="data">

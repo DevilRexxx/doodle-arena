@@ -1,53 +1,18 @@
 import { sfx } from './sfx.js';
+import { QUICK_CHAT_LINES, EVENT_LINES, TEST_LINE } from './voiceLines.js';
+import { VOICE_MANIFEST } from './voiceManifest.js';
 
-// English character-voice layer built on the browser Speech Synthesis API.
-// No audio files or network calls are required, so it keeps working offline
-// and inside the single-file bundle / Android WebView.
+// English character-voice engine.
 //
-// Realism notes:
-// - Prefer the highest-quality installed voice (neural / natural / online),
-//   and let the player pick a different one in Settings -> AUDIO.
-// - Keep pitch at 1.0 and rate close to 1.0. Large pitch changes are what make
-//   system TTS sound robotic, so character identity comes from the chosen
-//   voice instead of extreme pitch shifts.
-// - Lines are written as normal spoken sentences with commas and periods so
-//   the engine inserts natural pauses.
-const QUICK_CHAT_LINES = {
-  'Nice Shot!': ['Nice shot.', 'Great shot.', 'That was a clean hit.'],
-  'Follow Me!': ['Follow me.', 'On me.', 'Stick with me.'],
-  'Need Backup!': ['I need backup.', 'Requesting backup.', 'I could use some backup.'],
-  'Watch Out!': ['Watch out.', 'Enemy contact. Watch out.', 'Be careful out there.'],
-  'Enemy Spotted!': ['Enemy spotted.', 'Contact. Enemy spotted.', 'I see an enemy.'],
-  'Defend!': ['Defend the position.', 'Hold this position.', 'Dig in and defend.'],
-  'Push!': ['Push forward.', 'Move up. Push.', "Let's push."],
-  'Cover Me!': ['Cover me.', 'I need covering fire.', 'Give me some cover.'],
-  'On My Way!': ['On my way.', 'Moving to you.', "I'll be right there."],
-  'Regroup!': ['Regroup.', 'Everyone regroup.', 'Rally on me.'],
-  'Need Medic!': ['I need a medic.', 'Medic.', 'I need medical help.'],
-  'Thanks!': ['Thanks.', 'I appreciate it.', 'Thank you.'],
-  'Sorry!': ['Sorry.', 'My bad.', 'That was my fault.'],
-  'Good Luck!': ['Good luck.', 'Good luck out there.', 'Best of luck.'],
-  'GG!': ['Good game.', 'Good game. Well played.', 'Good game, everyone.'],
-};
-
-const EVENT_LINES = {
-  matchStart: {
-    deathmatch: ["Let's move out.", 'Weapons hot. Let\'s go.', 'Time to fight.'],
-    tdm: ['Move out, team.', 'Stick together.', 'Let\'s take them down.'],
-    gungame: ["Let's climb the ladder.", 'One kill at a time.', 'Time to upgrade.'],
-    survival: ['Here they come.', 'Hold the line.', 'Dig in and fight.'],
-    domination: ['Take the zones.', 'Secure those points.', 'Push for the objectives.'],
-    ctf: ['Grab the flag.', 'Protect our flag.', 'Move on the objective.'],
-    default: ["Let's move out.", 'Weapons hot.', 'Ready for action.'],
-  },
-  kill: ['Target down.', 'Enemy eliminated.', 'One down.', 'Got him.', 'Enemy down.'],
-  multiKill: ["I'm on a roll.", 'Keep them coming.', 'Too easy.'],
-  death: ["I'm hit. I'm going down.", 'Man down.', 'I need a medic.'],
-  respawn: ['Back in the fight.', "I'm up. I'm up.", 'Ready to go.'],
-  lowHp: ["I'm hit.", 'Taking heavy fire.', 'I need medical.'],
-  victory: ['Mission accomplished.', 'Victory is ours.', 'Enemy defeated.'],
-  defeat: ['We lost this one.', 'Fall back and regroup.', 'We will get them next time.'],
-};
+// Primary path: bundled, studio-recorded neural MP3 lines under
+// assets/voice/. They sound identical on every device, work offline, and need
+// no TTS engine at all.
+//
+// Fallback: the browser/Android Speech Synthesis API, used when the voice pack
+// is switched off, a clip is missing, or playback is blocked. Voices are ranked
+// so the most natural installed engine wins, and pitch/rate stay near 1.0 so
+// the fallback does not sound robotic.
+const PACK_DIR = 'assets/voice/';
 
 function hashName(name) {
   let h = 0;
@@ -82,9 +47,12 @@ function voiceScore(v) {
 class VoiceEngine {
   constructor() {
     this.enabled = true;
+    this.usePack = true;
+    this.unlocked = false;
     this.supported = typeof window !== 'undefined'
       && 'speechSynthesis' in window
       && typeof window.SpeechSynthesisUtterance !== 'undefined';
+    this.audioSupported = typeof window !== 'undefined' && typeof window.Audio !== 'undefined';
     this.voice = null;
     this.voices = [];
     this.ranked = [];
@@ -94,6 +62,7 @@ class VoiceEngine {
     this.rate = 1.0;
     this.lastSpoken = 0;
     this.lastEvent = {};
+    this.audio = null;
     this.listeners = new Set();
     if (this.supported) {
       this.refreshVoices();
@@ -166,10 +135,22 @@ class VoiceEngine {
     if (!this.enabled) this.stop();
   }
 
+  setUsePack(on) {
+    this.usePack = on !== false;
+  }
+
+  isUsingPack() {
+    return this.usePack && this.audioSupported;
+  }
+
+  hasClip(text) {
+    return Boolean(VOICE_MANIFEST[String(text || '').trim()]);
+  }
+
   setProfile(name, avatar) {
     this.playerName = String(name || 'Commando');
-    // Keep the voice natural. Only a tiny, stable depth change is applied so
-    // different callsigns do not sound like completely different robots.
+    // Keep the fallback voice natural. Only a tiny, stable depth change is
+    // applied so different callsigns do not sound like different robots.
     const h = hashName(this.playerName);
     this.pitch = 0.975 + ((h % 3) * 0.012);
     this.rate = 1.0;
@@ -180,32 +161,94 @@ class VoiceEngine {
   }
 
   stop() {
+    this.stopAudio();
     if (!this.supported) return;
     try { window.speechSynthesis.cancel(); } catch {}
   }
 
+  stopAudio() {
+    if (!this.audio) return;
+    try {
+      this.audio.pause();
+      this.audio.currentTime = 0;
+    } catch {}
+    this.audio = null;
+  }
+
+  // Call once from a real user gesture. Some browsers/WebViews only allow
+  // media playback after a gesture, so this pre-buffers a silent clip.
+  unlock() {
+    if (this.unlocked || !this.audioSupported) return;
+    const files = Object.values(VOICE_MANIFEST);
+    if (!files.length) return;
+    try {
+      const a = new window.Audio(PACK_DIR + files[0]);
+      a.volume = 0;
+      const p = a.play();
+      if (p?.then) p.then(() => { a.pause(); this.unlocked = true; }).catch(() => {});
+      else this.unlocked = true;
+    } catch {}
+  }
+
   speak(text, opts = {}) {
-    if (!this.supported || !this.enabled || !text) return false;
+    if (!this.enabled || !text) return false;
     if (sfx.muted) return false;
     const now = Date.now();
     const cooldown = Number(opts.cooldown) || 0;
     if (cooldown > 0 && now - (this.lastSpoken || 0) < cooldown) return false;
-    const clean = String(text).replace(/\s+/g, ' ').trim().slice(0, 120);
+    const clean = String(text).replace(/\s+/g, ' ').trim().slice(0, 160);
     if (!clean) return false;
+
+    if (this.usePack && this.audioSupported) {
+      const file = VOICE_MANIFEST[clean];
+      if (file) {
+        const played = this.playPack(file, clean, opts);
+        if (played) {
+          this.lastSpoken = now;
+          return true;
+        }
+      }
+    }
+    return this.speakTts(clean, opts);
+  }
+
+  playPack(file, text, opts = {}) {
+    try {
+      if (opts.interrupt !== false) this.stopAudio();
+      const a = new window.Audio(PACK_DIR + file);
+      a.preload = 'auto';
+      a.volume = Math.max(0, Math.min(1, opts.volume ?? 0.95));
+      this.audio = a;
+      a.addEventListener('ended', () => {
+        if (this.audio === a) this.audio = null;
+      }, { once: true });
+      const p = a.play();
+      if (p?.catch) {
+        p.catch(() => {
+          if (this.audio === a) this.audio = null;
+          // Autoplay blocked or file missing: fall back to the device voice.
+          if (this.enabled && !sfx.muted) this.speakTts(text, opts);
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  speakTts(clean, opts = {}) {
+    if (!this.supported) return false;
     const u = new window.SpeechSynthesisUtterance(clean);
     if (this.voice) u.voice = this.voice;
     u.lang = this.voice?.lang || 'en-US';
     u.pitch = Math.max(0.85, Math.min(1.15, opts.pitch ?? this.pitch));
     u.rate = Math.max(0.85, Math.min(1.15, opts.rate ?? this.rate));
     u.volume = Math.max(0, Math.min(1, opts.volume ?? 1));
-    // A very short lead-in makes abrupt utterances feel less clipped on Android.
-    u.text = clean;
     if (opts.interrupt !== false) {
       try { window.speechSynthesis.cancel(); } catch {}
     }
     try {
       window.speechSynthesis.speak(u);
-      this.lastSpoken = now;
       return true;
     } catch {
       return false;
@@ -221,7 +264,7 @@ class VoiceEngine {
   }
 
   test() {
-    return this.speak('All units, move out. Stay sharp, and watch your corners.', { interrupt: true });
+    return this.speak(TEST_LINE, { interrupt: true });
   }
 
   event(kind, extra = {}) {

@@ -129,6 +129,7 @@ const DEFAULT_PROFILE = {
     hitmarkerSound: true,
     killcam: true,
     voiceLines: true,
+    voicePack: true,
     voiceName: '',
     buttons: {},
   },
@@ -2621,7 +2622,9 @@ function applyHudPrefs() {
   const hitmarkerSound = hp.hitmarkerSound !== false;
   const killcam = hp.killcam !== false;
   const voiceLines = hp.voiceLines !== false;
+  const voicePack = hp.voicePack !== false;
   voice.setEnabled(voiceLines);
+  voice.setUsePack(voicePack);
   voice.setProfile(profile.name, profile.avatar);
   voice.setPreferredVoice(hp.voiceName || '');
   game.touch.left.maxR = leftR;
@@ -2733,6 +2736,15 @@ function applyHudPrefs() {
     const v = document.getElementById('valVoiceLines');
     if (v) v.textContent = voiceLines ? 'ON' : 'OFF';
   }
+  const packBtn = document.getElementById('setVoicePack');
+  if (packBtn) {
+    packBtn.classList.toggle('on', voicePack);
+    packBtn.setAttribute('aria-pressed', String(voicePack));
+    const v = document.getElementById('valVoicePack');
+    if (v) v.textContent = voicePack ? 'HD' : 'OFF';
+  }
+  const pickRow = document.querySelector('.voice-pick-row');
+  if (pickRow) pickRow.classList.toggle('hidden', voicePack);
 }
 applyHudPrefs();
 
@@ -2814,9 +2826,21 @@ document.getElementById('setVoiceLines')?.addEventListener('click', () => {
   saveProfile();
   applyHudPrefs();
   if (profile.hudPrefs.voiceLines !== false) {
-    voice.speak('Voice lines online.', { interrupt: true });
+    voice.test();
   }
 });
+document.getElementById('setVoicePack')?.addEventListener('click', () => {
+  profile.hudPrefs.voicePack = !(profile.hudPrefs.voicePack !== false);
+  saveProfile();
+  applyHudPrefs();
+  if (profile.hudPrefs.voiceLines !== false) {
+    voice.test();
+  }
+});
+
+const unlockVoice = () => voice.unlock();
+window.addEventListener('pointerdown', unlockVoice, { once: true, passive: true });
+window.addEventListener('keydown', unlockVoice, { once: true });
 
 const settingsTabs = document.getElementById('settingsTabs');
 settingsTabs?.addEventListener('click', (e) => {
