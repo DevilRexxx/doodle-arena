@@ -97,6 +97,12 @@ export class GameEngine {
     this.hudSyncTimer = 0;
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.killcamEnabled = true;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
     this.mods = {
       unlimitedAmmo: true,
       unlimitedNitro: true,
@@ -544,6 +550,11 @@ export class GameEngine {
     this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
 
     // Build pickups from map data with clear-point validation
     this.pickups = this.map.pickups.map((pk, idx) => {
@@ -677,6 +688,11 @@ export class GameEngine {
     this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
 
     this.pickups = this.matchRules.pickups
       ? this.map.pickups.map((pk, idx) => {
@@ -939,6 +955,10 @@ export class GameEngine {
     s.muzzleFlash = 0;
     s.dualWeapon = null;
     s.carryingFlag = null;
+    if (s.isPlayer) {
+      this.killcam = null;
+      this.spectateTargetId = null;
+    }
     s.weapons = [
       makeWeaponInstance(
         this.mode === 'gungame'
@@ -1055,6 +1075,7 @@ export class GameEngine {
     this.updateParticles(dt);
     this.updateCamera(dt);
     this.renderAlpha = 1;
+    this.captureReplayFrame(dt);
 
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
@@ -1098,6 +1119,10 @@ export class GameEngine {
     if (this.streakBanner) {
       this.streakBanner.life -= dt;
       if (this.streakBanner.life <= 0) this.streakBanner = null;
+    }
+    if (this.killcam) {
+      this.killcam.timer -= dt;
+      if (this.killcam.timer <= 0) this.killcam = null;
     }
 
     if (this.mode !== 'survival' && !this.finale) {
@@ -1159,6 +1184,7 @@ export class GameEngine {
       }
     }
 
+    this.captureReplayFrame(dt);
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
       this.hudSyncTimer = 0.08;
@@ -2282,6 +2308,27 @@ export class GameEngine {
     victim.streak = 0;
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : (this.respawnDelay || 3.0);
 
+    if (victim.isPlayer) {
+      const camKiller = killer && killer.id !== victim.id ? killer : null;
+      const camWeapon = camKiller ? (weaponId || 'unknown') : 'outofbounds';
+      this.killcam = this.killcamEnabled === false ? null : {
+        killerId: camKiller ? camKiller.id : null,
+        killerName: camKiller ? camKiller.name : 'The Arena',
+        killerTeam: camKiller ? camKiller.team : null,
+        weaponId: camWeapon,
+        weaponName: camKiller ? (WEAPONS[camWeapon]?.name || camWeapon) : 'Out of Bounds',
+        headshot,
+        distance: camKiller ? Math.round(Math.hypot(camKiller.x - victim.x, camKiller.y - victim.y) / 10) : 0,
+        timer: 1.8,
+        duration: 1.8,
+      };
+      if (camKiller && camKiller.alive) this.spectateTargetId = camKiller.id;
+    }
+
+    // Keep a short clip of the final moments for the results-screen kill replay.
+    this.captureReplayFrame(1, true);
+    this.snapshotKillReplay(killer, victim, weaponId, meta);
+
     if (victim.carryingFlag) {
       const flag = this.flagById(victim.carryingFlag);
       if (flag) this.dropFlag(flag, victim.x, victim.y);
@@ -2605,9 +2652,78 @@ export class GameEngine {
     }
   }
 
+  captureReplayFrame(dt, force = false) {
+    this.replayTimer = (this.replayTimer || 0) + dt;
+    if (!force && this.replayTimer < 1 / 30) return;
+    this.replayTimer = 0;
+    if (!this.replayFrames) this.replayFrames = [];
+    this.replayFrames.push({
+      t: this.elapsed,
+      s: this.soldiers.map((s) => ({
+        id: s.id,
+        x: s.x,
+        y: s.y,
+        a: s.aimAngle || 0,
+        al: s.alive ? 1 : 0,
+        hp: Math.max(0, s.hp),
+        team: s.team || null,
+        isP: s.isPlayer ? 1 : 0,
+        name: s.name,
+      })),
+      p: (this.projectiles || []).slice(0, 36).map((pr) => ({ x: pr.x, y: pr.y, vx: pr.vx || 0, vy: pr.vy || 0 })),
+      g: (this.grenades || []).slice(0, 12).map((gr) => ({ x: gr.x, y: gr.y })),
+    });
+    if (this.replayFrames.length > 190) this.replayFrames.shift();
+  }
+
+  snapshotKillReplay(killer, victim, weaponId, meta = {}) {
+    if (!this.replayFrames || this.replayFrames.length < 6) return;
+    this.lastKillReplay = {
+      frames: this.replayFrames.slice(),
+      killerName: killer ? killer.name : 'The Arena',
+      victimName: victim ? victim.name : 'Unknown',
+      weaponName: weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast'),
+      headshot: Boolean(meta.headshot),
+      killerTeam: killer?.team || null,
+      victimTeam: victim?.team || null,
+      victimIsPlayer: Boolean(victim?.isPlayer),
+      killerIsPlayer: Boolean(killer?.isPlayer),
+      mapName: this.map?.name || 'Arena',
+      theme: this.map?.theme || 'jungle',
+    };
+  }
+
+  getSpectateTarget() {
+    if (this.spectateTargetId != null) {
+      const s = this.soldierById(this.spectateTargetId);
+      if (s && s.alive) return s;
+    }
+    const alive = this.soldiers.filter((s) => s.alive && !s.isPlayer);
+    const preferred = this.killcam && this.killcam.killerId != null
+      ? this.soldierById(this.killcam.killerId)
+      : null;
+    const target = preferred && preferred.alive ? preferred : alive[0];
+    if (target) this.spectateTargetId = target.id;
+    return target || this.player;
+  }
+
+  cycleSpectate(dir = 1) {
+    if (!this.player || this.player.alive) return null;
+    const pool = this.soldiers.filter((s) => s.alive && !s.isPlayer);
+    if (!pool.length) return null;
+    let idx = pool.findIndex((s) => s.id === this.spectateTargetId);
+    idx = idx < 0 ? 0 : (idx + dir + pool.length) % pool.length;
+    this.spectateTargetId = pool[idx].id;
+    this.killcam = null;
+    return pool[idx];
+  }
+
   updateCamera(dt) {
     if (!this.player) return;
-    const wpn = this.player.weapons[this.player.activeSlot];
+    const spectating = !this.player.alive;
+    const target = spectating ? this.getSpectateTarget() : this.player;
+    if (!target) return;
+    const wpn = target.weapons?.[target.activeSlot];
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
@@ -2616,11 +2732,14 @@ export class GameEngine {
 
     // Keep the on-screen label honest: 1x is always the normal camera on every
     // screen size and each step above it widens the view by the same factor.
-    this.camera.targetZoom = baseScale * (this.finale ? 1.16 : 1);
+    // Death cam punches in on the killer, then pulls back to a spectator frame.
+    const spectateZoom = spectating ? (this.killcam ? 1.08 : 0.9) : 1;
+    this.camera.targetZoom = baseScale * (this.finale ? 1.16 : 1) * spectateZoom;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
-    const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;
-    const ty = this.player.y + Math.sin(this.player.aimAngle) * viewLead * 0.6;
+    const aim = target.aimAngle ?? 0;
+    const tx = target.x + Math.cos(aim) * viewLead * 0.9;
+    const ty = target.y + Math.sin(aim) * viewLead * 0.6;
     this.camera.x += (tx - this.camera.x) * Math.min(1, dt * 8);
     this.camera.y += (ty - this.camera.y) * Math.min(1, dt * 8);
   }
@@ -2677,6 +2796,7 @@ export class GameEngine {
         win: playerWon,
         matchStats: this.matchStats ? JSON.parse(JSON.stringify(this.matchStats)) : null,
         objectives: this.getObjectiveHud(),
+        replay: this.lastKillReplay,
       });
     }
   }
@@ -2726,6 +2846,18 @@ export class GameEngine {
       gunTier: p.gunTier || 0,
       gunTotal: GUN_GAME_LADDER.length,
       finale: Boolean(this.finale),
+      spectating: !p.alive,
+      spectateName: !p.alive ? (this.getSpectateTarget()?.name || '') : null,
+      spectateTeam: !p.alive ? (this.getSpectateTarget()?.team || null) : null,
+      spectateHp: !p.alive ? Math.max(0, Math.ceil(this.getSpectateTarget()?.hp || 0)) : null,
+      killcam: this.killcam ? {
+        killerName: this.killcam.killerName,
+        weaponName: this.killcam.weaponName,
+        headshot: Boolean(this.killcam.headshot),
+        distance: this.killcam.distance,
+        timer: this.killcam.timer,
+        duration: this.killcam.duration,
+      } : null,
       killFeed: this.killFeed,
       leaderboard: [...this.soldiers]
         .filter((s) => this.mode !== 'survival' || s.isPlayer)

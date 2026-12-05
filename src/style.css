@@ -3110,3 +3110,120 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   .season-track { grid-template-columns: repeat(5, 1fr); }
   .st-reward { min-height: 14px; }
 }
+
+/* ===== Death cam, spectator bar and final-kill replay ===== */
+.killcam-banner {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 88vw;
+  padding: 6px 20px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.15), rgba(9, 13, 20, 0.94), rgba(127, 29, 29, 0.15));
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(220, 38, 38, 0.12);
+  animation: killcamIn 0.2s ease-out;
+  text-align: center;
+}
+@keyframes killcamIn { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.killcam-banner .kc-tag {
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 2.4px;
+  color: #f87171;
+}
+.killcam-banner .kc-body {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.killcam-banner .kc-body b { color: #fff; text-shadow: 0 0 10px rgba(248, 113, 113, 0.55); }
+.killcam-banner .kc-meta { font-size: 8px; font-weight: 800; letter-spacing: 0.6px; color: #94a3b8; }
+
+.spectate-bar {
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 9px;
+  pointer-events: auto;
+  background: rgba(9, 13, 20, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.spec-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  background: linear-gradient(180deg, #2a343d, #141a20);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.spec-arrow:active { transform: scale(0.94); background: #37424c; }
+.spec-main { display: flex; flex-direction: column; align-items: center; min-width: 118px; line-height: 1.2; }
+.spec-tag { font-size: 7px; font-weight: 900; letter-spacing: 1.7px; color: #94a3b8; }
+.spec-name {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  max-width: 42vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.deathcam #pcBottomBar { opacity: 0.35; }
+body.deathcam #touchActions { opacity: 0.35; }
+
+.end-replay {
+  margin: 8px 0 6px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #05080b;
+}
+.end-replay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.18), rgba(9, 13, 20, 0.95));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+#endReplayTitle { font-size: 9px; font-weight: 900; letter-spacing: 0.5px; color: #fde047; }
+#endReplayTitle b { color: #fff; }
+.end-replay canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 300;
+  background: #05080b;
+}
+@media (max-height: 430px) {
+  .killcam-banner { top: 76px; padding: 4px 14px; }
+  .spectate-bar { bottom: 46px; }
+  .end-replay canvas { max-height: 128px; object-fit: cover; }
+}

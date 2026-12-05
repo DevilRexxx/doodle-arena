@@ -99,6 +99,15 @@
       <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
       <div id="killFlash" class="kill-flash"></div>
       <div id="centerBanner" class="center-banner hidden"></div>
+      <div id="killcamBanner" class="killcam-banner hidden"></div>
+      <div id="spectateBar" class="spectate-bar hidden">
+        <button id="btnSpectatePrev" type="button" class="spec-arrow" aria-label="Previous spectator target">◀</button>
+        <div class="spec-main">
+          <span class="spec-tag">SPECTATING</span>
+          <span id="spectateName" class="spec-name">—</span>
+        </div>
+        <button id="btnSpectateNext" type="button" class="spec-arrow" aria-label="Next spectator target">▶</button>
+      </div>
       <div id="objectiveStrip" class="objective-strip hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
@@ -738,6 +747,11 @@
               <button id="setHitmarkerSound" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
               <strong id="valHitmarkerSound">ON</strong>
             </div>
+            <div class="set-row toggle-row">
+              <span>Killcam</span>
+              <button id="setKillcam" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
+              <strong id="valKillcam">ON</strong>
+            </div>
           </div>
           <p class="settings-note">Screen shake 0% করলে motion-sensitive খেলোয়াড়দের জন্য আরামদায়ক হবে।</p>
         </div>
@@ -937,6 +951,13 @@
           <div id="endMvp" class="end-mvp"></div>
         </div>
         <div id="endStats" class="end-stats"></div>
+        <div id="endReplay" class="end-replay hidden">
+          <div class="end-replay-head">
+            <span id="endReplayTitle">🎬 FINAL KILL REPLAY</span>
+            <button id="btnReplaySkip" type="button" class="btn secondary tiny">SKIP</button>
+          </div>
+          <canvas id="replayCanvas" width="640" height="300"></canvas>
+        </div>
         <div id="endRewards" class="end-rewards"></div>
         <div class="end-table-wrap">
           <div class="end-table-hdr"><span>FINAL STANDINGS</span><span>K / D</span></div>
@@ -944,6 +965,7 @@
         </div>
         <div class="btn-row end-actions">
           <button id="btnPlayAgain" class="btn primary">↻ REMATCH</button>
+          <button id="btnEndReplay" class="btn secondary">🎬 REPLAY</button>
           <button id="btnEndShare" class="btn secondary">📤 SHARE</button>
           <button id="btnEndLobby" class="btn secondary">HOME MENU</button>
         </div>

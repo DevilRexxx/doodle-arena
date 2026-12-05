@@ -3128,6 +3128,123 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   .st-reward { min-height: 14px; }
 }
 
+/* ===== Death cam, spectator bar and final-kill replay ===== */
+.killcam-banner {
+  position: absolute;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 88vw;
+  padding: 6px 20px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(127, 29, 29, 0.15), rgba(9, 13, 20, 0.94), rgba(127, 29, 29, 0.15));
+  border: 1.5px solid rgba(248, 113, 113, 0.55);
+  border-radius: 10px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(220, 38, 38, 0.12);
+  animation: killcamIn 0.2s ease-out;
+  text-align: center;
+}
+@keyframes killcamIn { from { opacity: 0; transform: translate(-50%, -8px) scale(0.96); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+.killcam-banner .kc-tag {
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 2.4px;
+  color: #f87171;
+}
+.killcam-banner .kc-body {
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.killcam-banner .kc-body b { color: #fff; text-shadow: 0 0 10px rgba(248, 113, 113, 0.55); }
+.killcam-banner .kc-meta { font-size: 8px; font-weight: 800; letter-spacing: 0.6px; color: #94a3b8; }
+
+.spectate-bar {
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 9px;
+  pointer-events: auto;
+  background: rgba(9, 13, 20, 0.92);
+  border: 1.5px solid rgba(148, 163, 184, 0.42);
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+.spec-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(148, 163, 184, 0.5);
+  background: linear-gradient(180deg, #2a343d, #141a20);
+  color: #e2e8f0;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.spec-arrow:active { transform: scale(0.94); background: #37424c; }
+.spec-main { display: flex; flex-direction: column; align-items: center; min-width: 118px; line-height: 1.2; }
+.spec-tag { font-size: 7px; font-weight: 900; letter-spacing: 1.7px; color: #94a3b8; }
+.spec-name {
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  color: #fff;
+  max-width: 42vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.deathcam #pcBottomBar { opacity: 0.35; }
+body.deathcam #touchActions { opacity: 0.35; }
+
+.end-replay {
+  margin: 8px 0 6px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 9px;
+  overflow: hidden;
+  background: #05080b;
+}
+.end-replay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.18), rgba(9, 13, 20, 0.95));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+#endReplayTitle { font-size: 9px; font-weight: 900; letter-spacing: 0.5px; color: #fde047; }
+#endReplayTitle b { color: #fff; }
+.end-replay canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 300;
+  background: #05080b;
+}
+@media (max-height: 430px) {
+  .killcam-banner { top: 76px; padding: 4px 14px; }
+  .spectate-bar { bottom: 46px; }
+  .end-replay canvas { max-height: 128px; object-fit: cover; }
+}
+
 </style>
 </head>
 <body>
@@ -3213,6 +3330,15 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
       <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
       <div id="killFlash" class="kill-flash"></div>
       <div id="centerBanner" class="center-banner hidden"></div>
+      <div id="killcamBanner" class="killcam-banner hidden"></div>
+      <div id="spectateBar" class="spectate-bar hidden">
+        <button id="btnSpectatePrev" type="button" class="spec-arrow" aria-label="Previous spectator target">◀</button>
+        <div class="spec-main">
+          <span class="spec-tag">SPECTATING</span>
+          <span id="spectateName" class="spec-name">—</span>
+        </div>
+        <button id="btnSpectateNext" type="button" class="spec-arrow" aria-label="Next spectator target">▶</button>
+      </div>
       <div id="objectiveStrip" class="objective-strip hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
@@ -3852,6 +3978,11 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
               <button id="setHitmarkerSound" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
               <strong id="valHitmarkerSound">ON</strong>
             </div>
+            <div class="set-row toggle-row">
+              <span>Killcam</span>
+              <button id="setKillcam" type="button" class="toggle-switch on" aria-pressed="true"><span></span></button>
+              <strong id="valKillcam">ON</strong>
+            </div>
           </div>
           <p class="settings-note">Screen shake 0% করলে motion-sensitive খেলোয়াড়দের জন্য আরামদায়ক হবে।</p>
         </div>
@@ -4051,6 +4182,13 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
           <div id="endMvp" class="end-mvp"></div>
         </div>
         <div id="endStats" class="end-stats"></div>
+        <div id="endReplay" class="end-replay hidden">
+          <div class="end-replay-head">
+            <span id="endReplayTitle">🎬 FINAL KILL REPLAY</span>
+            <button id="btnReplaySkip" type="button" class="btn secondary tiny">SKIP</button>
+          </div>
+          <canvas id="replayCanvas" width="640" height="300"></canvas>
+        </div>
         <div id="endRewards" class="end-rewards"></div>
         <div class="end-table-wrap">
           <div class="end-table-hdr"><span>FINAL STANDINGS</span><span>K / D</span></div>
@@ -4058,6 +4196,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
         </div>
         <div class="btn-row end-actions">
           <button id="btnPlayAgain" class="btn primary">↻ REMATCH</button>
+          <button id="btnEndReplay" class="btn secondary">🎬 REPLAY</button>
           <button id="btnEndShare" class="btn secondary">📤 SHARE</button>
           <button id="btnEndLobby" class="btn secondary">HOME MENU</button>
         </div>
@@ -12154,6 +12293,12 @@ class GameEngine {
     this.hudSyncTimer = 0;
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.killcamEnabled = true;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
     this.mods = {
       unlimitedAmmo: true,
       unlimitedNitro: true,
@@ -12601,6 +12746,11 @@ class GameEngine {
     this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
 
     // Build pickups from map data with clear-point validation
     this.pickups = this.map.pickups.map((pk, idx) => {
@@ -12734,6 +12884,11 @@ class GameEngine {
     this.teamScores = { blue: 0, red: 0 };
     this.streakBanner = null;
     this.firstBloodDone = false;
+    this.killcam = null;
+    this.spectateTargetId = null;
+    this.replayFrames = [];
+    this.replayTimer = 0;
+    this.lastKillReplay = null;
 
     this.pickups = this.matchRules.pickups
       ? this.map.pickups.map((pk, idx) => {
@@ -12996,6 +13151,10 @@ class GameEngine {
     s.muzzleFlash = 0;
     s.dualWeapon = null;
     s.carryingFlag = null;
+    if (s.isPlayer) {
+      this.killcam = null;
+      this.spectateTargetId = null;
+    }
     s.weapons = [
       makeWeaponInstance(
         this.mode === 'gungame'
@@ -13112,6 +13271,7 @@ class GameEngine {
     this.updateParticles(dt);
     this.updateCamera(dt);
     this.renderAlpha = 1;
+    this.captureReplayFrame(dt);
 
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
@@ -13155,6 +13315,10 @@ class GameEngine {
     if (this.streakBanner) {
       this.streakBanner.life -= dt;
       if (this.streakBanner.life <= 0) this.streakBanner = null;
+    }
+    if (this.killcam) {
+      this.killcam.timer -= dt;
+      if (this.killcam.timer <= 0) this.killcam = null;
     }
 
     if (this.mode !== 'survival' && !this.finale) {
@@ -13216,6 +13380,7 @@ class GameEngine {
       }
     }
 
+    this.captureReplayFrame(dt);
     this.hudSyncTimer -= dt;
     if (this.hudSyncTimer <= 0) {
       this.hudSyncTimer = 0.08;
@@ -14339,6 +14504,27 @@ class GameEngine {
     victim.streak = 0;
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : (this.respawnDelay || 3.0);
 
+    if (victim.isPlayer) {
+      const camKiller = killer && killer.id !== victim.id ? killer : null;
+      const camWeapon = camKiller ? (weaponId || 'unknown') : 'outofbounds';
+      this.killcam = this.killcamEnabled === false ? null : {
+        killerId: camKiller ? camKiller.id : null,
+        killerName: camKiller ? camKiller.name : 'The Arena',
+        killerTeam: camKiller ? camKiller.team : null,
+        weaponId: camWeapon,
+        weaponName: camKiller ? (WEAPONS[camWeapon]?.name || camWeapon) : 'Out of Bounds',
+        headshot,
+        distance: camKiller ? Math.round(Math.hypot(camKiller.x - victim.x, camKiller.y - victim.y) / 10) : 0,
+        timer: 1.8,
+        duration: 1.8,
+      };
+      if (camKiller && camKiller.alive) this.spectateTargetId = camKiller.id;
+    }
+
+    // Keep a short clip of the final moments for the results-screen kill replay.
+    this.captureReplayFrame(1, true);
+    this.snapshotKillReplay(killer, victim, weaponId, meta);
+
     if (victim.carryingFlag) {
       const flag = this.flagById(victim.carryingFlag);
       if (flag) this.dropFlag(flag, victim.x, victim.y);
@@ -14662,9 +14848,78 @@ class GameEngine {
     }
   }
 
+  captureReplayFrame(dt, force = false) {
+    this.replayTimer = (this.replayTimer || 0) + dt;
+    if (!force && this.replayTimer < 1 / 30) return;
+    this.replayTimer = 0;
+    if (!this.replayFrames) this.replayFrames = [];
+    this.replayFrames.push({
+      t: this.elapsed,
+      s: this.soldiers.map((s) => ({
+        id: s.id,
+        x: s.x,
+        y: s.y,
+        a: s.aimAngle || 0,
+        al: s.alive ? 1 : 0,
+        hp: Math.max(0, s.hp),
+        team: s.team || null,
+        isP: s.isPlayer ? 1 : 0,
+        name: s.name,
+      })),
+      p: (this.projectiles || []).slice(0, 36).map((pr) => ({ x: pr.x, y: pr.y, vx: pr.vx || 0, vy: pr.vy || 0 })),
+      g: (this.grenades || []).slice(0, 12).map((gr) => ({ x: gr.x, y: gr.y })),
+    });
+    if (this.replayFrames.length > 190) this.replayFrames.shift();
+  }
+
+  snapshotKillReplay(killer, victim, weaponId, meta = {}) {
+    if (!this.replayFrames || this.replayFrames.length < 6) return;
+    this.lastKillReplay = {
+      frames: this.replayFrames.slice(),
+      killerName: killer ? killer.name : 'The Arena',
+      victimName: victim ? victim.name : 'Unknown',
+      weaponName: weaponId === 'outofbounds' ? 'Out of Bounds' : (WEAPONS[weaponId]?.name || weaponId || 'Blast'),
+      headshot: Boolean(meta.headshot),
+      killerTeam: killer?.team || null,
+      victimTeam: victim?.team || null,
+      victimIsPlayer: Boolean(victim?.isPlayer),
+      killerIsPlayer: Boolean(killer?.isPlayer),
+      mapName: this.map?.name || 'Arena',
+      theme: this.map?.theme || 'jungle',
+    };
+  }
+
+  getSpectateTarget() {
+    if (this.spectateTargetId != null) {
+      const s = this.soldierById(this.spectateTargetId);
+      if (s && s.alive) return s;
+    }
+    const alive = this.soldiers.filter((s) => s.alive && !s.isPlayer);
+    const preferred = this.killcam && this.killcam.killerId != null
+      ? this.soldierById(this.killcam.killerId)
+      : null;
+    const target = preferred && preferred.alive ? preferred : alive[0];
+    if (target) this.spectateTargetId = target.id;
+    return target || this.player;
+  }
+
+  cycleSpectate(dir = 1) {
+    if (!this.player || this.player.alive) return null;
+    const pool = this.soldiers.filter((s) => s.alive && !s.isPlayer);
+    if (!pool.length) return null;
+    let idx = pool.findIndex((s) => s.id === this.spectateTargetId);
+    idx = idx < 0 ? 0 : (idx + dir + pool.length) % pool.length;
+    this.spectateTargetId = pool[idx].id;
+    this.killcam = null;
+    return pool[idx];
+  }
+
   updateCamera(dt) {
     if (!this.player) return;
-    const wpn = this.player.weapons[this.player.activeSlot];
+    const spectating = !this.player.alive;
+    const target = spectating ? this.getSpectateTarget() : this.player;
+    if (!target) return;
+    const wpn = target.weapons?.[target.activeSlot];
     const st = WEAPONS[wpn?.id] || WEAPONS.deagle;
     const { scales } = this.getZoomConfig(wpn?.id);
     const idx = Math.min(this.camera.zoomIdx, scales.length - 1);
@@ -14673,11 +14928,14 @@ class GameEngine {
 
     // Keep the on-screen label honest: 1x is always the normal camera on every
     // screen size and each step above it widens the view by the same factor.
-    this.camera.targetZoom = baseScale * (this.finale ? 1.16 : 1);
+    // Death cam punches in on the killer, then pulls back to a spectator frame.
+    const spectateZoom = spectating ? (this.killcam ? 1.08 : 0.9) : 1;
+    this.camera.targetZoom = baseScale * (this.finale ? 1.16 : 1) * spectateZoom;
     this.camera.zoom += (this.camera.targetZoom - this.camera.zoom) * Math.min(1, dt * 7);
 
-    const tx = this.player.x + Math.cos(this.player.aimAngle) * viewLead * 0.9;
-    const ty = this.player.y + Math.sin(this.player.aimAngle) * viewLead * 0.6;
+    const aim = target.aimAngle ?? 0;
+    const tx = target.x + Math.cos(aim) * viewLead * 0.9;
+    const ty = target.y + Math.sin(aim) * viewLead * 0.6;
     this.camera.x += (tx - this.camera.x) * Math.min(1, dt * 8);
     this.camera.y += (ty - this.camera.y) * Math.min(1, dt * 8);
   }
@@ -14734,6 +14992,7 @@ class GameEngine {
         win: playerWon,
         matchStats: this.matchStats ? JSON.parse(JSON.stringify(this.matchStats)) : null,
         objectives: this.getObjectiveHud(),
+        replay: this.lastKillReplay,
       });
     }
   }
@@ -14783,6 +15042,18 @@ class GameEngine {
       gunTier: p.gunTier || 0,
       gunTotal: GUN_GAME_LADDER.length,
       finale: Boolean(this.finale),
+      spectating: !p.alive,
+      spectateName: !p.alive ? (this.getSpectateTarget()?.name || '') : null,
+      spectateTeam: !p.alive ? (this.getSpectateTarget()?.team || null) : null,
+      spectateHp: !p.alive ? Math.max(0, Math.ceil(this.getSpectateTarget()?.hp || 0)) : null,
+      killcam: this.killcam ? {
+        killerName: this.killcam.killerName,
+        weaponName: this.killcam.weaponName,
+        headshot: Boolean(this.killcam.headshot),
+        distance: this.killcam.distance,
+        timer: this.killcam.timer,
+        duration: this.killcam.duration,
+      } : null,
       killFeed: this.killFeed,
       leaderboard: [...this.soldiers]
         .filter((s) => this.mode !== 'survival' || s.isPlayer)
@@ -16180,6 +16451,7 @@ const DEFAULT_PROFILE = {
     killfeedScale: 1,
     damageNumbers: true,
     hitmarkerSound: true,
+    killcam: true,
     buttons: {},
   },
   avatar: {
@@ -17627,6 +17899,28 @@ function updateHud(info) {
     centerBanner.classList.add('hidden');
   }
 
+  const killcamEl = document.getElementById('killcamBanner');
+  if (killcamEl) {
+    if (info.killcam) {
+      const kc = info.killcam;
+      killcamEl.innerHTML = `<span class="kc-tag">KILLCAM</span><span class="kc-body">KILLED BY <b>${escapeHtml(kc.killerName || 'The Arena')}</b></span><span class="kc-meta">${escapeHtml(kc.weaponName || '')}${kc.distance ? ` • ${kc.distance}m` : ''}${kc.headshot ? ' • 🎯 HEADSHOT' : ''}</span>`;
+      killcamEl.classList.remove('hidden');
+    } else {
+      killcamEl.classList.add('hidden');
+    }
+  }
+  const spectateBar = document.getElementById('spectateBar');
+  if (spectateBar) {
+    if (info.spectating) {
+      const nameEl = document.getElementById('spectateName');
+      if (nameEl) nameEl.textContent = info.spectateName || '—';
+      spectateBar.classList.remove('hidden');
+    } else {
+      spectateBar.classList.add('hidden');
+    }
+  }
+  document.body.classList.toggle('deathcam', Boolean(info.spectating));
+
   if (info.nearPickup && info.alive) {
     if (!game.useTouchControls) {
       pickupPrompt.textContent = `[E] Pick up / Dual: ${info.nearPickup}`;
@@ -17785,6 +18079,225 @@ function animateCount(el, to, dur = 650) {
 }
 
 let lastMatchShare = null;
+let lastReplayData = null;
+let replayRaf = 0;
+
+const REPLAY_THEME_COLORS = {
+  jungle: ['#12301f', '#2f6b40'],
+  desert: ['#3a2c18', '#8a6a3a'],
+  snow: ['#223447', '#7fa6c4'],
+  moon: ['#171a2b', '#4b4f78'],
+  city: ['#1c2230', '#535e75'],
+};
+
+function replayBounds(frames) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const f of frames) {
+    for (const s of f.s || []) {
+      if (s.x < minX) minX = s.x;
+      if (s.x > maxX) maxX = s.x;
+      if (s.y < minY) minY = s.y;
+      if (s.y > maxY) maxY = s.y;
+    }
+  }
+  if (!Number.isFinite(minX)) return { minX: 0, maxX: 640, minY: 0, maxY: 300 };
+  const padX = Math.max(90, (maxX - minX) * 0.18);
+  const padY = Math.max(70, (maxY - minY) * 0.25);
+  return { minX: minX - padX, maxX: maxX + padX, minY: minY - padY, maxY: maxY + padY };
+}
+
+function replayLerp(a, b, t) { return a + (b - a) * t; }
+
+function drawReplayFrame(canvas, replay, progress) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  const frames = replay.frames;
+  const n = frames.length;
+  const pos = Math.max(0, Math.min(n - 1, progress * (n - 1)));
+  const i0 = Math.floor(pos);
+  const i1 = Math.min(n - 1, i0 + 1);
+  const t = pos - i0;
+  const f0 = frames[i0];
+  const f1 = frames[i1];
+  const b = replay._bounds || replayBounds(frames);
+  replay._bounds = b;
+  const sx = W / Math.max(1, b.maxX - b.minX);
+  const sy = H / Math.max(1, b.maxY - b.minY);
+  const scale = Math.min(sx, sy);
+  const ox = (W - (b.maxX - b.minX) * scale) / 2 - b.minX * scale;
+  const oy = (H - (b.maxY - b.minY) * scale) / 2 - b.minY * scale;
+  const X = (x) => ox + x * scale;
+  const Y = (y) => oy + y * scale;
+
+  const colors = REPLAY_THEME_COLORS[replay.theme] || REPLAY_THEME_COLORS.jungle;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#080b10');
+  sky.addColorStop(0.55, colors[0]);
+  sky.addColorStop(1, colors[1]);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Faint arena grid for depth.
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  const grid = 46;
+  for (let gx = 0; gx < W; gx += grid) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = 0; gy < H; gy += grid) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  // Projectile tracers.
+  ctx.lineCap = 'round';
+  for (const src of [f0, f1]) {
+    for (const p of src.p || []) {
+      const px = X(p.x), py = Y(p.y);
+      const vx = (p.vx || 0) * 0.035 * scale;
+      const vy = (p.vy || 0) * 0.035 * scale;
+      ctx.strokeStyle = 'rgba(255,224,120,0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px - vx, py - vy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+    }
+  }
+
+  const roster = new Map();
+  for (const s of f0.s || []) roster.set(s.id, s);
+  for (const s of f1.s || []) if (!roster.has(s.id)) roster.set(s.id, s);
+  const killerName = replay.killerName;
+  const victimName = replay.victimName;
+
+  const drawOne = (s, alpha) => {
+    const s1 = (f1.s || []).find((q) => q.id === s.id) || s;
+    const x = X(replayLerp(s.x, s1.x, t));
+    const y = Y(replayLerp(s.y, s1.y, t));
+    const aim = replayLerp(s.a || 0, s1.a || 0, t);
+    const alive = s1.al !== 0;
+    const isBlue = s.team === 'blue' || (!s.team && s.isP);
+    const body = isBlue ? '#3f8dff' : '#ff5b52';
+    const head = isBlue ? '#9dc4ff' : '#ffb3ad';
+    ctx.save();
+    ctx.globalAlpha = (alive ? 0.95 : 0.4) * alpha;
+
+    if (!alive) {
+      ctx.translate(x, y);
+      ctx.rotate(-1.25);
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-15, -6, 30, 11, 5) : ctx.rect(-15, -6, 30, 11);
+      ctx.fill();
+      ctx.fillStyle = head;
+      ctx.beginPath(); ctx.arc(-14, -1, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Weapon line
+    ctx.strokeStyle = '#d8dde6';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 9);
+    ctx.lineTo(x + Math.cos(aim) * 22, y - 9 + Math.sin(aim) * 22);
+    ctx.stroke();
+
+    // Body + head
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x - 8, y - 8, 16, 18, 5) : ctx.rect(x - 8, y - 8, 16, 18);
+    ctx.fill();
+    ctx.fillStyle = head;
+    ctx.beginPath();
+    ctx.arc(x, y - 15, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (s.isP) {
+      ctx.strokeStyle = '#ffd147';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 5, 19, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (s.name === killerName) {
+      ctx.fillStyle = '#ffd147';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KILLER', x, y - 34);
+    } else if (s.name === victimName) {
+      ctx.fillStyle = '#ff6b63';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VICTIM', x, y - 34);
+    }
+    ctx.restore();
+  };
+
+  for (const s of roster.values()) drawOne(s, 1);
+
+  // Cinematic letterbox + title.
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  ctx.fillRect(0, 0, W, 26);
+  ctx.fillRect(0, H - 26, W, 26);
+  ctx.fillStyle = '#ffd147';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`FINAL KILL • ${replay.killerName}  ➜  ${replay.victimName}`, 14, 18);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText(`${replay.weaponName}${replay.headshot ? ' • HEADSHOT' : ''}`, W - 14, 18);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.textAlign = 'left';
+  ctx.fillText(replay.mapName || 'Arena', 14, H - 9);
+  ctx.textAlign = 'right';
+  ctx.fillText(progress >= 1 ? 'REPLAY COMPLETE' : 'REPLAYING…', W - 14, H - 9);
+}
+
+function stopKillReplay(hide = true) {
+  cancelAnimationFrame(replayRaf);
+  replayRaf = 0;
+  if (hide) document.getElementById('endReplay')?.classList.add('hidden');
+}
+
+function playKillReplay(replay) {
+  const wrap = document.getElementById('endReplay');
+  const canvas = document.getElementById('replayCanvas');
+  if (!wrap || !canvas || !replay || !Array.isArray(replay.frames) || replay.frames.length < 4) {
+    wrap?.classList.add('hidden');
+    return;
+  }
+  lastReplayData = replay;
+  replay._bounds = null;
+  wrap.classList.remove('hidden');
+  wrap.scrollIntoView({ block: 'nearest' });
+  const title = document.getElementById('endReplayTitle');
+  if (title) {
+    title.innerHTML = `🎬 FINAL KILL — <b>${escapeHtml(replay.killerName)}</b> ➜ ${escapeHtml(replay.victimName)}`;
+  }
+  cancelAnimationFrame(replayRaf);
+  const start = performance.now();
+  const duration = Math.max(1.6, (replay.frames.length / 30) * 0.92);
+  const tick = (now) => {
+    const progress = Math.min(1, (now - start) / 1000 / duration);
+    // Ease the last beat down to a slow-motion finish.
+    const eased = progress < 0.72 ? progress * 1.1 : 0.792 + (progress - 0.72) * 0.42;
+    drawReplayFrame(canvas, replay, Math.min(1, eased));
+    if (progress < 1) {
+      replayRaf = requestAnimationFrame(tick);
+    } else {
+      drawReplayFrame(canvas, replay, 1);
+      replayRaf = 0;
+    }
+  };
+  replayRaf = requestAnimationFrame(tick);
+}
 
 function handleMatchEnd(summary) {
   hud.classList.add('hidden');
@@ -17937,6 +18450,14 @@ function handleMatchEnd(summary) {
 
   if (unlocked.length) showProgressToast(`🏅 Achievement unlocked: ${unlocked.join(', ')}`);
   if (!document.getElementById('progressOverlay')?.classList.contains('hidden')) renderProgress();
+
+  if (summary.replay) {
+    lastReplayData = summary.replay;
+    requestAnimationFrame(() => playKillReplay(summary.replay));
+  } else {
+    lastReplayData = null;
+    stopKillReplay(true);
+  }
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
@@ -18518,6 +19039,13 @@ btnMultiStart.addEventListener('click', () => {
 
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
+document.getElementById('btnPlayAgain').addEventListener('click', () => { stopKillReplay(true); lastReplayData = null; });
+document.getElementById('btnEndReplay')?.addEventListener('click', () => {
+  if (lastReplayData) playKillReplay(lastReplayData);
+  else showProgressToast('🎬 No replay available for this match.');
+});
+document.getElementById('btnReplaySkip')?.addEventListener('click', () => stopKillReplay(true));
+document.getElementById('btnEndLobby')?.addEventListener('click', () => { stopKillReplay(true); lastReplayData = null; });
 document.getElementById('btnEndShare')?.addEventListener('click', async () => {
   if (!lastMatchShare) return;
   const s = lastMatchShare;
@@ -18597,6 +19125,7 @@ function applyHudPrefs() {
   const killfeedScale = Number.isFinite(Number(hp.killfeedScale)) ? Math.max(0.75, Math.min(1.3, Number(hp.killfeedScale))) : 1;
   const damageNumbers = hp.damageNumbers !== false;
   const hitmarkerSound = hp.hitmarkerSound !== false;
+  const killcam = hp.killcam !== false;
   game.touch.left.maxR = leftR;
   game.touch.right.maxR = rightR;
   game.hudPrefs = {
@@ -18607,6 +19136,7 @@ function applyHudPrefs() {
   game.shakeScale = shakeScale;
   game.showDamageNumbers = damageNumbers;
   game.hitmarkerSound = hitmarkerSound;
+  game.killcamEnabled = killcam;
   document.documentElement.style.setProperty('--kf-scale', String(killfeedScale));
 
   // Position draggable Left Move Stick & Right Aim Stick handles
@@ -18691,6 +19221,13 @@ function applyHudPrefs() {
     const v = document.getElementById('valHitmarkerSound');
     if (v) v.textContent = hitmarkerSound ? 'ON' : 'OFF';
   }
+  const kcBtn = document.getElementById('setKillcam');
+  if (kcBtn) {
+    kcBtn.classList.toggle('on', killcam);
+    kcBtn.setAttribute('aria-pressed', String(killcam));
+    const v = document.getElementById('valKillcam');
+    if (v) v.textContent = killcam ? 'ON' : 'OFF';
+  }
 }
 applyHudPrefs();
 
@@ -18718,6 +19255,11 @@ document.getElementById('setDamageNumbers')?.addEventListener('click', () => {
 });
 document.getElementById('setHitmarkerSound')?.addEventListener('click', () => {
   profile.hudPrefs.hitmarkerSound = !(profile.hudPrefs.hitmarkerSound !== false);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setKillcam')?.addEventListener('click', () => {
+  profile.hudPrefs.killcam = !(profile.hudPrefs.killcam !== false);
   saveProfile();
   applyHudPrefs();
 });
@@ -18803,6 +19345,24 @@ document.getElementById('btnSaveExport')?.addEventListener('click', () => {
 document.getElementById('btnSaveCopy')?.addEventListener('click', () => { sfx.playUiClick(); copySaveCode(); });
 document.getElementById('btnSaveDownload')?.addEventListener('click', () => { sfx.playUiClick(); downloadSaveCode(); });
 document.getElementById('btnSaveImport')?.addEventListener('click', () => { sfx.playUiClick(); importSaveCode(); });
+document.getElementById('btnSpectatePrev')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.cycleSpectate(-1);
+});
+document.getElementById('btnSpectateNext')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.cycleSpectate(1);
+});
+window.addEventListener('keydown', (e) => {
+  if (!game || game.state !== 'playing' || game.player?.alive) return;
+  if (e.code === 'KeyV' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    game.cycleSpectate(1);
+  } else if (e.code === 'KeyB' || e.code === 'ArrowLeft') {
+    e.preventDefault();
+    game.cycleSpectate(-1);
+  }
+});
 document.getElementById('saveFileInput')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;

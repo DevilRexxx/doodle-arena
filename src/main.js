@@ -126,6 +126,7 @@ const DEFAULT_PROFILE = {
     killfeedScale: 1,
     damageNumbers: true,
     hitmarkerSound: true,
+    killcam: true,
     buttons: {},
   },
   avatar: {
@@ -1573,6 +1574,28 @@ function updateHud(info) {
     centerBanner.classList.add('hidden');
   }
 
+  const killcamEl = document.getElementById('killcamBanner');
+  if (killcamEl) {
+    if (info.killcam) {
+      const kc = info.killcam;
+      killcamEl.innerHTML = `<span class="kc-tag">KILLCAM</span><span class="kc-body">KILLED BY <b>${escapeHtml(kc.killerName || 'The Arena')}</b></span><span class="kc-meta">${escapeHtml(kc.weaponName || '')}${kc.distance ? ` • ${kc.distance}m` : ''}${kc.headshot ? ' • 🎯 HEADSHOT' : ''}</span>`;
+      killcamEl.classList.remove('hidden');
+    } else {
+      killcamEl.classList.add('hidden');
+    }
+  }
+  const spectateBar = document.getElementById('spectateBar');
+  if (spectateBar) {
+    if (info.spectating) {
+      const nameEl = document.getElementById('spectateName');
+      if (nameEl) nameEl.textContent = info.spectateName || '—';
+      spectateBar.classList.remove('hidden');
+    } else {
+      spectateBar.classList.add('hidden');
+    }
+  }
+  document.body.classList.toggle('deathcam', Boolean(info.spectating));
+
   if (info.nearPickup && info.alive) {
     if (!game.useTouchControls) {
       pickupPrompt.textContent = `[E] Pick up / Dual: ${info.nearPickup}`;
@@ -1731,6 +1754,225 @@ function animateCount(el, to, dur = 650) {
 }
 
 let lastMatchShare = null;
+let lastReplayData = null;
+let replayRaf = 0;
+
+const REPLAY_THEME_COLORS = {
+  jungle: ['#12301f', '#2f6b40'],
+  desert: ['#3a2c18', '#8a6a3a'],
+  snow: ['#223447', '#7fa6c4'],
+  moon: ['#171a2b', '#4b4f78'],
+  city: ['#1c2230', '#535e75'],
+};
+
+function replayBounds(frames) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const f of frames) {
+    for (const s of f.s || []) {
+      if (s.x < minX) minX = s.x;
+      if (s.x > maxX) maxX = s.x;
+      if (s.y < minY) minY = s.y;
+      if (s.y > maxY) maxY = s.y;
+    }
+  }
+  if (!Number.isFinite(minX)) return { minX: 0, maxX: 640, minY: 0, maxY: 300 };
+  const padX = Math.max(90, (maxX - minX) * 0.18);
+  const padY = Math.max(70, (maxY - minY) * 0.25);
+  return { minX: minX - padX, maxX: maxX + padX, minY: minY - padY, maxY: maxY + padY };
+}
+
+function replayLerp(a, b, t) { return a + (b - a) * t; }
+
+function drawReplayFrame(canvas, replay, progress) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const W = canvas.width;
+  const H = canvas.height;
+  const frames = replay.frames;
+  const n = frames.length;
+  const pos = Math.max(0, Math.min(n - 1, progress * (n - 1)));
+  const i0 = Math.floor(pos);
+  const i1 = Math.min(n - 1, i0 + 1);
+  const t = pos - i0;
+  const f0 = frames[i0];
+  const f1 = frames[i1];
+  const b = replay._bounds || replayBounds(frames);
+  replay._bounds = b;
+  const sx = W / Math.max(1, b.maxX - b.minX);
+  const sy = H / Math.max(1, b.maxY - b.minY);
+  const scale = Math.min(sx, sy);
+  const ox = (W - (b.maxX - b.minX) * scale) / 2 - b.minX * scale;
+  const oy = (H - (b.maxY - b.minY) * scale) / 2 - b.minY * scale;
+  const X = (x) => ox + x * scale;
+  const Y = (y) => oy + y * scale;
+
+  const colors = REPLAY_THEME_COLORS[replay.theme] || REPLAY_THEME_COLORS.jungle;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#080b10');
+  sky.addColorStop(0.55, colors[0]);
+  sky.addColorStop(1, colors[1]);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Faint arena grid for depth.
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  const grid = 46;
+  for (let gx = 0; gx < W; gx += grid) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+  }
+  for (let gy = 0; gy < H; gy += grid) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+  }
+
+  // Projectile tracers.
+  ctx.lineCap = 'round';
+  for (const src of [f0, f1]) {
+    for (const p of src.p || []) {
+      const px = X(p.x), py = Y(p.y);
+      const vx = (p.vx || 0) * 0.035 * scale;
+      const vy = (p.vy || 0) * 0.035 * scale;
+      ctx.strokeStyle = 'rgba(255,224,120,0.75)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px - vx, py - vy);
+      ctx.lineTo(px, py);
+      ctx.stroke();
+    }
+  }
+
+  const roster = new Map();
+  for (const s of f0.s || []) roster.set(s.id, s);
+  for (const s of f1.s || []) if (!roster.has(s.id)) roster.set(s.id, s);
+  const killerName = replay.killerName;
+  const victimName = replay.victimName;
+
+  const drawOne = (s, alpha) => {
+    const s1 = (f1.s || []).find((q) => q.id === s.id) || s;
+    const x = X(replayLerp(s.x, s1.x, t));
+    const y = Y(replayLerp(s.y, s1.y, t));
+    const aim = replayLerp(s.a || 0, s1.a || 0, t);
+    const alive = s1.al !== 0;
+    const isBlue = s.team === 'blue' || (!s.team && s.isP);
+    const body = isBlue ? '#3f8dff' : '#ff5b52';
+    const head = isBlue ? '#9dc4ff' : '#ffb3ad';
+    ctx.save();
+    ctx.globalAlpha = (alive ? 0.95 : 0.4) * alpha;
+
+    if (!alive) {
+      ctx.translate(x, y);
+      ctx.rotate(-1.25);
+      ctx.fillStyle = body;
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(-15, -6, 30, 11, 5) : ctx.rect(-15, -6, 30, 11);
+      ctx.fill();
+      ctx.fillStyle = head;
+      ctx.beginPath(); ctx.arc(-14, -1, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    // Weapon line
+    ctx.strokeStyle = '#d8dde6';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 9);
+    ctx.lineTo(x + Math.cos(aim) * 22, y - 9 + Math.sin(aim) * 22);
+    ctx.stroke();
+
+    // Body + head
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(x - 8, y - 8, 16, 18, 5) : ctx.rect(x - 8, y - 8, 16, 18);
+    ctx.fill();
+    ctx.fillStyle = head;
+    ctx.beginPath();
+    ctx.arc(x, y - 15, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    if (s.isP) {
+      ctx.strokeStyle = '#ffd147';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y - 5, 19, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (s.name === killerName) {
+      ctx.fillStyle = '#ffd147';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('KILLER', x, y - 34);
+    } else if (s.name === victimName) {
+      ctx.fillStyle = '#ff6b63';
+      ctx.font = 'bold 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VICTIM', x, y - 34);
+    }
+    ctx.restore();
+  };
+
+  for (const s of roster.values()) drawOne(s, 1);
+
+  // Cinematic letterbox + title.
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
+  ctx.fillRect(0, 0, W, 26);
+  ctx.fillRect(0, H - 26, W, 26);
+  ctx.fillStyle = '#ffd147';
+  ctx.font = 'bold 13px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`FINAL KILL • ${replay.killerName}  ➜  ${replay.victimName}`, 14, 18);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillText(`${replay.weaponName}${replay.headshot ? ' • HEADSHOT' : ''}`, W - 14, 18);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  ctx.textAlign = 'left';
+  ctx.fillText(replay.mapName || 'Arena', 14, H - 9);
+  ctx.textAlign = 'right';
+  ctx.fillText(progress >= 1 ? 'REPLAY COMPLETE' : 'REPLAYING…', W - 14, H - 9);
+}
+
+function stopKillReplay(hide = true) {
+  cancelAnimationFrame(replayRaf);
+  replayRaf = 0;
+  if (hide) document.getElementById('endReplay')?.classList.add('hidden');
+}
+
+function playKillReplay(replay) {
+  const wrap = document.getElementById('endReplay');
+  const canvas = document.getElementById('replayCanvas');
+  if (!wrap || !canvas || !replay || !Array.isArray(replay.frames) || replay.frames.length < 4) {
+    wrap?.classList.add('hidden');
+    return;
+  }
+  lastReplayData = replay;
+  replay._bounds = null;
+  wrap.classList.remove('hidden');
+  wrap.scrollIntoView({ block: 'nearest' });
+  const title = document.getElementById('endReplayTitle');
+  if (title) {
+    title.innerHTML = `🎬 FINAL KILL — <b>${escapeHtml(replay.killerName)}</b> ➜ ${escapeHtml(replay.victimName)}`;
+  }
+  cancelAnimationFrame(replayRaf);
+  const start = performance.now();
+  const duration = Math.max(1.6, (replay.frames.length / 30) * 0.92);
+  const tick = (now) => {
+    const progress = Math.min(1, (now - start) / 1000 / duration);
+    // Ease the last beat down to a slow-motion finish.
+    const eased = progress < 0.72 ? progress * 1.1 : 0.792 + (progress - 0.72) * 0.42;
+    drawReplayFrame(canvas, replay, Math.min(1, eased));
+    if (progress < 1) {
+      replayRaf = requestAnimationFrame(tick);
+    } else {
+      drawReplayFrame(canvas, replay, 1);
+      replayRaf = 0;
+    }
+  };
+  replayRaf = requestAnimationFrame(tick);
+}
 
 function handleMatchEnd(summary) {
   hud.classList.add('hidden');
@@ -1883,6 +2125,14 @@ function handleMatchEnd(summary) {
 
   if (unlocked.length) showProgressToast(`🏅 Achievement unlocked: ${unlocked.join(', ')}`);
   if (!document.getElementById('progressOverlay')?.classList.contains('hidden')) renderProgress();
+
+  if (summary.replay) {
+    lastReplayData = summary.replay;
+    requestAnimationFrame(() => playKillReplay(summary.replay));
+  } else {
+    lastReplayData = null;
+    stopKillReplay(true);
+  }
 }
 
 const game = new GameEngine(renderer, updateHud, handleMatchEnd);
@@ -2464,6 +2714,13 @@ btnMultiStart.addEventListener('click', () => {
 
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
+document.getElementById('btnPlayAgain').addEventListener('click', () => { stopKillReplay(true); lastReplayData = null; });
+document.getElementById('btnEndReplay')?.addEventListener('click', () => {
+  if (lastReplayData) playKillReplay(lastReplayData);
+  else showProgressToast('🎬 No replay available for this match.');
+});
+document.getElementById('btnReplaySkip')?.addEventListener('click', () => stopKillReplay(true));
+document.getElementById('btnEndLobby')?.addEventListener('click', () => { stopKillReplay(true); lastReplayData = null; });
 document.getElementById('btnEndShare')?.addEventListener('click', async () => {
   if (!lastMatchShare) return;
   const s = lastMatchShare;
@@ -2543,6 +2800,7 @@ function applyHudPrefs() {
   const killfeedScale = Number.isFinite(Number(hp.killfeedScale)) ? Math.max(0.75, Math.min(1.3, Number(hp.killfeedScale))) : 1;
   const damageNumbers = hp.damageNumbers !== false;
   const hitmarkerSound = hp.hitmarkerSound !== false;
+  const killcam = hp.killcam !== false;
   game.touch.left.maxR = leftR;
   game.touch.right.maxR = rightR;
   game.hudPrefs = {
@@ -2553,6 +2811,7 @@ function applyHudPrefs() {
   game.shakeScale = shakeScale;
   game.showDamageNumbers = damageNumbers;
   game.hitmarkerSound = hitmarkerSound;
+  game.killcamEnabled = killcam;
   document.documentElement.style.setProperty('--kf-scale', String(killfeedScale));
 
   // Position draggable Left Move Stick & Right Aim Stick handles
@@ -2637,6 +2896,13 @@ function applyHudPrefs() {
     const v = document.getElementById('valHitmarkerSound');
     if (v) v.textContent = hitmarkerSound ? 'ON' : 'OFF';
   }
+  const kcBtn = document.getElementById('setKillcam');
+  if (kcBtn) {
+    kcBtn.classList.toggle('on', killcam);
+    kcBtn.setAttribute('aria-pressed', String(killcam));
+    const v = document.getElementById('valKillcam');
+    if (v) v.textContent = killcam ? 'ON' : 'OFF';
+  }
 }
 applyHudPrefs();
 
@@ -2664,6 +2930,11 @@ document.getElementById('setDamageNumbers')?.addEventListener('click', () => {
 });
 document.getElementById('setHitmarkerSound')?.addEventListener('click', () => {
   profile.hudPrefs.hitmarkerSound = !(profile.hudPrefs.hitmarkerSound !== false);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setKillcam')?.addEventListener('click', () => {
+  profile.hudPrefs.killcam = !(profile.hudPrefs.killcam !== false);
   saveProfile();
   applyHudPrefs();
 });
@@ -2749,6 +3020,24 @@ document.getElementById('btnSaveExport')?.addEventListener('click', () => {
 document.getElementById('btnSaveCopy')?.addEventListener('click', () => { sfx.playUiClick(); copySaveCode(); });
 document.getElementById('btnSaveDownload')?.addEventListener('click', () => { sfx.playUiClick(); downloadSaveCode(); });
 document.getElementById('btnSaveImport')?.addEventListener('click', () => { sfx.playUiClick(); importSaveCode(); });
+document.getElementById('btnSpectatePrev')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.cycleSpectate(-1);
+});
+document.getElementById('btnSpectateNext')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  game.cycleSpectate(1);
+});
+window.addEventListener('keydown', (e) => {
+  if (!game || game.state !== 'playing' || game.player?.alive) return;
+  if (e.code === 'KeyV' || e.code === 'ArrowRight') {
+    e.preventDefault();
+    game.cycleSpectate(1);
+  } else if (e.code === 'KeyB' || e.code === 'ArrowLeft') {
+    e.preventDefault();
+    game.cycleSpectate(-1);
+  }
+});
 document.getElementById('saveFileInput')?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
