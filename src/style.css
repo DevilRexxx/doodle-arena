@@ -508,7 +508,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 .mm-subver { color: #fbbf24; }
 
 .mm-subtitle {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
   letter-spacing: 1.5px;
   color: #bbf7d0;
@@ -878,7 +878,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
   color: #fbbf24;
 }
@@ -1572,7 +1572,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 .music-box-hdr {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
   color: #38bdf8;
   letter-spacing: 0.5px;
@@ -2396,7 +2396,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   top: 76px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(340px, 42vw);
+  width: min(300px, 36vw);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -2487,7 +2487,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   z-index: 1;
   flex: 0 0 auto;
   font-family: Impact, 'Arial Black', sans-serif;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 900;
   line-height: 1;
   color: #b7e9ff;
@@ -2561,13 +2561,13 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 
 @media (max-width: 900px) {
-  .kill-feed { width: min(350px, 43vw); }
+  .kill-feed { width: min(305px, 38vw); }
 }
 
 @media (max-width: 760px) {
-  .kill-feed { top: 62px; width: 43vw; gap: 2px; }
+  .kill-feed { top: 60px; width: 38vw; gap: 1px; }
   .kf-name { font-size: 10px; -webkit-text-stroke-width: 1.25px; }
-  .kf-weapon, .kf-weapon svg { width: 16px; height: 11px; }
-  .kf-arrow { font-size: 9px; }
+  .kf-weapon, .kf-weapon svg { width: 14px; height: 10px; }
+  .kf-arrow { font-size: 8px; }
   .kf-plain-text { font-size: 8.5px; }
 }
