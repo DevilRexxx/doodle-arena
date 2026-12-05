@@ -9,6 +9,7 @@ fs.mkdirSync(distDir, { recursive: true });
 // Topological bundle of ES modules in src/ into a single self-contained dist/index.html
 const moduleOrder = [
   'src/data/gameData.js',
+  'src/data/cosmetics.js',
   'src/audio/sfx.js',
   'src/engine/physics.js',
   'src/engine/ai.js',
