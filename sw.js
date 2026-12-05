@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mini-military-v39';
+const CACHE_NAME = 'mini-military-v40';
 const PRECACHE_URLS = [
   './',
   './index.html',

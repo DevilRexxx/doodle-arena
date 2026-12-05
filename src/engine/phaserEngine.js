@@ -669,6 +669,36 @@ export class PhaserArenaBridge {
           }
         }
 
+        const objBlue = 0x3b82f6;
+        const objRed = 0xef4444;
+        for (const zone of game.objectives || []) {
+          const col = zone.owner === 'blue' ? objBlue : zone.owner === 'red' ? objRed : zone.contested ? 0xfbbf24 : 0x94a3b8;
+          g.fillStyle(col, 0.1);
+          g.fillCircle(zone.x, zone.y + 14, zone.radius * 0.7);
+          g.lineStyle(3, col, 0.85);
+          g.strokeCircle(zone.x, zone.y + 14, zone.radius);
+          if (zone.progress > 0 && zone.progress < 1) {
+            g.lineStyle(5, 0xfde047, 0.95);
+            g.strokeCircle(zone.x, zone.y + 14, zone.radius * zone.progress);
+          }
+        }
+        for (const flag of game.flags || []) {
+          let fx = flag.x;
+          let fy = flag.y;
+          if (flag.carrier != null) {
+            const carrier = game.soldiers.find((s) => s.id === flag.carrier);
+            if (carrier) {
+              fx = carrier.x;
+              fy = carrier.y - 38;
+            }
+          }
+          const col = flag.team === 'blue' ? objBlue : objRed;
+          g.lineStyle(3, 0xe2e8f0, 0.95);
+          g.lineBetween(fx, fy, fx, fy - 46);
+          g.fillStyle(col, 1);
+          g.fillTriangle(fx + 1, fy - 45, fx + 31, fy - 37, fx + 1, fy - 28);
+        }
+
         const laser = computeAimLaser(game, alpha);
         if (laser) {
           const pulse = 0.75 + 0.25 * Math.sin((game.elapsed || 0) * 9.5);

@@ -24,6 +24,11 @@ const BOT_COLORS = [
 
 const NADE_ORDER = ['fragnade', 'gasnade', 'proxynade', 'empnade'];
 
+// Team modes share friendly-fire rules, team scores and objective state.
+const TEAM_MODES = new Set(['tdm', 'domination', 'ctf']);
+const CTF_CAPTURE_LIMIT = 3;
+const DOMINATION_SCORE_LIMIT = 150;
+
 // Gun Game ladder: every elimination upgrades the killer one rung higher.
 const GUN_GAME_LADDER = [
   'deagle', 'uzi', 'tec9', 'mp5', 'shotgun', 'ak47',
@@ -83,6 +88,12 @@ export class GameEngine {
     this.heartbeatTimer = 0;
     this.finale = null;
     this.teamScores = { blue: 0, red: 0 };
+    this.objectiveScore = { blue: 0, red: 0 };
+    this.objectives = [];
+    this.flags = [];
+    this.teamBases = null;
+    this.domTickTimer = 0;
+    this.matchStats = null;
     this.hudSyncTimer = 0;
     this.streakBanner = null;
     this.firstBloodDone = false;
@@ -211,6 +222,278 @@ export class GameEngine {
     return best;
   }
 
+  isTeamMode(mode = this.mode) {
+    return TEAM_MODES.has(mode);
+  }
+
+  resetMatchStats() {
+    this.matchStats = { shots: 0, hits: 0, headshots: 0, damage: 0, weaponKills: {} };
+  }
+
+  setupObjectives() {
+    this.objectives = [];
+    this.flags = [];
+    this.teamBases = null;
+    this.objectiveScore = { blue: 0, red: 0 };
+    this.domTickTimer = 0;
+    if (!this.isTeamMode()) return;
+
+    const tile = this.map.tileSize || 64;
+    const worldW = this.map.width * tile;
+    const worldH = this.map.height * tile;
+    const spawns = (this.map.spawns || []).map((sp) => findClearPoint(this.map, sp.x, sp.y, 22));
+    const left = spawns.reduce((a, b) => (b.x < a.x ? b : a), spawns[0] || { x: 120, y: worldH * 0.5 });
+    const right = spawns.reduce((a, b) => (b.x > a.x ? b : a), spawns[0] || { x: worldW - 120, y: worldH * 0.5 });
+    this.teamBases = {
+      blue: { x: left.x, y: left.y },
+      red: { x: right.x, y: right.y },
+    };
+
+    if (this.mode === 'domination') {
+      const labels = ['ALPHA', 'BRAVO', 'CHARLIE'];
+      [0.24, 0.5, 0.76].forEach((frac, idx) => {
+        const point = findClearPoint(this.map, worldW * frac, worldH * 0.54, 26);
+        this.objectives.push({
+          id: idx,
+          name: labels[idx],
+          x: point.x,
+          y: point.y,
+          radius: Math.max(110, Math.min(168, worldW / 14)),
+          owner: null,
+          progress: 0,
+          contested: false,
+          presence: { blue: 0, red: 0 },
+        });
+      });
+    } else if (this.mode === 'ctf') {
+      this.flags = ['blue', 'red'].map((team) => {
+        const base = this.teamBases[team];
+        return {
+          team,
+          homeX: base.x,
+          homeY: base.y,
+          x: base.x,
+          y: base.y,
+          carrier: null,
+          dropped: false,
+          dropTimer: 0,
+        };
+      });
+    }
+
+    this.matchStats = null;
+    this.resetMatchStats();
+  }
+
+  flagById(team) {
+    return this.flags.find((f) => f.team === team) || null;
+  }
+
+  soldierById(id) {
+    return this.soldiers.find((s) => s.id === id) || null;
+  }
+
+  dropFlag(flag, x, y) {
+    if (!flag) return;
+    const carrier = flag.carrier != null ? this.soldierById(flag.carrier) : null;
+    if (carrier && carrier.carryingFlag === flag.team) carrier.carryingFlag = null;
+    flag.carrier = null;
+    flag.dropped = true;
+    flag.dropTimer = 18;
+    flag.x = x;
+    flag.y = y;
+    this.spawnFloatText(x, y - 42, `${flag.team.toUpperCase()} FLAG DROPPED`, flag.team === 'blue' ? '#93c5fd' : '#fca5a5');
+  }
+
+  returnFlag(flag, quiet = false) {
+    if (!flag) return;
+    const carrier = flag.carrier != null ? this.soldierById(flag.carrier) : null;
+    if (carrier && carrier.carryingFlag === flag.team) carrier.carryingFlag = null;
+    flag.carrier = null;
+    flag.dropped = false;
+    flag.dropTimer = 0;
+    flag.x = flag.homeX;
+    flag.y = flag.homeY;
+    if (!quiet) {
+      this.spawnFloatText(flag.x, flag.y - 42, `${flag.team.toUpperCase()} FLAG RETURNED`, flag.team === 'blue' ? '#93c5fd' : '#fca5a5');
+    }
+  }
+
+  updateObjectives(dt) {
+    if (this.mode === 'domination') {
+      this.updateDomination(dt);
+    } else if (this.mode === 'ctf') {
+      this.updateCtf(dt);
+    }
+  }
+
+  updateDomination(dt) {
+    let scoring = 0;
+    for (const zone of this.objectives) {
+      let blue = 0;
+      let red = 0;
+      for (const s of this.soldiers) {
+        if (!s.alive) continue;
+        if (Math.hypot(s.x - zone.x, s.y - zone.y) <= zone.radius) {
+          if (s.team === 'blue') blue++;
+          else if (s.team === 'red') red++;
+        }
+      }
+      zone.presence = { blue, red };
+      zone.contested = blue > 0 && red > 0;
+      if (blue > 0 && red === 0) {
+        if (zone.owner === 'blue') zone.progress = 1;
+        else zone.progress = Math.min(1, zone.progress + dt * (0.36 + Math.min(2, blue - 1) * 0.1));
+        if (zone.progress >= 1) {
+          if (zone.owner !== 'blue') this.spawnFloatText(zone.x, zone.y - 54, 'BLUE CAPTURED', '#93c5fd');
+          zone.owner = 'blue';
+        }
+      } else if (red > 0 && blue === 0) {
+        if (zone.owner === 'red') zone.progress = 1;
+        else zone.progress = Math.min(1, zone.progress + dt * (0.36 + Math.min(2, red - 1) * 0.1));
+        if (zone.progress >= 1) {
+          if (zone.owner !== 'red') this.spawnFloatText(zone.x, zone.y - 54, 'RED CAPTURED', '#fca5a5');
+          zone.owner = 'red';
+        }
+      } else if (blue === 0 && red === 0 && zone.owner) {
+        zone.progress = Math.max(0, zone.progress - dt * 0.05);
+        if (zone.progress <= 0) zone.owner = null;
+      }
+      if (zone.owner) scoring++;
+    }
+    if (scoring > 0) {
+      this.domTickTimer -= dt;
+      while (this.domTickTimer <= 0) {
+        this.domTickTimer += 0.8;
+        if (this.objectiveScore.blue >= this.killLimit || this.objectiveScore.red >= this.killLimit) break;
+        for (const zone of this.objectives) {
+          if (!zone.owner) continue;
+          this.objectiveScore[zone.owner] = Math.min(this.killLimit, this.objectiveScore[zone.owner] + 1);
+        }
+      }
+    } else {
+      this.domTickTimer = 0;
+    }
+    this.teamScores = { ...this.objectiveScore };
+  }
+
+  updateCtf(dt) {
+    const bases = this.teamBases;
+    for (const flag of this.flags) {
+      const carrier = flag.carrier != null ? this.soldierById(flag.carrier) : null;
+      if (carrier && !carrier.alive) {
+        this.dropFlag(flag, carrier.x, carrier.y);
+      }
+      if (flag.dropped) {
+        flag.dropTimer = Math.max(0, flag.dropTimer - dt);
+        if (flag.dropTimer <= 0) {
+          this.returnFlag(flag, true);
+          continue;
+        }
+        for (const s of this.soldiers) {
+          if (!s.alive) continue;
+          if (Math.hypot(s.x - flag.x, s.y - flag.y) > 38) continue;
+          if (s.team === flag.team) {
+            this.returnFlag(flag);
+            break;
+          }
+          if (s.team && s.team !== flag.team && !s.carryingFlag) {
+            flag.carrier = s.id;
+            flag.dropped = false;
+            s.carryingFlag = flag.team;
+            this.spawnFloatText(s.x, s.y - 44, `${flag.team.toUpperCase()} FLAG TAKEN`, flag.team === 'blue' ? '#93c5fd' : '#fca5a5');
+            break;
+          }
+        }
+      } else if (flag.carrier == null) {
+        for (const s of this.soldiers) {
+          if (!s.alive || !s.team || s.team === flag.team || s.carryingFlag) continue;
+          if (Math.hypot(s.x - flag.x, s.y - flag.y) <= 38) {
+            flag.carrier = s.id;
+            s.carryingFlag = flag.team;
+            this.spawnFloatText(s.x, s.y - 44, `${flag.team.toUpperCase()} FLAG TAKEN`, flag.team === 'blue' ? '#93c5fd' : '#fca5a5');
+            break;
+          }
+        }
+      }
+
+      const activeCarrier = flag.carrier != null ? this.soldierById(flag.carrier) : null;
+      if (activeCarrier) {
+        flag.x = activeCarrier.x;
+        flag.y = activeCarrier.y;
+      }
+      if (activeCarrier && activeCarrier.team) {
+        const ownFlag = this.flagById(activeCarrier.team);
+        const ownBase = bases[activeCarrier.team];
+        const ownFlagHome = ownFlag && ownFlag.carrier == null && !ownFlag.dropped;
+        if (ownFlagHome && Math.hypot(activeCarrier.x - ownBase.x, activeCarrier.y - ownBase.y) <= 74) {
+          this.objectiveScore[activeCarrier.team] = Math.min(this.killLimit, this.objectiveScore[activeCarrier.team] + 1);
+          this.spawnFloatText(ownBase.x, ownBase.y - 60, `${activeCarrier.team.toUpperCase()} CAPTURED!`, activeCarrier.team === 'blue' ? '#93c5fd' : '#fca5a5');
+          if (activeCarrier.isPlayer) this.streakBanner = { text: 'FLAG CAPTURED!', life: 2.0 };
+          this.returnFlag(flag, true);
+        }
+      }
+    }
+    this.teamScores = { ...this.objectiveScore };
+  }
+
+  getBotObjective(bot) {
+    if (!bot || !bot.team) return null;
+    if (this.mode === 'domination') {
+      let best = null;
+      let bestScore = Infinity;
+      for (const zone of this.objectives) {
+        const d = Math.hypot(zone.x - bot.x, zone.y - bot.y);
+        const score = (zone.owner === bot.team ? 260 : 0) + d;
+        if (score < bestScore) {
+          bestScore = score;
+          best = zone;
+        }
+      }
+      return best ? { x: best.x, y: best.y, kind: 'zone', id: best.id } : null;
+    }
+    if (this.mode === 'ctf') {
+      if (bot.carryingFlag) {
+        const base = this.teamBases?.[bot.team];
+        return base ? { x: base.x, y: base.y, kind: 'capture' } : null;
+      }
+      const ownFlag = this.flagById(bot.team);
+      if (ownFlag?.dropped) {
+        return { x: ownFlag.x, y: ownFlag.y, kind: 'return' };
+      }
+      const enemyFlag = this.flags.find((f) => f.team !== bot.team);
+      if (enemyFlag) {
+        if (enemyFlag.carrier != null) {
+          const carrier = this.soldierById(enemyFlag.carrier);
+          if (carrier && carrier.team !== bot.team && carrier.alive) {
+            return { x: carrier.x, y: carrier.y, kind: 'chase' };
+          }
+        }
+        return { x: enemyFlag.x, y: enemyFlag.y, kind: 'flag' };
+      }
+    }
+    return null;
+  }
+
+  getObjectiveHud() {
+    if (this.mode === 'domination') {
+      return {
+        kind: 'domination',
+        zones: this.objectives.map((z) => ({ name: z.name, owner: z.owner, progress: z.progress, contested: z.contested })),
+        text: this.objectives.map((z) => `${z.name} ${z.owner ? z.owner.toUpperCase() : (z.contested ? 'CONTESTED' : 'NEUTRAL')}`).join('  •  '),
+      };
+    }
+    if (this.mode === 'ctf') {
+      const flags = this.flags.map((f) => ({ team: f.team, state: f.carrier != null ? 'TAKEN' : f.dropped ? 'DROPPED' : 'HOME' }));
+      return {
+        kind: 'ctf',
+        flags,
+        text: flags.map((f) => `${f.team.toUpperCase()} FLAG ${f.state}`).join('  •  '),
+      };
+    }
+    return null;
+  }
+
   startMatch({ mapId, mode, difficulty, botCount, starterWeapon, avatar, playerName, mods }) {
     this.netMode = 'local';
     this.net = null;
@@ -223,8 +506,14 @@ export class GameEngine {
     this.map = MAPS.find((m) => m.id === mapId) || MAPS[0];
     this.mode = mode || 'deathmatch';
     this.matchRules = null;
-    this.killLimit = this.mode === 'gungame' ? GUN_GAME_LADDER.length : 20;
-    this.matchDuration = this.mode === 'gungame' ? 300 : 180;
+    this.killLimit = this.mode === 'gungame'
+      ? GUN_GAME_LADDER.length
+      : this.mode === 'ctf'
+        ? CTF_CAPTURE_LIMIT
+        : this.mode === 'domination'
+          ? DOMINATION_SCORE_LIMIT
+          : 20;
+    this.matchDuration = (this.mode === 'gungame' || this.mode === 'ctf' || this.mode === 'domination') ? 300 : 180;
     this.respawnDelay = 3;
     this.difficulty = difficulty || 'veteran';
     this.botCount = Math.max(1, Math.min(7, Number(botCount) || 4));
@@ -270,6 +559,9 @@ export class GameEngine {
       };
     });
 
+    this.setupObjectives();
+    this.resetMatchStats();
+
     // Spawn player
     this.player = this.createSoldier({
       id: 0,
@@ -280,7 +572,14 @@ export class GameEngine {
       starter: this.mode === 'gungame' ? GUN_GAME_LADDER[0] : this.starterWeapon,
       avatar: this.playerAvatar,
     });
-    this.player.team = this.mode === 'tdm' ? 'blue' : null;
+    this.player.team = this.isTeamMode() ? 'blue' : null;
+    if (this.player.team) {
+      const base = this.teamBases[this.player.team];
+      this.player.x = base.x;
+      this.player.y = base.y;
+      this.player.prevX = base.x;
+      this.player.prevY = base.y;
+    }
     this.player.gunTier = 0;
     this.soldiers.push(this.player);
 
@@ -350,7 +649,11 @@ export class GameEngine {
     this.mode = mode || 'deathmatch';
     this.botCount = 0; // Friends-vs-Friends PvP only (no bots)
     this.matchRules = this.normalizeMatchRules(rules);
-    this.killLimit = this.matchRules.scoreLimit;
+    this.killLimit = this.mode === 'ctf'
+      ? CTF_CAPTURE_LIMIT
+      : this.mode === 'domination'
+        ? DOMINATION_SCORE_LIMIT
+        : this.matchRules.scoreLimit;
     this.matchDuration = this.matchRules.timeLimit;
     this.respawnDelay = this.matchRules.respawnDelay;
     this.starterWeapon = this.resolveStarterWeapon(starterWeapon || 'uzi', this.matchRules.weaponSet);
@@ -391,6 +694,9 @@ export class GameEngine {
       })
       : [];
 
+    this.setupObjectives();
+    this.resetMatchStats();
+
     const list = (players && players.length ? players : [{ peerId: localPeerId, name: this.playerName, avatar: this.playerAvatar }]);
     list.forEach((p, idx) => {
       const c = BOT_COLORS[idx % BOT_COLORS.length];
@@ -405,10 +711,18 @@ export class GameEngine {
         avatar: p.avatar || { skin: 'peach', suit: isMe ? 'olive' : 'crimson', hat: 'helmet', eyewear: 'classic', beard: 'stubble', pack: 'twin' },
       });
       s.peerId = p.peerId;
+      s.team = this.isTeamMode() ? (idx % 2 === 0 ? 'blue' : 'red') : null;
       this.soldiers.push(s);
     });
 
     this.player = this.soldiers.find((s) => s.isPlayer) || this.soldiers[0];
+    if (this.player.team && this.teamBases?.[this.player.team]) {
+      const base = this.teamBases[this.player.team];
+      this.player.x = base.x;
+      this.player.y = base.y;
+      this.player.prevX = base.x;
+      this.player.prevY = base.y;
+    }
     this.camera.x = this.player.x;
     this.camera.y = this.player.y;
     this.camera.prevX = this.player.x;
@@ -494,7 +808,7 @@ export class GameEngine {
       s.maxHp = 80 + Math.min(80, waveBoost * 12);
       s.hp = s.maxHp;
     }
-    if (this.mode === 'tdm') {
+    if (this.mode === 'tdm' || this.mode === 'domination' || this.mode === 'ctf') {
       s.team = id % 2 === 1 ? 'blue' : 'red';
       if (s.team === 'blue') {
         s.color = '#3b7dd9';
@@ -503,6 +817,14 @@ export class GameEngine {
         s.color = '#d9483b';
         s.helmetColor = '#9e2a22';
       }
+    }
+    if (s.team && this.teamBases?.[s.team]) {
+      const base = this.teamBases[s.team];
+      const spot = findClearPoint(this.map, base.x + (Math.random() - 0.5) * 130, base.y - Math.random() * 45, 20);
+      s.x = spot.x;
+      s.y = spot.y;
+      s.prevX = spot.x;
+      s.prevY = spot.y;
     }
     s.ai = createAIState();
     return s;
@@ -563,12 +885,18 @@ export class GameEngine {
       multiKillCount: 0,
       lastKillAt: -999,
       team: null,
+      carryingFlag: null,
       gunTier: 0,
       ai: null,
     };
   }
 
-  pickSpawnPoint() {
+  pickSpawnPoint(team = null) {
+    if (team && this.teamBases?.[team]) {
+      const base = this.teamBases[team];
+      const spot = findClearPoint(this.map, base.x + (Math.random() - 0.5) * 150, base.y - Math.random() * 50, 20);
+      return spot;
+    }
     const spawns = this.map.spawns;
     let best = spawns[0] || { x: 200, y: 120 };
     let bestDist = -1;
@@ -589,7 +917,7 @@ export class GameEngine {
   }
 
   respawnSoldier(s) {
-    const sp = this.pickSpawnPoint();
+    const sp = this.isTeamMode() && s.team ? this.pickSpawnPoint(s.team) : this.pickSpawnPoint();
     s.x = sp.x;
     s.y = sp.y;
     s.prevX = sp.x;
@@ -610,6 +938,7 @@ export class GameEngine {
     s.recoilAnim = 0;
     s.muzzleFlash = 0;
     s.dualWeapon = null;
+    s.carryingFlag = null;
     s.weapons = [
       makeWeaponInstance(
         this.mode === 'gungame'
@@ -809,11 +1138,12 @@ export class GameEngine {
     this.updateGrenades(dt);
     this.updateGasClouds(dt);
     this.updateParticles(dt);
+    this.updateObjectives(dt);
     this.updateCamera(dt);
 
-    // Match-win checks (kills / team score)
+    // Match-win checks (kills / team score / objectives)
     if (!this.finale) {
-      if (this.mode === 'tdm') {
+      if (this.mode === 'tdm' || this.mode === 'domination' || this.mode === 'ctf') {
         const scores = this.getTeamScores();
         if (scores.blue >= this.killLimit || scores.red >= this.killLimit) {
           this.beginFinale();
@@ -1347,6 +1677,9 @@ export class GameEngine {
     }
 
     const pellets = st.pellets || 1;
+    if (s.isPlayer && this.matchStats && st.ammoCapacity > 0) {
+      this.matchStats.shots += pellets;
+    }
     const spreadRad = ((st.spread || 0) * Math.PI) / 180;
     const isWallHack = s.isPlayer && Boolean(this.mods.wallHack);
     const isLongRange = s.isPlayer && Boolean(this.mods.longRange);
@@ -1860,8 +2193,8 @@ export class GameEngine {
       }
     }
 
-    // Friendly fire is disabled in Team Deathmatch.
-    if (this.mode === 'tdm' && attacker && attacker.id !== target.id && this.isSameTeam(attacker, target)) {
+    // Friendly fire is disabled in every team mode.
+    if (this.isTeamMode() && attacker && attacker.id !== target.id && this.isSameTeam(attacker, target)) {
       this.spawnFloatText(target.x, target.y - 30, 'FRIENDLY', '#8ad8ff');
       return;
     }
@@ -1877,6 +2210,13 @@ export class GameEngine {
     const noHeadshotWeapon = weaponId === 'melee' || weaponId === 'machete' || weaponId === 'gasnade'
       || weaponId === 'airstrike' || weaponId === 'emp' || weaponId === 'outofbounds';
     const headshotHit = !noHeadshotWeapon && hitY != null && hitY <= target.y - 14;
+
+    if (attacker?.isPlayer && target.id !== attacker.id && this.matchStats
+      && !['fragnade', 'gasnade', 'proxynade', 'empnade', 'smaw', 'rg6', 'airstrike', 'melee', 'machete', 'outofbounds'].includes(weaponId)) {
+      this.matchStats.hits++;
+      this.matchStats.damage += Math.min(amount, target.hp + amount);
+      if (headshotHit) this.matchStats.headshots++;
+    }
 
     if (attacker?.isPlayer && target.id !== attacker.id) {
       this.hitmarkerTimer = 0.16;
@@ -1942,6 +2282,12 @@ export class GameEngine {
     victim.streak = 0;
     victim.respawnTimer = this.mode === 'survival' && victim.isPlayer ? 3.5 : (this.respawnDelay || 3.0);
 
+    if (victim.carryingFlag) {
+      const flag = this.flagById(victim.carryingFlag);
+      if (flag) this.dropFlag(flag, victim.x, victim.y);
+      victim.carryingFlag = null;
+    }
+
     if (victim.isPlayer) sfx.setJetpack(false);
     if (victim.isPlayer || (this.player && Math.hypot(victim.x - this.player.x, victim.y - this.player.y) < 750)) {
       sfx.playDeath();
@@ -1968,6 +2314,10 @@ export class GameEngine {
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
+      if (killer.isPlayer && this.matchStats) {
+        const key = weaponId || 'unknown';
+        this.matchStats.weaponKills[key] = (this.matchStats.weaponKills[key] || 0) + 1;
+      }
 
       if (this.mode === 'gungame') {
         const tier = Math.min(killer.kills, GUN_GAME_LADDER.length - 1);
@@ -2280,6 +2630,10 @@ export class GameEngine {
   }
 
   getTeamScores() {
+    if (this.mode === 'domination' || this.mode === 'ctf') {
+      this.teamScores = { ...this.objectiveScore };
+      return this.teamScores;
+    }
     const scores = { blue: 0, red: 0 };
     for (const s of this.soldiers) {
       if (s.team && scores[s.team] !== undefined) scores[s.team] += s.kills || 0;
@@ -2308,7 +2662,7 @@ export class GameEngine {
     }
     if (this.onMatchEnd) {
       const sorted = [...this.soldiers].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
-      const teamScores = this.mode === 'tdm' ? this.getTeamScores() : null;
+      const teamScores = this.isTeamMode() ? this.getTeamScores() : null;
       const playerWon = teamScores
         ? Boolean(this.player?.team) && teamScores[this.player.team] > teamScores[this.player.team === 'blue' ? 'red' : 'blue']
         : this.mode === 'gungame'
@@ -2321,6 +2675,8 @@ export class GameEngine {
         standings: sorted,
         teamScores,
         win: playerWon,
+        matchStats: this.matchStats ? JSON.parse(JSON.stringify(this.matchStats)) : null,
+        objectives: this.getObjectiveHud(),
       });
     }
   }
@@ -2364,7 +2720,9 @@ export class GameEngine {
       mode: this.mode,
       killLimit: this.killLimit,
       team: p.team || null,
-      teamScores: this.mode === 'tdm' ? this.getTeamScores() : null,
+      teamScores: this.isTeamMode() ? this.getTeamScores() : null,
+      objectives: this.getObjectiveHud(),
+      carryingFlag: p.carryingFlag || null,
       gunTier: p.gunTier || 0,
       gunTotal: GUN_GAME_LADDER.length,
       finale: Boolean(this.finale),

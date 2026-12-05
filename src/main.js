@@ -94,7 +94,12 @@ const DEFAULT_PROFILE = {
     bestKills: 0,
     survivalBest: 0,
     xpEarned: 0,
+    shots: 0,
+    hits: 0,
+    headshots: 0,
+    weaponKills: {},
   },
+  season: { id: 's1', xp: 0, claimed: [] },
   history: [],
   missions: { date: '', list: [] },
   achievements: [],
@@ -196,7 +201,16 @@ function loadProfile() {
       cosmeticsOwned: Array.isArray(parsed.cosmeticsOwned)
         ? [...new Set([...Object.values(DEFAULT_EQUIPPED), ...parsed.cosmeticsOwned])]
         : [...Object.values(DEFAULT_EQUIPPED)],
-      stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
+      stats: {
+        ...DEFAULT_PROFILE.stats,
+        ...(parsed.stats || {}),
+        weaponKills: { ...((parsed.stats && parsed.stats.weaponKills) || {}) },
+      },
+      season: {
+        ...DEFAULT_PROFILE.season,
+        ...(parsed.season || {}),
+        claimed: Array.isArray(parsed.season?.claimed) ? parsed.season.claimed : [],
+      },
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 12) : [],
       missions: parsed.missions && typeof parsed.missions === 'object'
         ? { date: parsed.missions.date || '', list: Array.isArray(parsed.missions.list) ? parsed.missions.list : [] }
@@ -223,6 +237,89 @@ function saveProfile() {
   } catch { /* ignore storage restrictions */ }
 }
 
+// Manual cloud save: a portable, checksummed snapshot the player can paste
+// into any device. No third-party account or server is required.
+function saveChecksum(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function buildSaveCode() {
+  const payload = { app: 'mini-military', v: 2, at: Date.now(), profile };
+  const json = JSON.stringify(payload);
+  const encoded = btoa(unescape(encodeURIComponent(json)));
+  return `MMSAVE1.${saveChecksum(json)}.${encoded}`;
+}
+
+function parseSaveCode(code) {
+  const text = String(code || '').trim();
+  const match = /^MMSAVE1\.([a-z0-9]+)\.([A-Za-z0-9+/=]+)$/.exec(text);
+  if (!match) throw new Error('Invalid save code format');
+  const json = decodeURIComponent(escape(atob(match[2])));
+  if (saveChecksum(json) !== match[1]) throw new Error('Save code checksum failed');
+  const payload = JSON.parse(json);
+  if (!payload || payload.app !== 'mini-military' || !payload.profile) throw new Error('Not a Mini Military save');
+  return payload.profile;
+}
+
+function showSaveCode(text) {
+  const box = document.getElementById('saveCodeBox');
+  if (box) box.value = text;
+}
+
+async function copySaveCode() {
+  const box = document.getElementById('saveCodeBox');
+  if (!box || !box.value.trim()) {
+    showProgressToast('⚠ Generate an export code first');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(box.value);
+    showProgressToast('📋 Save code copied');
+  } catch {
+    box.select();
+    document.execCommand('copy');
+    showProgressToast('📋 Save code copied');
+  }
+}
+
+function importSaveCode() {
+  const box = document.getElementById('saveCodeBox');
+  if (!box || !box.value.trim()) {
+    showProgressToast('⚠ Paste a save code first');
+    return;
+  }
+  try {
+    const imported = parseSaveCode(box.value);
+    if (!confirm('Import this save? Your current local progress will be replaced.')) return;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(imported));
+    showProgressToast('☁ Save imported — reloading');
+    setTimeout(() => location.reload(), 700);
+  } catch (err) {
+    showProgressToast(`⚠ Import failed: ${err.message}`);
+  }
+}
+
+function downloadSaveCode() {
+  const code = document.getElementById('saveCodeBox')?.value.trim() || buildSaveCode();
+  showSaveCode(code);
+  const blob = new Blob([code], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mini-military-save-${dayKey()}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 0);
+  showProgressToast('⬇ Save file downloaded');
+}
+
 const RANKS = [
   { xp: 0,    title: 'PRIVATE',      badge: '▲' },
   { xp: 150,  title: 'CORPORAL',     badge: '▲▲' },
@@ -233,6 +330,24 @@ const RANKS = [
   { xp: 2600, title: 'COLONEL',      badge: '★★' },
   { xp: 3800, title: 'GENERAL',      badge: '★★★' },
 ];
+
+const SEASON = {
+  id: 's1',
+  name: 'OPERATION IRON DAWN',
+  xpPerTier: 300,
+  tiers: [
+    { reward: { coins: 150 }, label: '150 Coins' },
+    { reward: { coins: 200 }, label: '200 Coins' },
+    { reward: { cosmetic: 'name_gold' }, label: 'Golden Callsign' },
+    { reward: { coins: 250 }, label: '250 Coins' },
+    { reward: { cosmetic: 'trail_electric' }, label: 'Electric Blue Trail' },
+    { reward: { coins: 300 }, label: '300 Coins' },
+    { reward: { cosmetic: 'weapon_neon' }, label: 'Neon Circuit Skin' },
+    { reward: { coins: 350 }, label: '350 Coins' },
+    { reward: { cosmetic: 'banner_sunset' }, label: 'Sunset Raid Banner' },
+    { reward: { coins: 500, cosmetic: 'outfit_shadow' }, label: 'Shadow Ops + 500 Coins' },
+  ],
+};
 
 const profile = loadProfile();
 if (profile.starter && [...starterSelect.options].some((o) => o.value === profile.starter)) {
@@ -274,6 +389,94 @@ function dateSeed(str) {
     h = Math.imul(h, 16777619);
   }
   return Math.abs(h);
+}
+
+// Three deterministic daily deals rotate at local midnight. Prices are
+// calculated from the item base price so owned items never change value.
+const DAILY_DISCOUNTS = [20, 30, 40];
+function getDailyDeals(date = dayKey()) {
+  const pool = COSMETICS.filter((i) => i.price > 0 && !i.founderOnly && !i.unlock);
+  const seed = dateSeed(`shop:${date}`);
+  const picked = [];
+  for (let step = 0; picked.length < 3 && step < pool.length * 2; step++) {
+    const idx = (seed + step * 7) % pool.length;
+    const item = pool[idx];
+    if (!item || picked.some((d) => d.item.id === item.id)) continue;
+    const pct = DAILY_DISCOUNTS[(seed + step) % DAILY_DISCOUNTS.length];
+    picked.push({
+      item,
+      discount: pct,
+      price: Math.max(1, Math.round(item.price * (100 - pct) / 100)),
+    });
+  }
+  return picked;
+}
+
+function dailyDealFor(id) {
+  return getDailyDeals().find((d) => d.item.id === id) || null;
+}
+
+function dailyResetText() {
+  const now = new Date();
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+  const ms = Math.max(0, end.getTime() - now.getTime());
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function seasonTierState() {
+  const season = profile.season || (profile.season = { id: SEASON.id, xp: 0, claimed: [] });
+  if (!Array.isArray(season.claimed)) season.claimed = [];
+  return season;
+}
+
+function seasonTierIndexForXp(xp) {
+  return Math.min(SEASON.tiers.length, Math.floor(Math.max(0, xp) / SEASON.xpPerTier));
+}
+
+function addSeasonXp(amount) {
+  const season = seasonTierState();
+  const before = seasonTierIndexForXp(season.xp);
+  season.xp = Math.max(0, (season.xp || 0) + Math.max(0, Math.round(amount)));
+  const after = seasonTierIndexForXp(season.xp);
+  if (after > before) {
+    showProgressToast(`🎖 SEASON TIER ${after} REACHED — open Progress to claim`);
+  }
+  return after;
+}
+
+function unlockSeasonReward(tierIndex) {
+  const tier = SEASON.tiers[tierIndex];
+  if (!tier) return null;
+  const reward = tier.reward || {};
+  if (reward.coins) profile.coins = (profile.coins || 0) + reward.coins;
+  let cosmetic = null;
+  if (reward.cosmetic && !isCosmeticOwned(reward.cosmetic)) {
+    ownedCosmetics().push(reward.cosmetic);
+    cosmetic = getCosmetic(reward.cosmetic);
+    if (cosmetic) {
+      profile.avatar.cosmetics = { ...profile.avatar.cosmetics, [cosmetic.slot]: cosmetic.id };
+    }
+  }
+  return { tier, cosmetic };
+}
+
+function claimSeasonTier(index) {
+  const season = seasonTierState();
+  const unlockedTiers = seasonTierIndexForXp(season.xp);
+  if (index >= unlockedTiers || season.claimed.includes(index)) return;
+  const result = unlockSeasonReward(index);
+  if (!result) return;
+  season.claimed.push(index);
+  saveProfile();
+  syncHomeRankCard();
+  renderProgress();
+  sfx.playUiClick();
+  const name = result.cosmetic ? result.cosmetic.name : `${result.tier.reward.coins || 0} coins`;
+  showProgressToast(`🎖 Season reward claimed: ${name}`);
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
 }
 
 function makeDailyMissions(date) {
@@ -400,6 +603,12 @@ function renderProgress() {
     const s = profile.stats || {};
     const kd = s.deaths ? (s.kills / s.deaths).toFixed(2) : (s.kills ? s.kills.toFixed(2) : '0.00');
     const winRate = s.matches ? Math.round((s.wins / s.matches) * 100) : 0;
+    const accuracy = s.shots ? Math.min(100, Math.round((s.hits / s.shots) * 100)) : 0;
+    const headshotPct = s.kills ? Math.min(100, Math.round(((s.headshots || 0) / s.kills) * 100)) : 0;
+    const weaponKills = s.weaponKills || {};
+    const favWeaponId = Object.keys(weaponKills).sort((a, b) => weaponKills[b] - weaponKills[a])[0];
+    const favWeapon = favWeaponId ? (WEAPONS[favWeaponId]?.name || favWeaponId) : '—';
+    const season = seasonTierState();
     const boxes = [
       ['MATCHES', s.matches || 0],
       ['WINS', s.wins || 0],
@@ -407,11 +616,45 @@ function renderProgress() {
       ['KILLS', s.kills || 0],
       ['DEATHS', s.deaths || 0],
       ['K/D', kd],
+      ['ACCURACY', `${accuracy}%`],
+      ['HEADSHOT %', `${headshotPct}%`],
+      ['FAV WEAPON', favWeapon],
       ['BEST KILLS', s.bestKills || 0],
       ['SURVIVAL', `W${s.survivalBest || 0}`],
-      ['COINS', profile.coins || 0],
+      ['SEASON XP', season.xp || 0],
     ];
-    statsGrid.innerHTML = boxes.map(([label, value]) => `<div class="stat-box"><b>${value}</b><span>${label}</span></div>`).join('');
+    statsGrid.innerHTML = boxes.map(([label, value]) => `<div class="stat-box"><b>${escapeHtml(String(value))}</b><span>${label}</span></div>`).join('');
+  }
+
+  const careerRank = document.getElementById('careerRankBadge');
+  if (careerRank) {
+    const rank = RANKS[currentRankIndex()];
+    const xp = profile.xp || 0;
+    const next = RANKS[currentRankIndex() + 1];
+    careerRank.innerHTML = `<span class="cr-badge">${escapeHtml(rank.badge)}</span><span class="cr-txt"><b>${escapeHtml(rank.title)}</b><small>${xp} XP${next ? ` • ${next.xp - xp} to ${next.title}` : ' • MAX RANK'}</small></span>`;
+  }
+
+  const seasonWrap = document.getElementById('seasonTrack');
+  if (seasonWrap) {
+    const season = seasonTierState();
+    const unlockedTiers = seasonTierIndexForXp(season.xp);
+    const nextXp = Math.min(SEASON.tiers.length, unlockedTiers + 1) * SEASON.xpPerTier;
+    const pct = Math.min(100, Math.round(((season.xp % SEASON.xpPerTier) / SEASON.xpPerTier) * 100));
+    const fill = document.getElementById('seasonFill');
+    if (fill) fill.style.width = `${unlockedTiers >= SEASON.tiers.length ? 100 : pct}%`;
+    const label = document.getElementById('seasonXpLabel');
+    if (label) label.textContent = unlockedTiers >= SEASON.tiers.length ? `${season.xp} XP • TRACK COMPLETE` : `${season.xp} / ${nextXp} XP • TIER ${unlockedTiers}/${SEASON.tiers.length}`;
+    seasonWrap.innerHTML = SEASON.tiers.map((tier, idx) => {
+      const claimed = season.claimed.includes(idx);
+      const unlocked = idx < unlockedTiers;
+      const ready = unlocked && !claimed;
+      const rewardCos = tier.reward.cosmetic ? getCosmetic(tier.reward.cosmetic) : null;
+      return `<div class="season-tier ${unlocked ? 'unlocked' : ''} ${claimed ? 'claimed' : ''}">
+        <span class="st-num">${idx + 1}</span>
+        <span class="st-reward">${rewardCos ? escapeHtml(rewardCos.name) : `🪙 ${tier.reward.coins || 0}`}</span>
+        <button type="button" class="mission-claim season-claim" data-season="${idx}" ${ready ? '' : 'disabled'}>${claimed ? 'CLAIMED' : unlocked ? 'CLAIM' : `${(idx + 1) * SEASON.xpPerTier} XP`}</button>
+      </div>`;
+    }).join('');
   }
 
   const historyList = document.getElementById('historyList');
@@ -421,9 +664,10 @@ function renderProgress() {
     } else {
       historyList.innerHTML = profile.history.map((h) => {
         const result = h.win ? 'WIN' : (h.mode === 'survival' ? `WAVE ${h.wave || 0}` : 'LOSS');
+        const modeLabel = MODE_LABELS[h.mode] || (h.mode === 'survival' ? 'Survival' : (h.map || 'Arena'));
         return `<div class="history-row ${h.win ? 'win' : 'loss'}">
-          <span class="history-who">${escapeHtml(h.mode === 'survival' ? 'Survival' : (h.map || 'Arena'))}</span>
-          <span class="history-meta">${escapeHtml(h.date || '')}</span>
+          <span class="history-who">${escapeHtml(modeLabel)}</span>
+          <span class="history-meta">${escapeHtml(h.date || '')}${h.accuracy != null ? ` • ${h.accuracy}% ACC` : ''}</span>
           <span class="history-score">${h.kills}K/${h.deaths}D • ${result}</span>
         </div>`;
       }).join('');
@@ -473,6 +717,8 @@ function syncHomeRankCard() {
   const ops = [
     'GUN GAME • 13 WEAPONS',
     'TEAM 4v4 • BLUE vs RED',
+    'DOMINATION • HOLD 3 ZONES',
+    'CTF • STEAL THE ENEMY FLAG',
     'FREE-FOR-ALL • 20 KILLS',
     'SURVIVAL • ENDLESS WAVES',
   ];
@@ -491,6 +737,7 @@ function syncHomeRankCard() {
 
 // ================== COSMETICS SHOP ==================
 let activeShopTab = 'all';
+let shopDealDay = dayKey();
 const shopGrid = document.getElementById('shopGrid');
 const SHOP_TAB_LABELS = {
   all: 'FEATURED',
@@ -638,7 +885,8 @@ function itemActionMarkup(item, owned, equipped) {
   if (!unlock.ok) {
     return `<button class="shop-btn locked" type="button" disabled title="${unlock.progress || ''}">🔒 ${unlock.label}</button>`;
   }
-  return `<button class="shop-btn" type="button" data-buy="${item.id}">BUY • ${item.price}</button>`;
+  const deal = dailyDealFor(item.id);
+  return `<button class="shop-btn" type="button" data-buy="${item.id}">BUY • ${deal ? deal.price : item.price}</button>`;
 }
 
 function itemCardMarkup(item) {
@@ -646,9 +894,12 @@ function itemCardMarkup(item) {
   const equipped = isCosmeticEquipped(item);
   const unlocked = cosmeticUnlock(item).ok;
   const rarity = item.rarity || 'common';
-  const priceLabel = item.price > 0 ? `🪙 ${item.price}` : 'FREE';
-  return `<div class="shop-card rarity-${rarity} ${equipped ? 'equipped' : ''} ${owned ? '' : 'locked'} ${owned || unlocked ? '' : 'requirement'}">
-    <div class="shop-preview">${shopPreviewMarkup(item)}</div>
+  const deal = dailyDealFor(item.id);
+  const priceLabel = item.price > 0
+    ? (deal ? `<s>🪙 ${item.price}</s> <b class="deal-price">🪙 ${deal.price}</b>` : `🪙 ${item.price}`)
+    : 'FREE';
+  return `<div class="shop-card rarity-${rarity} ${equipped ? 'equipped' : ''} ${owned ? '' : 'locked'} ${owned || unlocked ? '' : 'requirement'} ${deal && !owned ? 'daily-deal' : ''}">
+    <div class="shop-preview">${shopPreviewMarkup(item)}${deal && !owned ? `<span class="deal-badge">-${deal.discount}%</span>` : ''}</div>
     <div class="shop-name">${item.name}</div>
     <div class="shop-desc">${item.desc}</div>
     <div class="shop-meta"><span class="rarity ${rarity}">${rarity.toUpperCase()}</span><span class="shop-price">${owned ? (equipped ? 'ACTIVE' : 'OWNED') : priceLabel}</span></div>
@@ -683,9 +934,17 @@ function bundleCardMarkup(bundle) {
 
 function renderShop() {
   if (!shopGrid) return;
+  const deals = getDailyDeals();
+  const dailyStrip = document.getElementById('shopDailyStrip');
+  if (dailyStrip) {
+    dailyStrip.innerHTML = `<span class="sd-label">⚡ DAILY DEALS</span>
+      <span class="sd-items">${deals.map((d) => `${escapeHtml(d.item.name)} <b>-${d.discount}%</b>`).join(' • ')}</span>
+      <span class="sd-timer">RESETS IN <b id="shopDailyTimer">${dailyResetText()}</b></span>`;
+  }
   let entries = [];
   if (activeShopTab === 'all') {
     const featured = [
+      ...deals.map((d) => ({ type: 'item', data: d.item })),
       ...BUNDLES.map((b) => ({ type: 'bundle', data: b })),
       ...COSMETICS.filter((i) => i.slot === 'outfit').map((i) => ({ type: 'item', data: i })),
       ...COSMETICS.filter((i) => i.rarity === 'legendary' && i.slot !== 'outfit').map((i) => ({ type: 'item', data: i })),
@@ -732,7 +991,9 @@ function buyCosmetic(id) {
     sfx.playUiClick();
     return;
   }
-  const price = Number(item.price) || 0;
+  const basePrice = Number(item.price) || 0;
+  const deal = dailyDealFor(item.id);
+  const price = deal ? deal.price : basePrice;
   if ((profile.coins || 0) < price) {
     showProgressToast(`🪙 Need ${price - (profile.coins || 0)} more coins`);
     sfx.playUiClick();
@@ -795,6 +1056,17 @@ document.getElementById('shopTabs')?.addEventListener('click', (event) => {
 
 document.getElementById('btnOpenShop')?.addEventListener('click', () => showScreen('shop'));
 document.getElementById('btnShopBack')?.addEventListener('click', () => showScreen('home'));
+
+setInterval(() => {
+  if (activeScreen !== 'shop') return;
+  const today = dayKey();
+  if (today !== shopDealDay) {
+    shopDealDay = today;
+    renderShop();
+  }
+  const timer = document.getElementById('shopDailyTimer');
+  if (timer) timer.textContent = dailyResetText();
+}, 1000);
 
 syncHomeRankCard();
 
@@ -1235,7 +1507,7 @@ function updateHud(info) {
   scoreBadge.textContent = `K: ${info.kills} / D: ${info.deaths}`;
   if (info.mode === 'survival') {
     modeBadge.textContent = `W${info.wave} (${info.waveLeft})`;
-  } else if (info.mode === 'tdm' && info.teamScores) {
+  } else if ((info.mode === 'tdm' || info.mode === 'domination' || info.mode === 'ctf') && info.teamScores) {
     scoreBadge.textContent = `BLUE ${info.teamScores.blue}  :  ${info.teamScores.red} RED`;
     const mins = Math.floor(info.timeLeft / 60);
     const secs = String(info.timeLeft % 60).padStart(2, '0');
@@ -1249,6 +1521,18 @@ function updateHud(info) {
     const mins = Math.floor(info.timeLeft / 60);
     const secs = String(info.timeLeft % 60).padStart(2, '0');
     modeBadge.textContent = `${mins}:${secs}`;
+  }
+
+  const objectiveEl = document.getElementById('objectiveStrip');
+  if (objectiveEl) {
+    if (info.objectives?.text) {
+      objectiveEl.textContent = info.objectives.text;
+      objectiveEl.classList.remove('hidden');
+      objectiveEl.classList.toggle('carrying', Boolean(info.carryingFlag));
+    } else {
+      objectiveEl.classList.add('hidden');
+      objectiveEl.classList.remove('carrying');
+    }
   }
 
   weaponNameEl.textContent = info.weaponName;
@@ -1357,7 +1641,8 @@ function updateHud(info) {
       .map((s) => {
         const nameCol = equippedCosmetic(s.avatar, 'nameColor');
         const style = nameCol && nameCol.id !== 'name_standard' ? ` style="color:${nameCol.color}"` : '';
-        return `<div class="lb-row ${s.isPlayer ? 'me' : ''}${s.team ? ` team-${s.team}` : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name"${style}>${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`;
+        const rankBadge = s.isPlayer ? `<span class="lb-rank" title="${escapeHtml(RANKS[currentRankIndex()].title)}">${escapeHtml(RANKS[currentRankIndex()].badge)}</span>` : '';
+        return `<div class="lb-row ${s.isPlayer ? 'me' : ''}${s.team ? ` team-${s.team}` : ''}"><span class="lb-left">${rankBadge}<img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name"${style}>${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`;
       })
       .join('');
   }
@@ -1455,13 +1740,18 @@ function handleMatchEnd(summary) {
   const pDeaths = game.player?.deaths || 0;
   const isSurvival = summary.mode === 'survival';
   const isTdm = summary.mode === 'tdm';
+  const isDomination = summary.mode === 'domination';
+  const isCtf = summary.mode === 'ctf';
+  const isTeamMode = isTdm || isDomination || isCtf;
   const isGunGame = summary.mode === 'gungame';
   const wave = summary.wave || 0;
   const winner = summary.standings[0];
   const win = isSurvival ? wave >= 5 : (summary.win !== undefined ? summary.win : !!winner?.isPlayer);
 
-  const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20;
-  const gainedCoins = pKills * 4 + (isSurvival ? wave * 8 : 0) + (win ? 60 : 15) + 10;
+  const gainedXp = pKills * 25 + (isSurvival ? wave * 15 : 0) + (win ? 40 : 0) + 20
+    + (isDomination || isCtf ? 25 : 0);
+  const gainedCoins = pKills * 4 + (isSurvival ? wave * 8 : 0) + (win ? 60 : 15) + 10
+    + (isDomination || isCtf ? 20 : 0);
 
   profile.kills = (profile.kills || 0) + pKills;
   profile.matches = (profile.matches || 0) + 1;
@@ -1477,6 +1767,17 @@ function handleMatchEnd(summary) {
   s.bestKills = Math.max(s.bestKills || 0, pKills);
   if (isSurvival) s.survivalBest = Math.max(s.survivalBest || 0, wave);
 
+  const matchStats = summary.matchStats || {};
+  s.shots = (s.shots || 0) + (matchStats.shots || 0);
+  s.hits = (s.hits || 0) + (matchStats.hits || 0);
+  s.headshots = (s.headshots || 0) + (matchStats.headshots || 0);
+  s.weaponKills = { ...(s.weaponKills || {}) };
+  for (const [weaponId, count] of Object.entries(matchStats.weaponKills || {})) {
+    s.weaponKills[weaponId] = (s.weaponKills[weaponId] || 0) + count;
+  }
+  const matchAccuracy = matchStats.shots ? Math.min(100, Math.round((matchStats.hits / matchStats.shots) * 100)) : 0;
+  addSeasonXp(gainedXp);
+
   const completedMissions = addMatchToMissions({ kills: pKills, win, wave, xp: gainedXp, bestKills: pKills });
   const unlocked = checkAchievements();
 
@@ -1489,6 +1790,8 @@ function handleMatchEnd(summary) {
     win,
     wave,
     xp: gainedXp,
+    accuracy: matchAccuracy,
+    headshots: matchStats.headshots || 0,
   });
   profile.history = profile.history.slice(0, 12);
   saveProfile();
@@ -1497,9 +1800,10 @@ function handleMatchEnd(summary) {
   if (isSurvival) {
     document.getElementById('endTitle').textContent = 'SURVIVAL OVER';
     document.getElementById('endSubtitle').textContent = `Wave ${wave} — ${pKills} Kills (+${gainedXp} XP)`;
-  } else if (isTdm && summary.teamScores) {
+  } else if (isTeamMode && summary.teamScores) {
     document.getElementById('endTitle').textContent = win ? 'VICTORY!' : 'DEFEAT';
-    document.getElementById('endSubtitle').textContent = `Blue ${summary.teamScores.blue} — Red ${summary.teamScores.red} • ${game.map.name} (+${gainedXp} XP)`;
+    const modeName = isDomination ? 'DOMINATION' : isCtf ? 'CAPTURE THE FLAG' : 'TEAM DEATHMATCH';
+    document.getElementById('endSubtitle').textContent = `${modeName} • Blue ${summary.teamScores.blue} — Red ${summary.teamScores.red} • ${game.map.name} (+${gainedXp} XP)`;
   } else if (isGunGame) {
     document.getElementById('endTitle').textContent = win ? 'GUN GAME WINNER!' : `${winner?.name || 'BOT'} WINS`;
     document.getElementById('endSubtitle').textContent = `${game.map.name} • ${pKills} Kills (+${gainedXp} XP)`;
@@ -1559,7 +1863,11 @@ function handleMatchEnd(summary) {
   const rewardChips = [
     `<span class="rw green">+${gainedXp} XP</span>`,
     `<span class="rw gold">+${gainedCoins} 🪙</span>`,
+    `<span class="rw">🎖 +${gainedXp} SEASON XP</span>`,
   ];
+  if (matchStats.shots) {
+    rewardChips.push(`<span class="rw">🎯 ${matchAccuracy}% accuracy • ${matchStats.headshots || 0} headshots</span>`);
+  }
   if (completedMissions.length) {
     rewardChips.push(`<span class="rw">🎯 ${completedMissions.length} mission${completedMissions.length > 1 ? 's' : ''} complete — open PROGRESS to claim</span>`);
   }
@@ -1619,6 +1927,8 @@ const MODE_LABELS = {
   tdm: 'TEAM 4v4',
   gungame: 'GUN GAME',
   survival: 'SURVIVAL',
+  domination: 'DOMINATION',
+  ctf: 'CAPTURE THE FLAG',
 };
 
 function updateDeploySummary() {
@@ -2426,6 +2736,31 @@ document.getElementById('missionList')?.addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   claimMission(btn.dataset.claim);
 });
+document.getElementById('seasonTrack')?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-season]');
+  if (!btn || btn.disabled) return;
+  claimSeasonTier(Number(btn.dataset.season));
+});
+document.getElementById('btnSaveExport')?.addEventListener('click', () => {
+  showSaveCode(buildSaveCode());
+  sfx.playUiClick();
+  showProgressToast('☁ Save ready — copy the code or download the file');
+});
+document.getElementById('btnSaveCopy')?.addEventListener('click', () => { sfx.playUiClick(); copySaveCode(); });
+document.getElementById('btnSaveDownload')?.addEventListener('click', () => { sfx.playUiClick(); downloadSaveCode(); });
+document.getElementById('btnSaveImport')?.addEventListener('click', () => { sfx.playUiClick(); importSaveCode(); });
+document.getElementById('saveFileInput')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    showSaveCode(text.trim());
+    showProgressToast('📂 Save file loaded — press IMPORT');
+  } catch {
+    showProgressToast('⚠ Could not read save file');
+  }
+  e.target.value = '';
+});
 document.getElementById('btnHomeSettings')?.addEventListener('click', () => openSettings('menu'));
 document.getElementById('btnPauseSettings')?.addEventListener('click', () => {
   pauseOverlay.classList.add('hidden');
@@ -2661,7 +2996,7 @@ function openPauseMenu() {
     const stats = document.getElementById('pauseQuickStats');
     if (stats) {
       const p = game.player;
-      stats.innerHTML = `<span>K ${p?.kills || 0}</span><span>D ${p?.deaths || 0}</span><span>STREAK ${p?.streak || 0}</span><span>${game.mode === 'tdm' ? 'TEAM' : (MODE_LABELS[game.mode] || game.mode.toUpperCase())}</span>`;
+      stats.innerHTML = `<span>K ${p?.kills || 0}</span><span>D ${p?.deaths || 0}</span><span>STREAK ${p?.streak || 0}</span><span>${['tdm', 'domination', 'ctf'].includes(game.mode) ? 'TEAM' : (MODE_LABELS[game.mode] || game.mode.toUpperCase())}</span>`;
     }
     document.getElementById('quitConfirm')?.classList.add('hidden');
     syncPauseQuick();

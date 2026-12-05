@@ -2624,7 +2624,7 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   font-size: 7.5px; font-weight: 900; letter-spacing: 1px; color: #052e16;
   background: #4ade80; border-radius: 4px; padding: 1px 5px;
 }
-.quick-mode-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.quick-mode-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .qm-chip {
   border: 1px solid rgba(148, 163, 184, 0.24); border-radius: 6px;
   background: rgba(15, 23, 32, 0.82); color: #94a3b8;
@@ -3023,4 +3023,90 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 @media (max-height: 420px) {
   .shop-preview canvas[data-outfit-preview] { width: 44px; height: 44px; }
   .cos-effect { width: 34px; height: 34px; font-size: 18px; }
+}
+
+/* ==================== ROADMAP: DAILY DEALS / SEASON / OBJECTIVES ==================== */
+.shop-daily-strip {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  background: linear-gradient(90deg, rgba(251,191,36,0.14), rgba(56,189,248,0.10));
+  border: 1px solid rgba(251,191,36,0.34); border-radius: 8px;
+  padding: 5px 9px; font-size: 9px; color: #cbd5e1;
+}
+.shop-daily-strip .sd-label { font-weight: 900; color: #fde047; letter-spacing: 0.5px; }
+.shop-daily-strip .sd-items { flex: 1; min-width: 140px; }
+.shop-daily-strip .sd-items b { color: #86efac; }
+.shop-daily-strip .sd-timer { font-size: 8.5px; color: #94a3b8; white-space: nowrap; }
+.shop-daily-strip .sd-timer b { color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.shop-card.daily-deal { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251,191,36,0.4), 0 0 18px rgba(251,191,36,0.2); }
+.deal-badge {
+  position: absolute; top: 4px; right: 4px; z-index: 2;
+  background: linear-gradient(180deg, #ef4444, #b91c1c); color: #fff;
+  border: 1.5px solid #0e1116; border-radius: 999px;
+  font-size: 8px; font-weight: 900; letter-spacing: 0.3px; padding: 1px 6px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+}
+.shop-price s { color: #64748b; font-weight: 700; }
+.deal-price { color: #4ade80; }
+
+.career-rank-badge {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(15,23,32,0.88); border: 1px solid rgba(251,191,36,0.4);
+  border-radius: 9px; padding: 3px 9px; color: #fde047;
+}
+.career-rank-badge .cr-badge { font-size: 16px; line-height: 1; text-shadow: 0 1px 3px #000; }
+.career-rank-badge .cr-txt { display: flex; flex-direction: column; line-height: 1.05; }
+.career-rank-badge .cr-txt b { font-size: 10px; color: #f8fafc; letter-spacing: 0.4px; }
+.career-rank-badge .cr-txt small { font-size: 8px; color: #94a3b8; }
+
+.season-panel {
+  margin-top: 12px; padding: 10px;
+  background: linear-gradient(180deg, rgba(46,38,20,0.92), rgba(18,20,16,0.96));
+  border: 1.5px solid rgba(251,191,36,0.4); border-radius: 10px;
+}
+.season-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.season-head .progress-h3 { margin-top: 0; }
+.season-sub { margin: 0; font-size: 8.5px; color: #94a3b8; }
+.season-xp { font-size: 9.5px; font-weight: 900; color: #fde047; white-space: nowrap; }
+.season-bar-wrap { height: 9px; background: #0b0f0c; border-radius: 5px; overflow: hidden; margin: 7px 0; }
+.season-bar-fill { height: 100%; width: 0; background: linear-gradient(90deg, #f59e0b, #fde047); border-radius: 5px; transition: width 0.3s ease; }
+.season-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.season-tier {
+  display: flex; flex-direction: column; gap: 3px; align-items: stretch;
+  background: #141a15; border: 1.5px solid #2a332b; border-radius: 8px; padding: 5px;
+  opacity: 0.62;
+}
+.season-tier.unlocked { opacity: 1; border-color: #b45309; }
+.season-tier.claimed { opacity: 0.5; border-color: #334155; }
+.st-num { font-size: 8px; font-weight: 900; color: #fbbf24; letter-spacing: 0.5px; }
+.st-reward { font-size: 8.5px; font-weight: 800; color: #e2e8f0; line-height: 1.15; min-height: 20px; }
+.season-tier .season-claim { font-size: 8px; padding: 2px 4px; }
+.season-tier .season-claim:disabled { opacity: 0.55; }
+
+.objective-strip {
+  position: absolute; top: 86px; left: 50%; transform: translateX(-50%);
+  z-index: 8; pointer-events: none; white-space: nowrap;
+  background: rgba(9, 13, 20, 0.82); border: 1.5px solid rgba(56,189,248,0.5);
+  border-radius: 999px; padding: 3px 12px;
+  font-size: 9px; font-weight: 900; letter-spacing: 0.35px; color: #bae6fd;
+  text-shadow: 0 1px 2px #000; box-shadow: 0 2px 10px rgba(0,0,0,0.45);
+}
+.objective-strip.carrying { border-color: #fbbf24; color: #fde047; animation: objPulse 0.9s ease-in-out infinite alternate; }
+@keyframes objPulse { from { box-shadow: 0 0 4px rgba(251,191,36,0.25); } to { box-shadow: 0 0 16px rgba(251,191,36,0.65); } }
+.lb-rank { font-size: 9px; color: #fbbf24; margin-right: 2px; text-shadow: 0 1px 2px #000; }
+.save-code-box {
+  width: 100%; min-height: 84px; resize: vertical;
+  background: #0b1014; color: #cbd5e1; border: 1.5px solid #2a332b; border-radius: 8px;
+  padding: 7px; font-family: ui-monospace, monospace; font-size: 9px; line-height: 1.35;
+}
+.cloud-save-actions { flex-wrap: wrap; justify-content: flex-start; }
+.cloud-save-box { display: flex; flex-direction: column; gap: 7px; }
+
+@media (max-width: 700px) {
+  .season-track { grid-template-columns: repeat(2, 1fr); }
+  .objective-strip { max-width: 88vw; overflow: hidden; text-overflow: ellipsis; font-size: 8px; }
+}
+@media (max-height: 430px) {
+  .objective-strip { top: 78px; font-size: 8px; padding: 2px 8px; }
+  .season-track { grid-template-columns: repeat(5, 1fr); }
+  .st-reward { min-height: 14px; }
 }

@@ -99,6 +99,7 @@
       <div id="streakBanner" class="streak-banner hidden">DOUBLE KILL!</div>
       <div id="killFlash" class="kill-flash"></div>
       <div id="centerBanner" class="center-banner hidden"></div>
+      <div id="objectiveStrip" class="objective-strip hidden"></div>
       <button id="pickupPrompt" class="pickup-prompt hidden">Pick up Weapon</button>
 
       <!-- Touch Action Buttons positioned ergonomically around dual sticks -->
@@ -200,6 +201,8 @@
               <button type="button" data-mode="deathmatch" class="qm-chip active">FFA</button>
               <button type="button" data-mode="tdm" class="qm-chip">TEAM</button>
               <button type="button" data-mode="gungame" class="qm-chip">GUN GAME</button>
+              <button type="button" data-mode="domination" class="qm-chip">DOM</button>
+              <button type="button" data-mode="ctf" class="qm-chip">CTF</button>
               <button type="button" data-mode="survival" class="qm-chip">SURVIVAL</button>
             </div>
             <button id="btnQuickPlay" class="mm-btn mm-orange">
@@ -328,6 +331,14 @@
               <button data-val="gungame">
                 <span class="mp-ico">🔫</span>
                 <span class="mp-txt"><strong>GUN GAME</strong><small>13 guns, upgrade per kill</small></span>
+              </button>
+              <button data-val="domination">
+                <span class="mp-ico">🚩</span>
+                <span class="mp-txt"><strong>DOMINATION</strong><small>Hold 3 zones for points</small></span>
+              </button>
+              <button data-val="ctf">
+                <span class="mp-ico">🏴</span>
+                <span class="mp-txt"><strong>CAPTURE FLAG</strong><small>Steal &amp; return to base</small></span>
               </button>
               <button data-val="survival">
                 <span class="mp-ico">💀</span>
@@ -592,6 +603,7 @@
           <button type="button" data-slot="killEffect">KILL FX</button>
           <button type="button" data-slot="special">SPECIAL</button>
         </div>
+        <div id="shopDailyStrip" class="shop-daily-strip"></div>
         <div id="shopGrid" class="shop-grid"></div>
         <div class="shop-footer-note">Cosmetic only — no stat changes. Earn coins in matches, missions and achievements.</div>
       </div>
@@ -671,6 +683,7 @@
             <button type="button" data-tab="controls" class="active">🎮 CONTROLS</button>
             <button type="button" data-tab="gameplay">🎯 GAMEPLAY</button>
             <button type="button" data-tab="audio">🎵 AUDIO</button>
+            <button type="button" data-tab="data">☁ DATA</button>
           </div>
         </div>
 
@@ -746,6 +759,21 @@
             </div>
           </div>
           <p class="settings-note">Music/mute বাটন HUD ও home top-bar-তেও আছে।</p>
+        </div>
+
+        <div class="settings-pane hidden" data-pane="data">
+          <div class="cloud-save-box">
+            <div class="music-box-hdr">☁ CLOUD SAVE — EXPORT / IMPORT</div>
+            <p class="settings-note">কোনো third-party account লাগবে না। Save code কপি করে অন্য ডিভাইসে paste করে IMPORT করুন। File download/load-ও করা যাবে।</p>
+            <textarea id="saveCodeBox" class="save-code-box" spellcheck="false" placeholder="Generate a save code, or paste one here to import..."></textarea>
+            <div class="btn-row cloud-save-actions">
+              <button id="btnSaveExport" type="button" class="btn primary tiny">⬆ EXPORT SAVE</button>
+              <button id="btnSaveCopy" type="button" class="btn secondary tiny">📋 COPY</button>
+              <button id="btnSaveDownload" type="button" class="btn secondary tiny">⬇ DOWNLOAD</button>
+              <label class="btn secondary tiny mp-btn">📂 LOAD FILE<input id="saveFileInput" type="file" accept=".txt,.json,text/plain" hidden /></label>
+              <button id="btnSaveImport" type="button" class="btn primary tiny">☁ IMPORT</button>
+            </div>
+          </div>
         </div>
 
         <div class="settings-footer">
@@ -827,6 +855,7 @@
             <span id="coinVal">0</span>
             <small>COINS</small>
           </div>
+          <div id="careerRankBadge" class="career-rank-badge"></div>
           <button id="btnProgressClose" class="btn secondary small">✖ CLOSE</button>
         </div>
 
@@ -847,6 +876,18 @@
             <div id="historyList" class="history-list"></div>
           </section>
         </div>
+
+        <section class="season-panel">
+          <div class="season-head">
+            <div>
+              <h3 class="progress-h3">🎖 SEASON 1 — OPERATION IRON DAWN</h3>
+              <p class="season-sub">Free track • earn Season XP from every match. No purchase required.</p>
+            </div>
+            <span id="seasonXpLabel" class="season-xp">0 / 300 XP</span>
+          </div>
+          <div class="season-bar-wrap"><div id="seasonFill" class="season-bar-fill"></div></div>
+          <div id="seasonTrack" class="season-track"></div>
+        </section>
       </div>
     </div>
 

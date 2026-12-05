@@ -2816,6 +2816,8 @@ export class GameRenderer {
     ctx.stroke();
     ctx.restore();
 
+    this.drawObjectives(ctx, game, camZoom);
+
     for (const pk of game.pickups) {
       if (!pk.active) continue;
       this.drawPickup(ctx, pk, game.elapsed, game.player?.nearPickup?.id === pk.id, camZoom);
@@ -3381,6 +3383,93 @@ export class GameRenderer {
     ctx.fillRect(rx, scanY - 6, rw, 12);
     ctx.restore();
     ctx.restore();
+  }
+
+  drawObjectives(ctx, game, camZoom = 1) {
+    const teamColor = (team) => (team === 'blue' ? '#3b82f6' : '#ef4444');
+    const labelScale = 1 / Math.max(0.4, camZoom);
+    for (const zone of game.objectives || []) {
+      const owner = zone.owner;
+      const color = owner ? teamColor(owner) : (zone.contested ? '#fbbf24' : '#94a3b8');
+      const pulse = 0.5 + 0.5 * Math.sin((game.elapsed || 0) * 2.2 + zone.id);
+      ctx.save();
+      ctx.globalAlpha = 0.2 + pulse * 0.07;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.ellipse(zone.x, zone.y + 18, zone.radius, zone.radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 7]);
+      ctx.lineDashOffset = -(game.elapsed || 0) * 18;
+      ctx.beginPath();
+      ctx.ellipse(zone.x, zone.y + 18, zone.radius, zone.radius * 0.36, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (zone.progress > 0 && zone.progress < 1) {
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.ellipse(zone.x, zone.y + 18, zone.radius * zone.progress, zone.radius * 0.36 * zone.progress, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = color;
+      ctx.font = `900 ${16 * labelScale}px Impact, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0b1018';
+      ctx.lineWidth = 4 * labelScale;
+      ctx.strokeText(zone.name, zone.x, zone.y - 26 * labelScale);
+      ctx.fillText(zone.name, zone.x, zone.y - 26 * labelScale);
+      ctx.restore();
+    }
+
+    for (const flag of game.flags || []) {
+      const color = teamColor(flag.team);
+      let fx = flag.x;
+      let fy = flag.y;
+      if (flag.carrier != null) {
+        const carrier = game.soldiers.find((s) => s.id === flag.carrier);
+        if (carrier) {
+          fx = carrier.x;
+          fy = carrier.y - 38;
+        }
+      }
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.strokeStyle = '#0b1018';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -48);
+      ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -48);
+      ctx.stroke();
+      const wave = Math.sin((game.elapsed || 0) * 5) * 3;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#0b1018';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -46);
+      ctx.lineTo(34 + wave, -38);
+      ctx.lineTo(2, -28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = `900 ${11 * labelScale}px Impact, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0b1018';
+      ctx.lineWidth = 3 * labelScale;
+      const label = flag.carrier != null ? 'TAKEN' : flag.dropped ? 'DROPPED' : 'BASE';
+      ctx.strokeText(`${flag.team.toUpperCase()} ${label}`, 18, -58 * labelScale);
+      ctx.fillText(`${flag.team.toUpperCase()} ${label}`, 18, -58 * labelScale);
+      ctx.restore();
+    }
   }
 
   drawPickup(ctx, pk, elapsed, isNear = false, zoom = 1) {

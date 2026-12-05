@@ -96,6 +96,10 @@ export function updateAIController(bot, dt, game) {
     ai.switchWeapon = true;
   }
 
+  // Objective routing for Domination / CTF (bots attack zones, carry flags home).
+  const objective = game.getBotObjective ? game.getBotObjective(bot) : null;
+  let objectivePriority = false;
+
   // Pickup seeking (health if low, or better weapon)
   let seekPoint = null;
   let bestPickupScore = 0;
@@ -120,12 +124,20 @@ export function updateAIController(bot, dt, game) {
     }
   }
 
+  if (objective) {
+    const holdObjective = Boolean(bot.carryingFlag) || objective.kind === 'return';
+    if (holdObjective || !target || (!targetVisible && bestPickupScore < 260)) {
+      seekPoint = { x: objective.x, y: objective.y };
+      objectivePriority = holdObjective || !target;
+    }
+  }
+
   // Reaction tick: update movement, aim noise, grenades
   if (ai.thinkTimer <= 0) {
     ai.thinkTimer = cfg.reaction * (0.75 + Math.random() * 0.5);
     ai.aimNoise = (Math.random() - 0.5) * 2 * cfg.aimJitter;
 
-    if (seekPoint && (!targetVisible || bot.hp < 45)) {
+    if (seekPoint && (objectivePriority || !targetVisible || bot.hp < 45)) {
       ai.moveDir = seekPoint.x > bot.x + 18 ? 1 : seekPoint.x < bot.x - 18 ? -1 : 0;
       ai.jet = seekPoint.y < bot.y - 35 && bot.fuel > 12;
     } else if (target) {
