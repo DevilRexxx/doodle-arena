@@ -115,6 +115,10 @@ const DEFAULT_PROFILE = {
     opacity: 1,
     leftStickRadius: 58,
     rightStickRadius: 62,
+    shakeScale: 1,
+    killfeedScale: 1,
+    damageNumbers: true,
+    hitmarkerSound: true,
     buttons: {},
   },
   avatar: {
@@ -437,6 +441,25 @@ function syncHomeRankCard() {
   document.getElementById('rankChevron').textContent = cur.badge;
   document.getElementById('homeStatsText').textContent = `${profile.kills || 0} Kills • ${xp} XP`;
   document.getElementById('homeExpFill').style.width = `${pct}%`;
+  const levelEl = document.getElementById('homeLevelChip');
+  if (levelEl) levelEl.textContent = `LV ${rIdx + 1}`;
+  const coinEl = document.getElementById('homeCoinChip');
+  if (coinEl) coinEl.textContent = `🪙 ${profile.coins || 0}`;
+
+  // Daily-op strip and claim notification dot.
+  const ops = [
+    'GUN GAME • 13 WEAPONS',
+    'TEAM 4v4 • BLUE vs RED',
+    'FREE-FOR-ALL • 20 KILLS',
+    'SURVIVAL • ENDLESS WAVES',
+  ];
+  const opEl = document.getElementById('homeEventText');
+  if (opEl) opEl.textContent = ops[new Date().getDate() % ops.length];
+  const missions = ensureDailyMissions();
+  const claimable = missions.some((m) => !m.claimed && m.progress >= m.goal);
+  document.getElementById('progressDot')?.classList.toggle('hidden', !claimable);
+  const missionChip = document.getElementById('homeMissionChip');
+  if (missionChip) missionChip.textContent = claimable ? 'CLAIM READY' : 'DAILY READY';
 
   const wId = starterSelect.value;
   document.getElementById('heroWpnLabel').textContent = WEAPONS[wId]?.name || wId;
@@ -451,6 +474,7 @@ function showScreen(name) {
   activeScreen = name;
   Object.entries(screens).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
   if (name === 'home') syncHomeRankCard();
+  if (name === 'play') updateDeploySummary();
   if (name === 'avatar') {
     avatarNameInput.value = profile.name || 'Commando';
     const badge = document.getElementById('studioPortrait');
@@ -1071,6 +1095,20 @@ function killEventMeta(entry) {
   return { key, label: EVENT_LABELS[key] };
 }
 
+function animateCount(el, to, dur = 650) {
+  if (!el) return;
+  const target = Number(to) || 0;
+  const start = performance.now();
+  const tick = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    el.textContent = String(Math.round(target * (1 - Math.pow(1 - t, 2))));
+    if (t < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+let lastMatchShare = null;
+
 function handleMatchEnd(summary) {
   hud.classList.add('hidden');
   endOverlay.classList.remove('hidden');
@@ -1132,6 +1170,46 @@ function handleMatchEnd(summary) {
     document.getElementById('endSubtitle').textContent = `${game.map.name} • Earned +${gainedXp} XP`;
   }
 
+  const resultBadge = document.getElementById('endResultBadge');
+  if (resultBadge) {
+    resultBadge.textContent = isSurvival ? `WAVE ${wave}` : (win ? 'VICTORY' : 'DEFEAT');
+    resultBadge.classList.toggle('loss', !win);
+  }
+
+  // Match MVP showcase.
+  const mvp = winner || summary.standings[0];
+  const mvpEl = document.getElementById('endMvp');
+  if (mvpEl && mvp) {
+    mvpEl.innerHTML = `<img src="${portraitSrc(portraitForName(mvp.name))}" alt="" />
+      <div class="end-mvp-txt"><small>MATCH MVP</small><strong>${escapeHtml(mvp.name)}</strong><span>${mvp.kills} K / ${mvp.deaths} D${mvp.team ? ` • ${mvp.team.toUpperCase()}` : ''}</span></div>`;
+  }
+
+  const place = Math.max(1, summary.standings.findIndex((st) => st.isPlayer) + 1);
+  const kd = pDeaths > 0 ? (pKills / pDeaths).toFixed(2) : pKills.toFixed(2);
+  const statsEl = document.getElementById('endStats');
+  if (statsEl) {
+    statsEl.innerHTML = [
+      ['KILLS', pKills, 'kills'],
+      ['DEATHS', pDeaths, 'deaths'],
+      ['K / D', kd, 'kd'],
+      ['MATCH XP', 0, 'xp'],
+      ['COINS', 0, 'coins'],
+      ['PLACE', `#${place}`, 'place'],
+    ].map(([label, val, key]) => `<div class="end-stat"><b data-stat="${key}">${val}</b><span>${label}</span></div>`).join('');
+    animateCount(statsEl.querySelector('[data-stat="xp"]'), gainedXp);
+    animateCount(statsEl.querySelector('[data-stat="coins"]'), gainedCoins);
+  }
+  lastMatchShare = {
+    title: document.getElementById('endTitle').textContent,
+    subtitle: document.getElementById('endSubtitle').textContent,
+    kills: pKills,
+    deaths: pDeaths,
+    xp: gainedXp,
+    coins: gainedCoins,
+    map: game.map?.name || 'Arena',
+    mode: summary.mode,
+  };
+
   const rewardChips = [
     `<span class="rw green">+${gainedXp} XP</span>`,
     `<span class="rw gold">+${gainedCoins} 🪙</span>`,
@@ -1165,6 +1243,8 @@ MAPS.forEach((m) => {
   const card = document.createElement('button');
   card.className = 'map-card' + (m.id === selectedMapId ? ' active' : '');
   card.type = 'button';
+  card.dataset.mapId = m.id;
+  card.dataset.theme = m.theme || 'jungle';
 
   const prev = document.createElement('canvas');
   prev.width = 360;
@@ -1183,9 +1263,54 @@ MAPS.forEach((m) => {
     selectedMapId = m.id;
     document.querySelectorAll('.map-card').forEach((el) => el.classList.remove('active'));
     card.classList.add('active');
+    updateDeploySummary();
   });
   mapGrid.appendChild(card);
 });
+
+const MODE_LABELS = {
+  deathmatch: 'FREE-FOR-ALL',
+  tdm: 'TEAM 4v4',
+  gungame: 'GUN GAME',
+  survival: 'SURVIVAL',
+};
+
+function updateDeploySummary() {
+  const el = document.getElementById('deploySummary');
+  if (!el) return;
+  const mapName = MAPS.find((m) => m.id === selectedMapId)?.name || 'Arena';
+  const mode = MODE_LABELS[selectedMode] || selectedMode;
+  const bots = selectedMode === 'survival' ? 'ENDLESS WAVES' : `${botCountInput?.value || 4} BOTS`;
+  el.textContent = `${mode} • ${mapName} • ${bots} • ∞ AMMO`;
+}
+
+function setModeSelection(mode) {
+  selectedMode = mode;
+  document.querySelectorAll('#modeSeg button').forEach((b) => b.classList.toggle('active', b.dataset.val === mode));
+  document.getElementById('botCountField')?.classList.toggle('hidden', mode === 'survival');
+  updateDeploySummary();
+}
+
+const mapFilterChips = document.getElementById('mapFilterChips');
+mapFilterChips?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-filter]');
+  if (!btn) return;
+  const filter = btn.dataset.filter;
+  mapFilterChips.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.map-card').forEach((card) => {
+    const show = filter === 'all' || card.dataset.theme === filter;
+    card.classList.toggle('hidden', !show);
+  });
+});
+
+document.getElementById('btnRandomMap')?.addEventListener('click', () => {
+  const visible = [...document.querySelectorAll('.map-card')].filter((c) => !c.classList.contains('hidden'));
+  if (!visible.length) return;
+  visible[Math.floor(Math.random() * visible.length)].click();
+  sfx.playUiClick();
+});
+
+document.getElementById('btnDeployBottom')?.addEventListener('click', launchGame);
 
 function wireSeg(id, cb) {
   const el = document.getElementById(id);
@@ -1206,6 +1331,7 @@ wireSeg('modeSeg', (v) => {
     const survCard = survIdx >= 0 ? mapGrid.children[survIdx] : null;
     if (survCard) survCard.click();
   }
+  updateDeploySummary();
 });
 wireSeg('diffSeg', (v) => { selectedDiff = v; });
 wireSeg('ctrlSeg', (v) => {
@@ -1217,6 +1343,7 @@ wireSeg('ctrlSeg', (v) => {
 const botCountInput = document.getElementById('botCountInput');
 botCountInput.addEventListener('input', () => {
   document.getElementById('botCountLabel').textContent = botCountInput.value;
+  updateDeploySummary();
 });
 
 starterSelect.addEventListener('change', () => {
@@ -1259,6 +1386,39 @@ menuOverlay.addEventListener('pointerdown', () => {
   if (game.state === 'menu') sfx.setMenuMusic(true);
 });
 
+let deploying = false;
+function showDeployTransition(startFn) {
+  if (deploying) return;
+  deploying = true;
+  const dt = document.getElementById('deployTransition');
+  const fill = document.getElementById('dtFill');
+  const status = document.getElementById('dtStatus');
+  const mapName = MAPS.find((m) => m.id === selectedMapId)?.name || 'ARENA';
+  const modeName = selectedMode === 'survival'
+    ? 'SURVIVAL • ENDLESS WAVES'
+    : `${MODE_LABELS[selectedMode] || selectedMode} • ${botCountInput?.value || 4} BOTS`;
+  document.getElementById('dtMapName').textContent = mapName.toUpperCase();
+  document.getElementById('dtModeName').textContent = modeName;
+  status.textContent = 'DEPLOYING TO BATTLE...';
+  fill.style.transition = 'none';
+  fill.style.width = '0%';
+  dt.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    fill.style.transition = 'width 0.72s ease';
+    fill.style.width = '78%';
+  });
+  setTimeout(() => { fill.style.width = '100%'; }, 420);
+  setTimeout(() => {
+    try { startFn(); } catch (err) { console.error(err); }
+    status.textContent = 'MATCH LIVE';
+  }, 720);
+  setTimeout(() => {
+    dt.classList.add('hidden');
+    fill.style.width = '0%';
+    deploying = false;
+  }, 1020);
+}
+
 function launchGame() {
   sfx.ensureContext();
   sfx.setMenuMusic(false);
@@ -1268,6 +1428,8 @@ function launchGame() {
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('quitConfirm')?.classList.add('hidden');
+  document.getElementById('resumeCountdown')?.classList.add('hidden');
   document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
@@ -1275,19 +1437,22 @@ function launchGame() {
   game.input.touchCrouch = false;
   const tcBtn = document.getElementById('tCrouch');
   if (tcBtn) tcBtn.classList.remove('active');
+  setModeSelection(selectedMode);
 
   game.setControlMode(selectedCtrl);
-  game.startMatch({
-    mapId: selectedMapId,
-    mode: selectedMode,
-    difficulty: selectedDiff,
-    botCount: Number(botCountInput.value),
-    starterWeapon: starterSelect.value,
-    avatar: { ...profile.avatar },
-    playerName: profile.name || 'Commando',
-    mods: { ...profile.mods },
+  showDeployTransition(() => {
+    game.startMatch({
+      mapId: selectedMapId,
+      mode: selectedMode,
+      difficulty: selectedDiff,
+      botCount: Number(botCountInput.value),
+      starterWeapon: starterSelect.value,
+      avatar: { ...profile.avatar },
+      playerName: profile.name || 'Commando',
+      mods: { ...profile.mods },
+    });
+    syncTouchVisibility();
   });
-  syncTouchVisibility();
 }
 
 // Home Buttons & Navigation
@@ -1302,6 +1467,23 @@ document.getElementById('btnSurvivalMode').addEventListener('click', () => {
   selectedMode = 'survival';
   selectedMapId = 'survival';
   launchGame();
+});
+
+document.querySelectorAll('#quickModeRow .qm-chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sfx.ensureContext();
+    sfx.playUiClick();
+    document.querySelectorAll('#quickModeRow .qm-chip').forEach((b) => b.classList.toggle('active', b === btn));
+    const mode = btn.dataset.mode;
+    setModeSelection(mode);
+    if (mode === 'survival') {
+      selectedMapId = 'survival';
+    } else {
+      const pool = MAPS.filter((m) => m.id !== 'survival');
+      selectedMapId = pool[Math.floor(Math.random() * pool.length)].id;
+    }
+    launchGame();
+  });
 });
 const multiNameInput = document.getElementById('multiNameInput');
 if (multiNameInput) {
@@ -1406,6 +1588,8 @@ function launchMultiplayerFromCfg(cfg, isHost) {
   pauseOverlay.classList.add('hidden');
   endOverlay.classList.add('hidden');
   creditsOverlay.classList.add('hidden');
+  document.getElementById('quitConfirm')?.classList.add('hidden');
+  document.getElementById('resumeCountdown')?.classList.add('hidden');
   document.getElementById('chatDrawer')?.classList.add('hidden');
   hud.classList.remove('hidden');
   lastHudWpnKey = '';
@@ -1624,6 +1808,22 @@ btnMultiStart.addEventListener('click', () => {
 
 document.getElementById('btnDeploy').addEventListener('click', launchGame);
 document.getElementById('btnPlayAgain').addEventListener('click', launchGame);
+document.getElementById('btnEndShare')?.addEventListener('click', async () => {
+  if (!lastMatchShare) return;
+  const s = lastMatchShare;
+  const mode = MODE_LABELS[s.mode] || s.mode.toUpperCase();
+  const text = `🎮 Mini Military — ${s.title}\n${mode} • ${s.map}\n${s.kills} K / ${s.deaths} D • +${s.xp} XP • +${s.coins} coins\nPlay: https://devilrexxx.github.io/mini-military/`;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Mini Military Result', text });
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      showProgressToast('📋 Result copied — paste it anywhere!');
+    } else {
+      showProgressToast('Share not supported on this browser');
+    }
+  } catch { /* user cancelled */ }
+});
 document.getElementById('btnRestart').addEventListener('click', launchGame);
 document.getElementById('btnLobbyFs').addEventListener('click', enterLandscapeFullscreen);
 document.getElementById('btnFullscreen').addEventListener('click', enterLandscapeFullscreen);
@@ -1683,6 +1883,10 @@ function applyHudPrefs() {
   const op = Number(hp.opacity) || 1;
   const leftR = Number(hp.leftStickRadius || hp.stickRadius) || 58;
   const rightR = Number(hp.rightStickRadius || (hp.stickRadius ? hp.stickRadius + 4 : 62)) || 62;
+  const shakeScale = Number.isFinite(Number(hp.shakeScale)) ? Math.max(0, Math.min(1.5, Number(hp.shakeScale))) : 1;
+  const killfeedScale = Number.isFinite(Number(hp.killfeedScale)) ? Math.max(0.75, Math.min(1.3, Number(hp.killfeedScale))) : 1;
+  const damageNumbers = hp.damageNumbers !== false;
+  const hitmarkerSound = hp.hitmarkerSound !== false;
   game.touch.left.maxR = leftR;
   game.touch.right.maxR = rightR;
   game.hudPrefs = {
@@ -1690,6 +1894,10 @@ function applyHudPrefs() {
     leftStick: hp.leftStick || null,
     rightStick: hp.rightStick || null,
   };
+  game.shakeScale = shakeScale;
+  game.showDamageNumbers = damageNumbers;
+  game.hitmarkerSound = hitmarkerSound;
+  document.documentElement.style.setProperty('--kf-scale', String(killfeedScale));
 
   // Position draggable Left Move Stick & Right Aim Stick handles
   const w = renderer.viewW || 960;
@@ -1746,6 +1954,33 @@ function applyHudPrefs() {
   if (cScale) { cScale.value = scale; document.getElementById('custValBtn').textContent = `${scale.toFixed(2)}x`; }
   if (cLeftS) { cLeftS.value = leftR; document.getElementById('custValLeft').textContent = `${leftR}`; }
   if (cRightS) { cRightS.value = rightR; document.getElementById('custValRight').textContent = `${rightR}`; }
+
+  const sShake = document.getElementById('setShakeScale');
+  const sKf = document.getElementById('setKillfeedScale');
+  if (sShake) {
+    sShake.value = shakeScale;
+    const v = document.getElementById('valShakeScale');
+    if (v) v.textContent = `${Math.round(shakeScale * 100)}%`;
+  }
+  if (sKf) {
+    sKf.value = killfeedScale;
+    const v = document.getElementById('valKillfeedScale');
+    if (v) v.textContent = `${Math.round(killfeedScale * 100)}%`;
+  }
+  const dmgBtn = document.getElementById('setDamageNumbers');
+  if (dmgBtn) {
+    dmgBtn.classList.toggle('on', damageNumbers);
+    dmgBtn.setAttribute('aria-pressed', String(damageNumbers));
+    const v = document.getElementById('valDamageNumbers');
+    if (v) v.textContent = damageNumbers ? 'ON' : 'OFF';
+  }
+  const hitBtn = document.getElementById('setHitmarkerSound');
+  if (hitBtn) {
+    hitBtn.classList.toggle('on', hitmarkerSound);
+    hitBtn.setAttribute('aria-pressed', String(hitmarkerSound));
+    const v = document.getElementById('valHitmarkerSound');
+    if (v) v.textContent = hitmarkerSound ? 'ON' : 'OFF';
+  }
 }
 applyHudPrefs();
 
@@ -1763,6 +1998,29 @@ bindPrefRange('setLeftStickRadius', 'leftStickRadius');
 bindPrefRange('custLeftRad', 'leftStickRadius');
 bindPrefRange('setRightStickRadius', 'rightStickRadius');
 bindPrefRange('custRightRad', 'rightStickRadius');
+bindPrefRange('setShakeScale', 'shakeScale');
+bindPrefRange('setKillfeedScale', 'killfeedScale');
+
+document.getElementById('setDamageNumbers')?.addEventListener('click', () => {
+  profile.hudPrefs.damageNumbers = !(profile.hudPrefs.damageNumbers !== false);
+  saveProfile();
+  applyHudPrefs();
+});
+document.getElementById('setHitmarkerSound')?.addEventListener('click', () => {
+  profile.hudPrefs.hitmarkerSound = !(profile.hudPrefs.hitmarkerSound !== false);
+  saveProfile();
+  applyHudPrefs();
+});
+
+const settingsTabs = document.getElementById('settingsTabs');
+settingsTabs?.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-tab]');
+  if (!btn) return;
+  settingsTabs.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('#settingsOverlay .settings-pane').forEach((pane) => {
+    pane.classList.toggle('hidden', pane.dataset.pane !== btn.dataset.tab);
+  });
+});
 
 const openSettings = (from) => {
   customizeReturnScreen = from;
@@ -2028,16 +2286,86 @@ document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => 
   game.impersonateSoldier(profile.name, nextAvatar);
 });
 
-const openPauseMenu = () => {
+let resumeInProgress = false;
+function syncPauseQuick() {
+  const musicBtn = document.getElementById('btnPauseMusic');
+  const sfxBtn = document.getElementById('btnPauseSfx');
+  const shakeBtn = document.getElementById('btnPauseShake');
+  if (musicBtn) {
+    musicBtn.classList.toggle('on', sfx.musicEnabled && !sfx.muted);
+    musicBtn.classList.toggle('off', !sfx.musicEnabled || sfx.muted);
+  }
+  if (sfxBtn) {
+    sfxBtn.classList.toggle('on', !sfx.muted);
+    sfxBtn.classList.toggle('off', sfx.muted);
+  }
+  if (shakeBtn) {
+    const shake = Number(profile.hudPrefs?.shakeScale ?? 1) || 0;
+    shakeBtn.classList.toggle('on', shake > 0);
+    shakeBtn.classList.toggle('off', shake <= 0);
+    shakeBtn.textContent = shake > 0 ? '📳 Shake' : '🔇 Shake';
+  }
+}
+
+function openPauseMenu() {
   if (game.state === 'playing') {
     game.state = 'paused';
+    const stats = document.getElementById('pauseQuickStats');
+    if (stats) {
+      const p = game.player;
+      stats.innerHTML = `<span>K ${p?.kills || 0}</span><span>D ${p?.deaths || 0}</span><span>STREAK ${p?.streak || 0}</span><span>${game.mode === 'tdm' ? 'TEAM' : (MODE_LABELS[game.mode] || game.mode.toUpperCase())}</span>`;
+    }
+    document.getElementById('quitConfirm')?.classList.add('hidden');
+    syncPauseQuick();
     pauseOverlay.classList.remove('hidden');
   }
-};
+}
 document.getElementById('btnPause').addEventListener('click', openPauseMenu);
+
 document.getElementById('btnResume').addEventListener('click', () => {
+  if (resumeInProgress) return;
+  resumeInProgress = true;
   pauseOverlay.classList.add('hidden');
-  game.state = 'playing';
+  document.getElementById('quitConfirm')?.classList.add('hidden');
+  const overlay = document.getElementById('resumeCountdown');
+  const num = document.getElementById('resumeCountdownNum');
+  overlay?.classList.remove('hidden');
+  let n = 3;
+  const tick = () => {
+    if (num) {
+      num.textContent = String(n);
+      num.style.animation = 'none';
+      void num.offsetWidth;
+      num.style.animation = 'countPulse 0.9s ease-out both';
+    }
+    n -= 1;
+    if (n >= 0) {
+      setTimeout(tick, 430);
+    } else {
+      setTimeout(() => {
+        overlay?.classList.add('hidden');
+        game.state = 'playing';
+        resumeInProgress = false;
+      }, 320);
+    }
+  };
+  tick();
+});
+
+document.getElementById('btnPauseMusic')?.addEventListener('click', () => {
+  toggleMusic();
+  syncPauseQuick();
+});
+document.getElementById('btnPauseSfx')?.addEventListener('click', () => {
+  toggleMute();
+  syncPauseQuick();
+});
+document.getElementById('btnPauseShake')?.addEventListener('click', () => {
+  const cur = Number(profile.hudPrefs?.shakeScale ?? 1) || 0;
+  profile.hudPrefs.shakeScale = cur > 0 ? 0 : 1;
+  saveProfile();
+  applyHudPrefs();
+  syncPauseQuick();
 });
 
 const toggleMusic = () => {
@@ -2103,6 +2431,13 @@ chatInputEl?.addEventListener('keydown', (e) => {
   }
 });
 document.getElementById('btnQuit').addEventListener('click', () => {
+  document.getElementById('quitConfirm')?.classList.toggle('hidden');
+});
+document.getElementById('btnQuitCancel')?.addEventListener('click', () => {
+  document.getElementById('quitConfirm')?.classList.add('hidden');
+});
+document.getElementById('btnQuitConfirm')?.addEventListener('click', () => {
+  document.getElementById('quitConfirm')?.classList.add('hidden');
   pauseOverlay.classList.add('hidden');
   hud.classList.add('hidden');
   game.state = 'menu';

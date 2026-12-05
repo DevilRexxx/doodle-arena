@@ -2754,8 +2754,9 @@ export class GameRenderer {
 
     // 2. World Transform (Smooth 120Hz Interpolated Camera)
     ctx.save();
-    const shakeX = game.shake > 0.2 ? (Math.random() - 0.5) * game.shake : 0;
-    const shakeY = game.shake > 0.2 ? (Math.random() - 0.5) * game.shake : 0;
+    const shakeAmt = game.shake * (game.shakeScale !== undefined ? game.shakeScale : 1);
+    const shakeX = shakeAmt > 0.2 ? (Math.random() - 0.5) * shakeAmt : 0;
+    const shakeY = shakeAmt > 0.2 ? (Math.random() - 0.5) * shakeAmt : 0;
     ctx.translate(w * 0.5 + shakeX, h * 0.5 + shakeY);
     ctx.scale(camZoom, camZoom);
     ctx.translate(-camX, -camY);

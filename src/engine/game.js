@@ -75,6 +75,9 @@ export class GameEngine {
     this.shake = 0;
     this.hitmarkerTimer = 0;
     this.hitmarkerKind = 'hit';
+    this.shakeScale = 1;
+    this.showDamageNumbers = true;
+    this.hitmarkerSound = true;
     this.damageDirs = [];
     this.heartbeatTimer = 0;
     this.finale = null;
@@ -1877,8 +1880,10 @@ export class GameEngine {
     if (attacker?.isPlayer && target.id !== attacker.id) {
       this.hitmarkerTimer = 0.16;
       this.hitmarkerKind = target.hp <= 0 ? 'kill' : (headshotHit ? 'headshot' : 'hit');
-      if (headshotHit) sfx.playHeadshot();
-      else sfx.playHitmarker();
+      if (this.hitmarkerSound !== false) {
+        if (headshotHit) sfx.playHeadshot();
+        else sfx.playHitmarker();
+      }
     }
 
     if (target.isPlayer && attacker && attacker.id !== target.id) {
@@ -1907,7 +1912,9 @@ export class GameEngine {
         maxLife: 0.35,
       });
     }
-    this.spawnFloatText(target.x + (Math.random() - 0.5) * 14, target.y - 28, `-${amount}`, target.isPlayer ? '#ff5959' : '#ffd147');
+    if (this.showDamageNumbers !== false) {
+      this.spawnFloatText(target.x + (Math.random() - 0.5) * 14, target.y - 28, `-${amount}`, target.isPlayer ? '#ff5959' : '#ffd147');
+    }
 
     if (target.hp <= 0) {
       this.killSoldier(target, attacker, weaponId, { headshot: headshotHit });
@@ -2022,7 +2029,7 @@ export class GameEngine {
     if (killer && killer.isPlayer && !victim.isPlayer) {
       this.hitmarkerKind = 'kill';
       this.hitmarkerTimer = 0.2;
-      sfx.playKillConfirm();
+      if (this.hitmarkerSound !== false) sfx.playKillConfirm();
       this.awardKillstreak(killer);
     }
 
