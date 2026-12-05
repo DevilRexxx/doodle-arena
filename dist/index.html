@@ -2757,7 +2757,8 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
 }
 .toggle-switch span {
   position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
-  border-radius: 50%; background: #e2e8f0; transition: left 0.15s ease, background 0.15s ease;
+  min-width: 0; flex: none; border-radius: 50%; background: #e2e8f0;
+  transition: left 0.15s ease, background 0.15s ease;
 }
 .toggle-switch.on { background: #4b8f38; }
 .toggle-switch.on span { left: 20px; background: #f0fdf4; }
