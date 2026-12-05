@@ -1,4 +1,5 @@
 import { TILE_POLYGONS, WEAPONS } from '../data/gameData.js';
+import { callsignColor, equippedCosmetic } from '../data/cosmetics.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './weaponArt.js';
 import { drawAimLaser2D } from './aim.js';
 import { PhaserArenaBridge } from './phaserEngine.js';
@@ -529,19 +530,21 @@ function getVignette(w, h, theme) {
   return c;
 }
 
-function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer) {
+function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail) {
   if (jetActive && fuel > 0 && !empTimer) {
     const flicker = 16 + Math.random() * 14;
     const isBoost = maxFuel > 110 || packId === 'nitro';
+    const flame = trail?.color || (isBoost ? '#38dcff' : '#ff7b1c');
+    const flameCore = trail?.core || (isBoost ? '#c9faff' : '#fff59e');
     ctx.save();
-    ctx.fillStyle = isBoost ? '#38dcff' : '#ff7b1c';
+    ctx.fillStyle = flame;
     ctx.beginPath();
     ctx.moveTo(-facing * 17, 6);
     ctx.lineTo(-facing * (14 + flicker * 0.25), 16 + flicker);
     ctx.lineTo(-facing * 6, 9);
     ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = isBoost ? '#c9faff' : '#fff59e';
+    ctx.fillStyle = flameCore;
     ctx.beginPath();
     ctx.ellipse(-facing * 12, 11, 4.5, 7, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -1110,6 +1113,8 @@ export function drawCommandoFigure(ctx, opts) {
   const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
+  const trail = equippedCosmetic(avatar, 'trail');
+  const weaponFilter = equippedCosmetic(avatar, 'weapon')?.filter || '';
   const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
   const crouchShift = 0;
   const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
@@ -1140,7 +1145,7 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.rotate(leanAngle);
   }
 
-  drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer);
+  drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail);
 
   // Articulated 2-segment legs + tactical knee pads + Pro-Pack cleated boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
@@ -1294,7 +1299,7 @@ export function drawCommandoFigure(ctx, opts) {
 
   // Primary Arm + Weapon
   if (weaponId) {
-    drawArmAndGun(ctx, weaponId, 0, -2 + breathe, aimAngle, facing, armCol, recoilAnim, 1.0, elapsed, muzzleFlash);
+    drawArmAndGun(ctx, weaponId, 0, -2 + breathe, aimAngle, facing, armCol, recoilAnim, 1.0, elapsed, muzzleFlash, weaponFilter);
   }
 
   // Melee slash arc
@@ -1325,7 +1330,7 @@ export function drawCommandoFigure(ctx, opts) {
   ctx.restore();
 }
 
-function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, scale, elapsed, muzzleFlash) {
+function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, scale, elapsed, muzzleFlash, weaponFilter) {
   ctx.save();
   ctx.translate(ox, oy);
   ctx.rotate(angle);
@@ -1355,6 +1360,7 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
   ctx.fillStyle = '#d4a373';
   ctx.fillRect(9.2, 1.5, 2.2, 2.6);
 
+  if (weaponFilter) ctx.filter = weaponFilter;
   drawDetailedWeapon(ctx, weaponId, {
     ox: 0,
     oy: 0,
@@ -1365,6 +1371,7 @@ function drawArmAndGun(ctx, weaponId, ox, oy, angle, facing, armColor, kick, sca
     spinPhase: elapsed,
     muzzleGlow: muzzleFlash,
   });
+  ctx.filter = 'none';
 
   ctx.restore();
 }
@@ -2888,7 +2895,7 @@ export class GameRenderer {
         ctx.strokeStyle = '#0d1016';
         ctx.lineWidth = 3.2 * u;
         ctx.strokeText(s.name, sx, by - 5 * u);
-        ctx.fillStyle = s.isPlayer ? '#fde047' : '#ffffff';
+        ctx.fillStyle = callsignColor(s.avatar, s.isPlayer ? '#fde047' : '#ffffff');
         ctx.fillText(s.name, sx, by - 5 * u);
 
         if (!s.isPlayer || s.hp < s.maxHp) {

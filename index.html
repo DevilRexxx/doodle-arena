@@ -248,6 +248,12 @@
               </button>
             </div>
 
+            <button id="btnOpenShop" class="mm-btn mm-slate compact shop-entry-btn">
+              <span class="mm-btn-ico">🛒</span>
+              <span class="mm-btn-txt"><strong>COSMETICS SHOP</strong><small>Trails, weapon skins &amp; banners</small></span>
+              <span id="shopCoinTag" class="shop-coin-tag">🪙 0</span>
+            </button>
+
             <div class="lobby-credit-line">Mini Military • Tactical Combat Edition</div>
           </div>
         </div>
@@ -567,6 +573,24 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- SCREEN 5: COSMETICS SHOP -->
+      <div id="screenShop" class="screen-view studio-panel hidden">
+        <div class="sub-header">
+          <button id="btnShopBack" class="btn secondary small">◀ HOME</button>
+          <h2>COSMETICS SHOP</h2>
+          <div class="shop-wallet">🪙 <strong id="shopCoins">0</strong></div>
+        </div>
+        <div class="shop-tabs" id="shopTabs">
+          <button type="button" data-slot="all" class="active">FEATURED</button>
+          <button type="button" data-slot="trail">TRAILS</button>
+          <button type="button" data-slot="weapon">WEAPON SKINS</button>
+          <button type="button" data-slot="nameColor">CALLSIGNS</button>
+          <button type="button" data-slot="banner">BANNERS</button>
+        </div>
+        <div id="shopGrid" class="shop-grid"></div>
+        <div class="shop-footer-note">Cosmetic only — zero stat changes. Earn coins from matches, daily missions and achievements.</div>
       </div>
 
     </div>

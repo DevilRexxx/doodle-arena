@@ -1,4 +1,5 @@
 import { MAPS, WEAPONS } from './data/gameData.js';
+import { COSMETICS, COSMETIC_BY_ID, COSMETIC_SLOTS, DEFAULT_EQUIPPED, equippedCosmetic, getCosmetic } from './data/cosmetics.js';
 import { sfx } from './audio/sfx.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
 import {
@@ -65,6 +66,7 @@ const screens = {
   avatar: document.getElementById('screenAvatar'),
   play: document.getElementById('screenPlay'),
   arsenal: document.getElementById('screenArsenal'),
+  shop: document.getElementById('screenShop'),
   multi: document.getElementById('screenMulti'),
 };
 
@@ -131,7 +133,9 @@ const DEFAULT_PROFILE = {
     beard: 'stubble',
     pack: 'twin',
     portrait: 'p01',
+    cosmetics: { ...DEFAULT_EQUIPPED },
   },
+  cosmeticsOwned: Object.values(DEFAULT_EQUIPPED),
 };
 
 // Portrait avatars come from the supplied art sheet (assets/custom/portraits).
@@ -180,7 +184,14 @@ function loadProfile() {
       v3Migrated: true,
       mods: mergedMods,
       hudPrefs: { ...DEFAULT_PROFILE.hudPrefs, ...(parsed.hudPrefs || {}), buttons: { ...(parsed.hudPrefs?.buttons || {}) } },
-      avatar: { ...DEFAULT_PROFILE.avatar, ...(parsed.avatar || {}) },
+      avatar: {
+        ...DEFAULT_PROFILE.avatar,
+        ...(parsed.avatar || {}),
+        cosmetics: { ...DEFAULT_EQUIPPED, ...(parsed.avatar?.cosmetics || {}) },
+      },
+      cosmeticsOwned: Array.isArray(parsed.cosmeticsOwned)
+        ? [...new Set([...Object.values(DEFAULT_EQUIPPED), ...parsed.cosmeticsOwned])]
+        : [...Object.values(DEFAULT_EQUIPPED)],
       stats: { ...DEFAULT_PROFILE.stats, ...(parsed.stats || {}) },
       history: Array.isArray(parsed.history) ? parsed.history.slice(0, 12) : [],
       missions: parsed.missions && typeof parsed.missions === 'object'
@@ -463,7 +474,153 @@ function syncHomeRankCard() {
 
   const wId = starterSelect.value;
   document.getElementById('heroWpnLabel').textContent = WEAPONS[wId]?.name || wId;
+  applyEquippedCosmetics();
 }
+
+// ================== COSMETICS SHOP ==================
+let activeShopTab = 'all';
+const shopGrid = document.getElementById('shopGrid');
+
+function ownedCosmetics() {
+  if (!Array.isArray(profile.cosmeticsOwned)) {
+    profile.cosmeticsOwned = [...Object.values(DEFAULT_EQUIPPED)];
+  }
+  return profile.cosmeticsOwned;
+}
+
+function isCosmeticOwned(id) {
+  return ownedCosmetics().includes(id);
+}
+
+function isCosmeticEquipped(item) {
+  const current = profile.avatar.cosmetics?.[item.slot] || DEFAULT_EQUIPPED[item.slot];
+  return current === item.id;
+}
+
+function applyEquippedCosmetics() {
+  const banner = equippedCosmetic(profile.avatar, 'banner');
+  const nameColor = equippedCosmetic(profile.avatar, 'nameColor');
+  const card = document.getElementById('homeRankCard');
+  if (card) {
+    if (banner && banner.id !== 'banner_standard') {
+      card.style.background = `linear-gradient(180deg, ${banner.from}, ${banner.to})`;
+      card.style.borderColor = banner.accent;
+    } else {
+      card.style.background = '';
+      card.style.borderColor = '';
+    }
+  }
+  const pname = document.getElementById('homePlayerName');
+  if (pname) pname.style.color = nameColor?.color || '';
+  const coinTag = document.getElementById('shopCoinTag');
+  if (coinTag) coinTag.textContent = `🪙 ${profile.coins || 0}`;
+  const wallet = document.getElementById('shopCoins');
+  if (wallet) wallet.textContent = profile.coins || 0;
+}
+
+function shopPreviewMarkup(item) {
+  if (item.slot === 'trail') {
+    return `<div class="cos-trail" style="background:linear-gradient(180deg, ${item.core}, ${item.color} 46%, rgba(0,0,0,0)); box-shadow:0 0 16px ${item.color}88;"></div>`;
+  }
+  if (item.slot === 'nameColor') {
+    return `<span class="cos-name" style="color:${item.color}">COMMANDO</span>`;
+  }
+  if (item.slot === 'banner') {
+    return `<div class="cos-banner" style="background:linear-gradient(135deg, ${item.from}, ${item.to}); border-color:${item.accent}">MINI MILITARY</div>`;
+  }
+  return `<canvas data-weapon-skin="${item.id}"></canvas>`;
+}
+
+function drawShopWeaponPreviews() {
+  shopGrid?.querySelectorAll('canvas[data-weapon-skin]').forEach((c) => {
+    const item = COSMETIC_BY_ID[c.dataset.weaponSkin];
+    if (!item) return;
+    drawHiDpi(c, 76, 26, (g) => {
+      if (item.filter) g.filter = item.filter;
+      drawDetailedWeapon(g, 'uzi', { ox: 14, oy: 13, scale: 0.95 });
+      g.filter = 'none';
+    });
+  });
+}
+
+function renderShop() {
+  if (!shopGrid) return;
+  const slots = activeShopTab === 'all' ? COSMETIC_SLOTS : [activeShopTab];
+  const items = COSMETICS.filter((i) => slots.includes(i.slot));
+  shopGrid.innerHTML = items.map((item) => {
+    const owned = isCosmeticOwned(item.id);
+    const equipped = isCosmeticEquipped(item);
+    const rarity = item.rarity || 'common';
+    const priceLabel = item.price > 0 ? `🪙 ${item.price}` : 'FREE';
+    const action = equipped
+      ? '<button class="shop-btn equipped" type="button" disabled>EQUIPPED</button>'
+      : owned
+        ? `<button class="shop-btn owned" type="button" data-equip="${item.id}">EQUIP</button>`
+        : `<button class="shop-btn" type="button" data-buy="${item.id}">BUY • ${item.price}</button>`;
+    return `<div class="shop-card rarity-${rarity} ${equipped ? 'equipped' : ''} ${owned ? '' : 'locked'}">
+      <div class="shop-preview">${shopPreviewMarkup(item)}</div>
+      <div class="shop-name">${item.name}</div>
+      <div class="shop-desc">${item.desc}</div>
+      <div class="shop-meta"><span class="rarity ${rarity}">${rarity.toUpperCase()}</span><span class="shop-price">${owned ? (equipped ? 'ACTIVE' : 'OWNED') : priceLabel}</span></div>
+      ${action}
+    </div>`;
+  }).join('');
+  drawShopWeaponPreviews();
+  applyEquippedCosmetics();
+}
+
+function equipCosmetic(id) {
+  const item = getCosmetic(id);
+  if (!item || !isCosmeticOwned(id)) return;
+  profile.avatar.cosmetics = { ...profile.avatar.cosmetics, [item.slot]: id };
+  saveProfile();
+  syncHomeRankCard();
+  renderShop();
+  sfx.playUiClick();
+  showProgressToast(`✅ ${item.name} equipped`);
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+}
+
+function buyCosmetic(id) {
+  const item = getCosmetic(id);
+  if (!item || isCosmeticOwned(id)) return;
+  const price = Number(item.price) || 0;
+  if ((profile.coins || 0) < price) {
+    showProgressToast(`🪙 Need ${price - (profile.coins || 0)} more coins`);
+    sfx.playUiClick();
+    return;
+  }
+  profile.coins -= price;
+  ownedCosmetics().push(id);
+  profile.avatar.cosmetics = { ...profile.avatar.cosmetics, [item.slot]: id };
+  saveProfile();
+  syncHomeRankCard();
+  renderShop();
+  renderProgress();
+  sfx.playUiClick();
+  showProgressToast(`✅ ${item.name} unlocked & equipped`);
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+}
+
+shopGrid?.addEventListener('click', (event) => {
+  const buy = event.target.closest('[data-buy]');
+  const equip = event.target.closest('[data-equip]');
+  if (buy) buyCosmetic(buy.dataset.buy);
+  else if (equip) equipCosmetic(equip.dataset.equip);
+});
+
+document.getElementById('shopTabs')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-slot]');
+  if (!btn) return;
+  activeShopTab = btn.dataset.slot;
+  document.querySelectorAll('#shopTabs button').forEach((b) => b.classList.toggle('active', b === btn));
+  sfx.playUiClick();
+  renderShop();
+});
+
+document.getElementById('btnOpenShop')?.addEventListener('click', () => showScreen('shop'));
+document.getElementById('btnShopBack')?.addEventListener('click', () => showScreen('home'));
+
 syncHomeRankCard();
 
 // ================== SCREEN ROUTER ==================
@@ -482,6 +639,7 @@ function showScreen(name) {
     renderAvatarGrid();
   }
   if (name === 'arsenal') renderArsenalGrid();
+  if (name === 'shop') renderShop();
 }
 
 // ================== AVATAR & DRESS STUDIO ==================
@@ -517,7 +675,7 @@ AVATAR_PRESETS.forEach((p) => {
   btn.className = 'preset-pill';
   btn.textContent = p.name;
   btn.addEventListener('click', () => {
-    profile.avatar = { ...p.avatar, portrait: profile.avatar.portrait || 'p01' };
+    profile.avatar = { ...p.avatar, portrait: profile.avatar.portrait || 'p01', cosmetics: { ...profile.avatar.cosmetics } };
     saveProfile();
     renderAvatarGrid();
   });
@@ -658,6 +816,7 @@ document.getElementById('btnAvatarRand').addEventListener('click', () => {
     beard: pick(BEARD_OPTIONS).id,
     pack: pick(PACK_OPTIONS).id,
     portrait: pick(PORTRAITS).id,
+    cosmetics: { ...profile.avatar.cosmetics },
   };
   saveProfile();
   renderAvatarGrid();
@@ -1016,11 +1175,15 @@ function updateHud(info) {
     }
   }
 
-  const boardSig = info.leaderboard.map((s) => `${s.name}:${s.kills}`).join('|');
+  const boardSig = info.leaderboard.map((s) => `${s.name}:${s.kills}:${equippedCosmetic(s.avatar, 'nameColor')?.id || ''}`).join('|');
   if (boardSig !== leaderboardSignature) {
     leaderboardSignature = boardSig;
     leaderboardEl.innerHTML = info.leaderboard
-      .map((s) => `<div class="lb-row ${s.isPlayer ? 'me' : ''}${s.team ? ` team-${s.team}` : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name">${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`)
+      .map((s) => {
+        const nameCol = equippedCosmetic(s.avatar, 'nameColor');
+        const style = nameCol && nameCol.id !== 'name_standard' ? ` style="color:${nameCol.color}"` : '';
+        return `<div class="lb-row ${s.isPlayer ? 'me' : ''}${s.team ? ` team-${s.team}` : ''}"><span class="lb-left"><img class="lb-portrait" src="${portraitSrc(portraitForName(s.name))}" alt="" /><span class="lb-name"${style}>${escapeHtml(s.name)}</span></span><span>${s.kills}</span></div>`;
+      })
       .join('');
   }
 }
@@ -1182,6 +1345,14 @@ function handleMatchEnd(summary) {
   if (mvpEl && mvp) {
     mvpEl.innerHTML = `<img src="${portraitSrc(portraitForName(mvp.name))}" alt="" />
       <div class="end-mvp-txt"><small>MATCH MVP</small><strong>${escapeHtml(mvp.name)}</strong><span>${mvp.kills} K / ${mvp.deaths} D${mvp.team ? ` • ${mvp.team.toUpperCase()}` : ''}</span></div>`;
+    const mvpBanner = equippedCosmetic(mvp.avatar, 'banner');
+    if (mvpBanner && mvpBanner.id !== 'banner_standard') {
+      mvpEl.style.background = `linear-gradient(135deg, ${mvpBanner.from}, ${mvpBanner.to})`;
+      mvpEl.style.borderColor = mvpBanner.accent;
+    } else {
+      mvpEl.style.background = '';
+      mvpEl.style.borderColor = '';
+    }
   }
 
   const place = Math.max(1, summary.standings.findIndex((st) => st.isPlayer) + 1);
