@@ -1,5 +1,5 @@
 import { MAPS, WEAPONS } from './data/gameData.js';
-import { COSMETICS, COSMETIC_BY_ID, COSMETIC_SLOTS, DEFAULT_EQUIPPED, equippedCosmetic, getCosmetic } from './data/cosmetics.js';
+import { BUNDLES, BUNDLE_BY_ID, COSMETICS, COSMETIC_BY_ID, COSMETIC_SLOTS, DEFAULT_EQUIPPED, equippedCosmetic, getCosmetic } from './data/cosmetics.js';
 import { sfx } from './audio/sfx.js';
 import { drawDetailedGrenade, drawDetailedWeapon } from './engine/weaponArt.js';
 import {
@@ -136,6 +136,9 @@ const DEFAULT_PROFILE = {
     cosmetics: { ...DEFAULT_EQUIPPED },
   },
   cosmeticsOwned: Object.values(DEFAULT_EQUIPPED),
+  // Brand-new profiles are not founders; existing saves lack this key and get
+  // the one-time Founder's Banner on their next load.
+  founderGifted: true,
 };
 
 // Portrait avatars come from the supplied art sheet (assets/custom/portraits).
@@ -169,6 +172,7 @@ function loadProfile() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
     const parsed = JSON.parse(raw);
+    const isLegacyProfile = !Object.prototype.hasOwnProperty.call(parsed, 'founderGifted');
     const mergedMods = { ...DEFAULT_PROFILE.mods, ...(parsed.mods || {}) };
     if (!parsed.v3Migrated) {
       mergedMods.unlimitedAmmo = true;
@@ -178,7 +182,7 @@ function loadProfile() {
       mergedMods.rapidFire = false;
       mergedMods.superSpeed = false;
     }
-    return {
+    const merged = {
       ...DEFAULT_PROFILE,
       ...parsed,
       v3Migrated: true,
@@ -200,6 +204,14 @@ function loadProfile() {
       achievements: Array.isArray(parsed.achievements) ? parsed.achievements : [],
       coins: Number(parsed.coins) || 0,
     };
+    // Founder's Banner: a one-time free gift for anyone who already had a
+    // profile before the shop expansion. Brand-new players never get it.
+    if (isLegacyProfile) {
+      merged.founderGifted = true;
+      if (!merged.cosmeticsOwned.includes('banner_founder')) merged.cosmeticsOwned.push('banner_founder');
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(merged)); } catch { /* ignore */ }
+    }
+    return merged;
   } catch {
     return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
   }
@@ -480,6 +492,16 @@ function syncHomeRankCard() {
 // ================== COSMETICS SHOP ==================
 let activeShopTab = 'all';
 const shopGrid = document.getElementById('shopGrid');
+const SHOP_TAB_LABELS = {
+  all: 'FEATURED',
+  outfit: 'OUTFITS',
+  trail: 'TRAILS',
+  weapon: 'WEAPON SKINS',
+  nameColor: 'CALLSIGNS',
+  banner: 'BANNERS',
+  killEffect: 'KILL EFFECTS',
+  special: 'SPECIAL',
+};
 
 function ownedCosmetics() {
   if (!Array.isArray(profile.cosmeticsOwned)) {
@@ -497,6 +519,37 @@ function isCosmeticEquipped(item) {
   return current === item.id;
 }
 
+function currentRankIndex() {
+  const xp = profile.xp || 0;
+  let idx = 0;
+  for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i].xp) idx = i;
+  return idx;
+}
+
+function cosmeticUnlock(item) {
+  if (!item) return { ok: false, label: '' };
+  if (item.founderOnly) {
+    return isCosmeticOwned(item.id)
+      ? { ok: true, label: '' }
+      : { ok: false, label: 'FOUNDER ONLY' };
+  }
+  const req = item.unlock;
+  if (!req) return { ok: true, label: '' };
+  if (req.type === 'wins') {
+    const wins = profile.stats?.wins || 0;
+    return { ok: wins >= req.value, label: req.label || `${req.value} WINS`, progress: `${wins}/${req.value}` };
+  }
+  if (req.type === 'kills') {
+    const kills = Math.max(profile.stats?.kills || 0, profile.kills || 0);
+    return { ok: kills >= req.value, label: req.label || `${req.value} KILLS`, progress: `${kills}/${req.value}` };
+  }
+  if (req.type === 'rank') {
+    const need = Math.max(0, RANKS.findIndex((r) => r.title === req.value));
+    return { ok: currentRankIndex() >= need, label: req.label || `${req.value} RANK`, progress: RANKS[currentRankIndex()]?.title || 'PRIVATE' };
+  }
+  return { ok: true, label: '' };
+}
+
 function applyEquippedCosmetics() {
   const banner = equippedCosmetic(profile.avatar, 'banner');
   const nameColor = equippedCosmetic(profile.avatar, 'nameColor');
@@ -509,29 +562,42 @@ function applyEquippedCosmetics() {
       card.style.background = '';
       card.style.borderColor = '';
     }
+    card.classList.toggle('banner-animated', Boolean(banner?.animated));
   }
   const pname = document.getElementById('homePlayerName');
-  if (pname) pname.style.color = nameColor?.color || '';
+  if (pname) {
+    pname.style.color = nameColor?.rainbow ? '#f472b6' : (nameColor?.color || '');
+    pname.classList.toggle('callsign-rainbow', Boolean(nameColor?.rainbow));
+  }
   const coinTag = document.getElementById('shopCoinTag');
   if (coinTag) coinTag.textContent = `🪙 ${profile.coins || 0}`;
   const wallet = document.getElementById('shopCoins');
   if (wallet) wallet.textContent = profile.coins || 0;
 }
 
+function effectPreviewMarkup(item) {
+  return `<div class="cos-effect" style="--fx:${item.color};--fx2:${item.color2}"><span>${item.icon || '💥'}</span></div>`;
+}
+
 function shopPreviewMarkup(item) {
   if (item.slot === 'trail') {
-    return `<div class="cos-trail" style="background:linear-gradient(180deg, ${item.core}, ${item.color} 46%, rgba(0,0,0,0)); box-shadow:0 0 16px ${item.color}88;"></div>`;
+    const bg = item.rainbow
+      ? 'linear-gradient(180deg, #ffffff, #f472b6 20%, #fbbf24 40%, #4ade80 60%, #38bdf8 80%, rgba(0,0,0,0))'
+      : `linear-gradient(180deg, ${item.core}, ${item.color} 46%, rgba(0,0,0,0))`;
+    return `<div class="cos-trail${item.rainbow ? ' rainbow' : ''}" style="background:${bg}; box-shadow:0 0 16px ${item.color}88;"></div>`;
   }
   if (item.slot === 'nameColor') {
-    return `<span class="cos-name" style="color:${item.color}">COMMANDO</span>`;
+    return `<span class="cos-name${item.rainbow ? ' rainbow' : ''}" style="color:${item.color}">COMMANDO</span>`;
   }
   if (item.slot === 'banner') {
-    return `<div class="cos-banner" style="background:linear-gradient(135deg, ${item.from}, ${item.to}); border-color:${item.accent}">MINI MILITARY</div>`;
+    return `<div class="cos-banner${item.animated ? ' animated' : ''}" style="background:linear-gradient(135deg, ${item.from}, ${item.to}); border-color:${item.accent}">MINI MILITARY</div>`;
   }
+  if (item.slot === 'killEffect') return effectPreviewMarkup(item);
+  if (item.slot === 'outfit') return `<canvas data-outfit-preview="${item.id}"></canvas>`;
   return `<canvas data-weapon-skin="${item.id}"></canvas>`;
 }
 
-function drawShopWeaponPreviews() {
+function drawShopPreviews() {
   shopGrid?.querySelectorAll('canvas[data-weapon-skin]').forEach((c) => {
     const item = COSMETIC_BY_ID[c.dataset.weaponSkin];
     if (!item) return;
@@ -541,31 +607,107 @@ function drawShopWeaponPreviews() {
       g.filter = 'none';
     });
   });
+
+  shopGrid?.querySelectorAll('canvas[data-outfit-preview]').forEach((c) => {
+    const item = COSMETIC_BY_ID[c.dataset.outfitPreview];
+    if (!item) return;
+    drawHiDpi(c, 64, 64, (g) => {
+      g.clearRect(0, 0, 64, 64);
+      g.save();
+      g.translate(32, 46);
+      g.scale(0.62, 0.62);
+      drawCommandoFigure(g, {
+        x: 0,
+        y: 0,
+        aimAngle: -0.18,
+        grounded: true,
+        elapsed: 0.7,
+        avatar: { ...profile.avatar, cosmetics: { ...profile.avatar.cosmetics, outfit: item.id } },
+        weaponId: null,
+      });
+      g.restore();
+    });
+  });
+}
+
+function itemActionMarkup(item, owned, equipped) {
+  if (equipped) return '<button class="shop-btn equipped" type="button" disabled>EQUIPPED</button>';
+  if (owned) return `<button class="shop-btn owned" type="button" data-equip="${item.id}">EQUIP</button>`;
+  if (item.founderOnly) return '<button class="shop-btn locked" type="button" disabled>FOUNDER ONLY</button>';
+  const unlock = cosmeticUnlock(item);
+  if (!unlock.ok) {
+    return `<button class="shop-btn locked" type="button" disabled title="${unlock.progress || ''}">🔒 ${unlock.label}</button>`;
+  }
+  return `<button class="shop-btn" type="button" data-buy="${item.id}">BUY • ${item.price}</button>`;
+}
+
+function itemCardMarkup(item) {
+  const owned = isCosmeticOwned(item.id);
+  const equipped = isCosmeticEquipped(item);
+  const unlocked = cosmeticUnlock(item).ok;
+  const rarity = item.rarity || 'common';
+  const priceLabel = item.price > 0 ? `🪙 ${item.price}` : 'FREE';
+  return `<div class="shop-card rarity-${rarity} ${equipped ? 'equipped' : ''} ${owned ? '' : 'locked'} ${owned || unlocked ? '' : 'requirement'}">
+    <div class="shop-preview">${shopPreviewMarkup(item)}</div>
+    <div class="shop-name">${item.name}</div>
+    <div class="shop-desc">${item.desc}</div>
+    <div class="shop-meta"><span class="rarity ${rarity}">${rarity.toUpperCase()}</span><span class="shop-price">${owned ? (equipped ? 'ACTIVE' : 'OWNED') : priceLabel}</span></div>
+    ${itemActionMarkup(item, owned, equipped)}
+  </div>`;
+}
+
+function bundleOwnedCount(bundle) {
+  return bundle.includes.filter(isCosmeticOwned).length;
+}
+
+function bundleCardMarkup(bundle) {
+  const total = bundle.includes.length;
+  const ownedCount = bundleOwnedCount(bundle);
+  const complete = ownedCount >= total;
+  const icons = bundle.includes.slice(0, 4).map((id) => {
+    const it = COSMETIC_BY_ID[id];
+    if (!it) return '•';
+    return it.slot === 'outfit' ? '👕' : it.slot === 'trail' ? '🚀' : it.slot === 'weapon' ? '🔫' : it.slot === 'banner' ? '🎖' : it.slot === 'killEffect' ? (it.icon || '💥') : '🔤';
+  }).join('');
+  const action = complete
+    ? '<button class="shop-btn equipped" type="button" disabled>FULL SET OWNED</button>'
+    : `<button class="shop-btn bundle-buy" type="button" data-bundle="${bundle.id}">BUY BUNDLE • 🪙 ${bundle.price}</button>`;
+  return `<div class="shop-card bundle-card rarity-${bundle.rarity} ${complete ? 'equipped' : ''}">
+    <div class="shop-preview bundle-preview">${icons}<span class="bundle-tag">${bundle.includes.length} ITEMS</span></div>
+    <div class="shop-name">${bundle.name}</div>
+    <div class="shop-desc">${bundle.desc}</div>
+    <div class="shop-meta"><span class="rarity ${bundle.rarity}">BUNDLE</span><span class="shop-price">${ownedCount}/${total} OWNED</span></div>
+    ${action}
+  </div>`;
 }
 
 function renderShop() {
   if (!shopGrid) return;
-  const slots = activeShopTab === 'all' ? COSMETIC_SLOTS : [activeShopTab];
-  const items = COSMETICS.filter((i) => slots.includes(i.slot));
-  shopGrid.innerHTML = items.map((item) => {
-    const owned = isCosmeticOwned(item.id);
-    const equipped = isCosmeticEquipped(item);
-    const rarity = item.rarity || 'common';
-    const priceLabel = item.price > 0 ? `🪙 ${item.price}` : 'FREE';
-    const action = equipped
-      ? '<button class="shop-btn equipped" type="button" disabled>EQUIPPED</button>'
-      : owned
-        ? `<button class="shop-btn owned" type="button" data-equip="${item.id}">EQUIP</button>`
-        : `<button class="shop-btn" type="button" data-buy="${item.id}">BUY • ${item.price}</button>`;
-    return `<div class="shop-card rarity-${rarity} ${equipped ? 'equipped' : ''} ${owned ? '' : 'locked'}">
-      <div class="shop-preview">${shopPreviewMarkup(item)}</div>
-      <div class="shop-name">${item.name}</div>
-      <div class="shop-desc">${item.desc}</div>
-      <div class="shop-meta"><span class="rarity ${rarity}">${rarity.toUpperCase()}</span><span class="shop-price">${owned ? (equipped ? 'ACTIVE' : 'OWNED') : priceLabel}</span></div>
-      ${action}
-    </div>`;
-  }).join('');
-  drawShopWeaponPreviews();
+  let entries = [];
+  if (activeShopTab === 'all') {
+    const featured = [
+      ...BUNDLES.map((b) => ({ type: 'bundle', data: b })),
+      ...COSMETICS.filter((i) => i.slot === 'outfit').map((i) => ({ type: 'item', data: i })),
+      ...COSMETICS.filter((i) => i.rarity === 'legendary' && i.slot !== 'outfit').map((i) => ({ type: 'item', data: i })),
+    ];
+    const seen = new Set();
+    entries = featured.filter((e) => {
+      const key = e.data.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  } else if (activeShopTab === 'special') {
+    entries = [
+      ...BUNDLES.map((b) => ({ type: 'bundle', data: b })),
+      ...COSMETICS.filter((i) => i.founderOnly || i.unlock).map((i) => ({ type: 'item', data: i })),
+    ];
+  } else {
+    entries = COSMETICS.filter((i) => i.slot === activeShopTab).map((i) => ({ type: 'item', data: i }));
+  }
+
+  shopGrid.innerHTML = entries.map((e) => (e.type === 'bundle' ? bundleCardMarkup(e.data) : itemCardMarkup(e.data))).join('');
+  drawShopPreviews();
   applyEquippedCosmetics();
 }
 
@@ -584,6 +726,12 @@ function equipCosmetic(id) {
 function buyCosmetic(id) {
   const item = getCosmetic(id);
   if (!item || isCosmeticOwned(id)) return;
+  const unlock = cosmeticUnlock(item);
+  if (!unlock.ok) {
+    showProgressToast(`🔒 Unlock: ${unlock.label}${unlock.progress ? ` (${unlock.progress})` : ''}`);
+    sfx.playUiClick();
+    return;
+  }
   const price = Number(item.price) || 0;
   if ((profile.coins || 0) < price) {
     showProgressToast(`🪙 Need ${price - (profile.coins || 0)} more coins`);
@@ -602,11 +750,38 @@ function buyCosmetic(id) {
   roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
 }
 
+function buyBundle(id) {
+  const bundle = BUNDLE_BY_ID[id];
+  if (!bundle) return;
+  const total = bundle.includes.length;
+  if (bundleOwnedCount(bundle) >= total) return;
+  if ((profile.coins || 0) < bundle.price) {
+    showProgressToast(`🪙 Need ${bundle.price - (profile.coins || 0)} more coins`);
+    sfx.playUiClick();
+    return;
+  }
+  profile.coins -= bundle.price;
+  for (const itemId of bundle.includes) {
+    if (!isCosmeticOwned(itemId)) ownedCosmetics().push(itemId);
+    const item = getCosmetic(itemId);
+    if (item) profile.avatar.cosmetics = { ...profile.avatar.cosmetics, [item.slot]: itemId };
+  }
+  saveProfile();
+  syncHomeRankCard();
+  renderShop();
+  renderProgress();
+  sfx.playUiClick();
+  showProgressToast(`🎉 ${bundle.name} unlocked — full set equipped`);
+  roomNet.updateProfile({ name: profile.name, avatar: { ...profile.avatar } });
+}
+
 shopGrid?.addEventListener('click', (event) => {
   const buy = event.target.closest('[data-buy]');
   const equip = event.target.closest('[data-equip]');
+  const bundle = event.target.closest('[data-bundle]');
   if (buy) buyCosmetic(buy.dataset.buy);
   else if (equip) equipCosmetic(equip.dataset.equip);
+  else if (bundle) buyBundle(bundle.dataset.bundle);
 });
 
 document.getElementById('shopTabs')?.addEventListener('click', (event) => {
@@ -2447,7 +2622,9 @@ document.getElementById('btnSecretApplySpoof')?.addEventListener('click', () => 
   const customNm = document.getElementById('secretSpoofName').value.trim();
   const targetSoldier = tgtId ? game.soldiers.find((s) => String(s.id) === tgtId) : null;
   const nextName = customNm || targetSoldier?.name || profile.name;
-  const nextAvatar = targetSoldier?.avatar ? { ...targetSoldier.avatar } : null;
+  const nextAvatar = targetSoldier?.avatar
+    ? { ...targetSoldier.avatar, cosmetics: { ...profile.avatar.cosmetics } }
+    : null;
   profile.name = nextName.slice(0, 14);
   if (nextAvatar) profile.avatar = nextAvatar;
   avatarNameInput.value = profile.name;

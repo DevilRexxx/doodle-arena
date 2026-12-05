@@ -2966,3 +2966,61 @@ h1, h2, .mm-title, .mm-btn strong, .ammo-bar-btn, .badge, .streak-banner, .cente
   .shop-desc { display: none; }
   .shop-card { padding: 4px; }
 }
+
+/* ==================== SHOP EXPANSION ==================== */
+.shop-card.rarity-legendary { border-color: #fbbf24; box-shadow: 0 0 0 1px rgba(251,191,36,0.35), 0 0 16px rgba(251,191,36,0.18); }
+.shop-card.rarity-legendary.equipped { box-shadow: 0 0 0 1px #4ade80, 0 0 18px rgba(74,222,128,0.3); }
+.shop-card.requirement { opacity: 0.78; }
+.rarity.legendary { background: linear-gradient(90deg, rgba(251,191,36,0.22), rgba(239,68,68,0.22)); color: #fde68a; }
+.shop-btn.locked {
+  background: #1b221d; color: #94a3b8; border-color: #0b0e12;
+  box-shadow: none; cursor: not-allowed; font-size: 8.5px;
+}
+.shop-btn.bundle-buy { background: linear-gradient(180deg, #c084fc, #7e22ce); color: #fff; }
+
+/* Outfit preview canvas a little bigger */
+.shop-preview canvas[data-outfit-preview] { width: 64px; height: 64px; }
+.shop-card.bundle-card { background: linear-gradient(180deg, rgba(44,34,58,0.97), rgba(18,14,26,0.97)); }
+.bundle-preview { gap: 2px; font-size: 15px; letter-spacing: -2px; }
+.bundle-preview .bundle-tag {
+  position: absolute; right: 4px; bottom: 3px; letter-spacing: 0;
+  font-size: 7px; font-weight: 900; color: #fde047;
+  background: rgba(0,0,0,0.5); border-radius: 4px; padding: 1px 4px;
+}
+
+/* Kill effect previews */
+.cos-effect {
+  width: 46px; height: 46px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; line-height: 1;
+  background: radial-gradient(circle at 50% 50%, var(--fx2) 0%, var(--fx) 42%, rgba(0,0,0,0) 72%);
+  box-shadow: 0 0 18px var(--fx);
+  animation: cosPulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes cosPulse { from { transform: scale(0.9); filter: brightness(0.9); } to { transform: scale(1.08); filter: brightness(1.25); } }
+
+/* Rainbow + animated cosmetics */
+.cos-name.rainbow {
+  background: linear-gradient(90deg, #f87171, #fbbf24, #4ade80, #38bdf8, #c084fc, #f87171);
+  background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent !important;
+  animation: cosRainbow 2.4s linear infinite;
+}
+.cos-trail.rainbow { animation: cosFlame 1.1s ease-in-out infinite alternate, cosHue 3s linear infinite; }
+.cos-banner.animated {
+  background-size: 200% 200% !important;
+  animation: cosBannerShift 4s ease-in-out infinite alternate;
+}
+.callsign-rainbow { animation: cosHue 4s linear infinite; }
+.home-rank-card.banner-animated, #homeRankCard.banner-animated {
+  background-size: 200% 200% !important;
+  animation: cosBannerShift 5s ease-in-out infinite alternate;
+}
+@keyframes cosRainbow { from { background-position: 0% 50%; } to { background-position: 200% 50%; } }
+@keyframes cosHue { from { filter: hue-rotate(0deg); } to { filter: hue-rotate(360deg); } }
+@keyframes cosBannerShift { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+
+@media (max-height: 420px) {
+  .shop-preview canvas[data-outfit-preview] { width: 44px; height: 44px; }
+  .cos-effect { width: 34px; height: 34px; font-size: 18px; }
+}

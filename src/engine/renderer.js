@@ -8,6 +8,14 @@ function lerpVal(a, b, t) {
   return a + (b - a) * t;
 }
 
+function withAlpha(hex, alpha) {
+  const value = String(hex || '').replace('#', '');
+  if (value.length !== 3 && value.length !== 6) return `rgba(255,255,255,${alpha})`;
+  const full = value.length === 3 ? value.split('').map((c) => c + c).join('') : value;
+  const n = parseInt(full, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
 function lerpAngle(a, b, t) {
   const diff = Math.atan2(Math.sin(b - a), Math.cos(b - a));
   return a + diff * t;
@@ -530,12 +538,13 @@ function getVignette(w, h, theme) {
   return c;
 }
 
-function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail) {
+function drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail, elapsed = 0) {
   if (jetActive && fuel > 0 && !empTimer) {
     const flicker = 16 + Math.random() * 14;
     const isBoost = maxFuel > 110 || packId === 'nitro';
-    const flame = trail?.color || (isBoost ? '#38dcff' : '#ff7b1c');
-    const flameCore = trail?.core || (isBoost ? '#c9faff' : '#fff59e');
+    const rainbowHue = Math.round((elapsed * 150) % 360);
+    const flame = trail?.rainbow ? `hsl(${rainbowHue}, 100%, 60%)` : (trail?.color || (isBoost ? '#38dcff' : '#ff7b1c'));
+    const flameCore = trail?.rainbow ? '#ffffff' : (trail?.core || (isBoost ? '#c9faff' : '#fff59e'));
     ctx.save();
     ctx.fillStyle = flame;
     ctx.beginPath();
@@ -1110,11 +1119,15 @@ export function drawCommandoFigure(ctx, opts) {
     walkPhase = null,
   } = opts;
 
-  const suit = SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
+  const outfit = equippedCosmetic(avatar, 'outfit');
+  const suit = outfit?.suit || SUIT_PRESETS[avatar.suit] || SUIT_PRESETS.olive;
   const skin = SKIN_TONES[avatar.skin] || SKIN_TONES.peach;
   const packId = avatar.pack || 'twin';
   const trail = equippedCosmetic(avatar, 'trail');
-  const weaponFilter = equippedCosmetic(avatar, 'weapon')?.filter || '';
+  const weaponSkin = equippedCosmetic(avatar, 'weapon');
+  const weaponFilter = weaponSkin?.rainbow
+    ? `hue-rotate(${Math.round((elapsed * 90) % 360)}deg) saturate(2.8) brightness(1.16)`
+    : (weaponSkin?.filter || '');
   const facing = Math.cos(aimAngle) >= 0 ? 1 : -1;
   const crouchShift = 0;
   const breathe = grounded && Math.abs(vx) < 10 ? Math.sin(elapsed * 4) * 1.1 : 0;
@@ -1137,6 +1150,17 @@ export function drawCommandoFigure(ctx, opts) {
     }
   }
 
+  if (outfit?.glow) {
+    const aura = ctx.createRadialGradient(0, -4, 6, 0, -4, 34);
+    aura.addColorStop(0, withAlpha(outfit.glow, 0.30));
+    aura.addColorStop(0.55, withAlpha(outfit.glow, 0.14));
+    aura.addColorStop(1, withAlpha(outfit.glow, 0));
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(0, -4, 34, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (crouching) {
     ctx.scale(0.95, 0.85);
   }
@@ -1145,7 +1169,7 @@ export function drawCommandoFigure(ctx, opts) {
     ctx.rotate(leanAngle);
   }
 
-  drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail);
+  drawJetpack(ctx, facing, breathe, packId, jetActive, fuel, maxFuel, empTimer, trail, elapsed);
 
   // Articulated 2-segment legs + tactical knee pads + Pro-Pack cleated boots
   const speedRatio = Math.min(1, Math.abs(vx) / 180);
@@ -2895,7 +2919,7 @@ export class GameRenderer {
         ctx.strokeStyle = '#0d1016';
         ctx.lineWidth = 3.2 * u;
         ctx.strokeText(s.name, sx, by - 5 * u);
-        ctx.fillStyle = callsignColor(s.avatar, s.isPlayer ? '#fde047' : '#ffffff');
+        ctx.fillStyle = callsignColor(s.avatar, s.isPlayer ? '#fde047' : '#ffffff', game.elapsed);
         ctx.fillText(s.name, sx, by - 5 * u);
 
         if (!s.isPlayer || s.hp < s.maxHp) {
@@ -2985,6 +3009,71 @@ export class GameRenderer {
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.size * (1.75 - a * 0.75), 0, Math.PI * 2);
         ctx.stroke();
+      } else if (pt.shape === 'bolt') {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        ctx.strokeStyle = pt.color;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-pt.size, 0);
+        ctx.lineTo(-pt.size * 0.35, -pt.size * 0.28);
+        ctx.lineTo(0, pt.size * 0.18);
+        ctx.lineTo(pt.size * 0.35, -pt.size * 0.32);
+        ctx.lineTo(pt.size, 0);
+        ctx.stroke();
+        ctx.restore();
+      } else if (pt.shape === 'shard') {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -pt.size);
+        ctx.lineTo(pt.size * 0.5, 0);
+        ctx.lineTo(0, pt.size);
+        ctx.lineTo(-pt.size * 0.5, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      } else if (pt.shape === 'cloud') {
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = a * 0.24;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size * 1.3, 0, Math.PI * 2);
+        ctx.arc(pt.x + pt.size * 0.6, pt.y - pt.size * 0.3, pt.size * 0.8, 0, Math.PI * 2);
+        ctx.arc(pt.x - pt.size * 0.55, pt.y + pt.size * 0.2, pt.size * 0.7, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (pt.shape === 'skull') {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(0, -pt.size * 0.25, pt.size * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(-pt.size * 0.42, pt.size * 0.28, pt.size * 0.84, pt.size * 0.4);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-pt.size * 0.26, -pt.size * 0.3, pt.size * 0.16, 0, Math.PI * 2);
+        ctx.arc(pt.size * 0.26, -pt.size * 0.3, pt.size * 0.16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (pt.shape === 'star') {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const rad = k % 2 === 0 ? pt.size : pt.size * 0.44;
+          const ang = (Math.PI / 5) * k - Math.PI / 2;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          else ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       } else if (typeof pt.color === 'string' && pt.color.startsWith('#')) {
         // Hot embers, sparks and flashes bloom additively.
         const d = pt.size * (2.6 + (1 - a) * 2.2);

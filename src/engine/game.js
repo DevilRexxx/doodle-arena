@@ -1,4 +1,5 @@
 import { MAPS, WEAPONS } from '../data/gameData.js';
+import { equippedCosmetic } from '../data/cosmetics.js';
 import { sfx } from '../audio/sfx.js';
 import {
   canSoldierStand,
@@ -1962,6 +1963,8 @@ export class GameEngine {
       });
     }
 
+    this.spawnKillEffect(victim, killer);
+
     if (killer && killer.id !== victim.id) {
       killer.kills++;
       killer.streak++;
@@ -2035,6 +2038,59 @@ export class GameEngine {
 
     if (this.mode === 'survival' && victim.isPlayer && victim.deaths >= 3) {
       this.finishMatch();
+    }
+  }
+
+  // Equipped kill effects are cosmetic and replicated to every client because
+  // they only spawn particles from data already inside the synced avatar.
+  spawnKillEffect(victim, killer) {
+    if (!killer || killer.id === victim.id) return;
+    const effect = equippedCosmetic(killer.avatar, 'killEffect');
+    const style = effect?.style || 'burst';
+    const c1 = effect?.color || '#ffae38';
+    const c2 = effect?.color2 || '#fff8d6';
+    if (style === 'burst') return;
+    const x = victim.x;
+    const y = victim.y;
+
+    this.particles.push({ x, y, vx: 0, vy: 0, size: 34, color: c1, life: 0.42, maxLife: 0.42, ring: true });
+    this.particles.push({ x, y, vx: 0, vy: 0, size: 30, color: c2, life: 0.3, maxLife: 0.3, ring: true });
+
+    const burst = (shape, count, speed, size) => {
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const sp = speed * (0.65 + Math.random() * 0.6);
+        this.particles.push({
+          x, y,
+          vx: Math.cos(ang) * sp,
+          vy: Math.sin(ang) * sp - 30,
+          size: size * (0.7 + Math.random() * 0.6),
+          color: i % 3 === 0 ? c2 : c1,
+          rot: ang,
+          life: 0.38 + Math.random() * 0.2,
+          maxLife: 0.58,
+          shape,
+          gravity: shape === 'cloud' ? -18 : 70,
+          drag: 1.6,
+        });
+      }
+    };
+
+    if (style === 'skull') burst('skull', 5, 90, 6);
+    else if (style === 'bolt') burst('bolt', 6, 150, 10);
+    else if (style === 'frost') burst('shard', 9, 130, 5);
+    else if (style === 'toxic') burst('cloud', 7, 60, 9);
+    else if (style === 'star') burst('star', 8, 110, 5);
+    else if (style === 'flame') {
+      this.particles.push({ x, y, vx: 0, vy: 0, size: 30, color: c2, life: 0.24, maxLife: 0.24, starburst: true });
+      for (let i = 0; i < 10; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 120;
+        this.particles.push({
+          x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 50,
+          size: 3 + Math.random() * 3, color: c1, life: 0.5, maxLife: 0.5,
+        });
+      }
     }
   }
 
